@@ -66,11 +66,17 @@ export function rewriteProxyHeaders(
   return headers;
 }
 
+export const DEFAULT_MODEL_PROVIDER = 'deepseek-account';
+export const DEFAULT_MODEL_ID = 'deepseek-v4-pro';
+
 /**
  * Generates the Cordis profile patch YAML (`cordis.patch.yml`) so that:
  * 1. `workspace-controller` has a valid `documentsDirectory` inside Linux containers.
  * 2. `llm-deepseek` routes Anthropic Messages requests through the local gateway.
- * 3. `ui-settings-general` records the preview notice version.
+ * 3. `agent-default-model` defaults new sessions to the signed-in DeepSeek
+ *    account route (the bundle default is the API-key route `deepseek-official`,
+ *    which points at the gateway and only gets its fixed placeholder reply).
+ * 4. `ui-settings-general` records the preview notice version.
  */
 export function buildCordisPatchYaml(
   documentsDirectory: string,
@@ -85,6 +91,14 @@ export function buildCordisPatchYaml(
     '- id: llm-deepseek',
     '  config:',
     `    baseURL: ${gatewayBaseUrl}`,
+    // Same override as the official desktop profile (~/.dsh/profiles/desktop):
+    // the account provider's catalog is the account /models listing gated by the
+    // built-in ids (`deepseek-flash`, `deepseek-v4-pro`).
+    '- id: agent-default-model',
+    '  name: "@deepseek-ai/dsh-agent-default-model"',
+    '  config:',
+    `    provider: ${DEFAULT_MODEL_PROVIDER}`,
+    `    model: ${DEFAULT_MODEL_ID}`,
     '- id: ui-settings-general',
     '  config:',
     `    welcomeNoticeVersion: ${welcomeNoticeVersion}`,

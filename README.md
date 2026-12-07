@@ -1,6 +1,6 @@
 # DeepSeek Harness
 
-An open-source agent harness built on the **"Everything is a Plugin"** architecture powered by [Cordis](https://github.com/deepseek-ai/deepseek-harness) (dsh `0.2.2-rc.3`).
+An open-source agent harness built on the **"Everything is a Plugin"** architecture powered by [Cordis](https://github.com/deepseek-ai/deepseek-harness) (dsh `0.2.3-alpha.3` — official tag `dsh-v0.2.3-alpha.3`, 2026-11-28).
 
 ## Run Locally
 
@@ -17,6 +17,17 @@ Or run it as a desktop app (Electron shell, spawns the server itself):
    `npm run desktop`
 
 Ports: `3000` Express server · `3080` dsh web · `3082` local LLM gateway.
+
+## Upstream sync
+
+This fork tracks the newest published official tag (`0.2.3-alpha.3`). Compared
+with `0.2.2-rc.5`, upstream adds desktop settings v1 with stable-channel
+convergence, document-portal hooks and React 18/19 compatibility for plugins,
+plugin-recommendation/connector state fixes, damaged-session-frame recovery,
+and a keyless mock-model WebWorker preview. The fork keeps its own additions on
+top — the `dsh-harness-community` client plugin, group hub / MCP / SSH APIs,
+proxy gateway, Luminex themes and the Electron shell — reapplied idempotently
+at boot by `src/utils/dsh-upstream-sync.ts`.
 
 ## Desktop shell (Electron)
 
@@ -43,7 +54,7 @@ Ports: `3000` Express server · `3080` dsh web · `3082` local LLM gateway.
 
 ## Architecture notes
 
-- **No string-patching of client bundles.** Since dsh rc.3 ships minified client
+- **No string-patching of client bundles.** Since dsh alpha ships minified client
   modules, all custom UI lives in `dsh-harness-community`, an official client
   plugin (`window.__ModuleLoader__` module with `apply(ctx)` + `ctx.slots`), assembled
   at boot by `buildHarnessClientPlugin()`. Version-proof: no upstream code anchors.

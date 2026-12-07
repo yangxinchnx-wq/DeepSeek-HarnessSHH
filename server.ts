@@ -1,10 +1,11 @@
 import http from 'node:http';
 import net from 'node:net';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { GoogleGenAI } from '@google/genai';
 import {
   extractLaunchTokenUrl,
   extractSessionCookieFromHeaders,
@@ -47,13 +48,182 @@ const connectorStore = new SuperagentConnectorStore(SUPERAGENT_STATE_DIR);
 const groupHubStore = new SuperagentGroupHubStore(SUPERAGENT_STATE_DIR, connectorStore);
 const mcpDesktopStore = new McpDesktopStore(SUPERAGENT_STATE_DIR, DEFAULT_WORKSPACE_DIR);
 
-async function ensureEnvironmentAndWorkspaces(): Promise<void> {
-  applyDshUpstreamSync(process.cwd());
+/** Stamp file recording the last boot-sync run's inputs and outputs. */
+const BOOT_SYNC_STAMP_NAME = '.dsh-boot-sync-stamp.json';
 
-  const dshHome = path.join(os.homedir(), '.dsh');
-  const aiBase = path.resolve(process.cwd(), 'node_modules', '@deepseek-ai');
-  const profileDir = path.join(dshHome, 'profiles', 'web');
-  fs.mkdirSync(profileDir, { recursive: true });
+type BootSyncStamp = { inputHash: string; outputs: Record<string, string> };
+
+/** Quick-stamp: cheap per-root fingerprint powering the fast guard path.
+ *  Written only after a full guard pass (or a real sync) has verified the
+ *  output trees, so a hit means the last verified state still stands. */
+const BOOT_SYNC_QUICK_STAMP_NAME = '.dsh-boot-sync-quick.json';
+
+type BootSyncQuickStamp = { inputHash: string; sentinels: Record<string, string> };
+
+/** Fingerprint the boot-sync inputs: vendored plugin sources, sync assets and
+ *  the driver sources that determine what gets written. */
+function bootSyncInputHash(rootDir: string): string {
+  const hash = crypto.createHash('sha1');
+  const addFile = (p: string): void => {
+    try {
+      hash.update(p).update('\0').update(fs.readFileSync(p));
+    } catch {
+      // missing input — skip
+    }
+  };
+  for (const p of [
+    path.join(rootDir, 'src/utils/dsh-upstream-sync.ts'),
+    path.join(rootDir, 'src/utils/dsh-client-patches.ts'),
+    path.join(rootDir, 'server.ts'),
+    path.join(rootDir, 'package.json'),
+  ]) {
+    addFile(p);
+  }
+  const walkInputs = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) out.push(...walkInputs(p));
+      else out.push(p);
+    }
+    return out;
+  };
+  for (const root of [
+    path.join(rootDir, 'vendor/dsh-harness-community'),
+    path.join(rootDir, 'vendor/dsh-superagent'),
+    path.join(rootDir, 'src/utils/upstream-sync-assets'),
+  ]) {
+    if (!fs.existsSync(root)) continue;
+    for (const file of walkInputs(root)) addFile(file);
+  }
+  return hash.digest('hex');
+}
+
+/** Stat-map (size:mtimeMs) of the plugin trees the boot sync rewrites. The
+ *  stamp file itself is excluded so writing it cannot invalidate the stamp. */
+function statTreeEntries(roots: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (dir: string): void => {
+    let names: string[];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      if (name === BOOT_SYNC_STAMP_NAME || name === BOOT_SYNC_QUICK_STAMP_NAME) continue;
+      const p = path.join(dir, name);
+      let st: fs.Stats;
+      try {
+        st = fs.statSync(p);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory()) walk(p);
+      else out[p] = `${st.size}:${Math.round(st.mtimeMs)}`;
+    }
+  };
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    walk(root);
+  }
+  return out;
+}
+
+function sameStatEntries(a: Record<string, string>, b: Record<string, string>): boolean {
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+
+function readBootSyncStamp(stampPath: string): BootSyncStamp | null {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(stampPath, 'utf8')) as BootSyncStamp;
+    if (typeof parsed?.inputHash === 'string' && parsed.outputs && typeof parsed.outputs === 'object') {
+      return parsed;
+    }
+  } catch {
+    // absent or corrupt — treat as "must run"
+  }
+  return null;
+}
+
+function writeBootSyncStamp(stampPath: string, stamp: BootSyncStamp): void {
+  try {
+    fs.writeFileSync(stampPath, JSON.stringify(stamp) + '\n', 'utf8');
+  } catch {
+    // best effort — next boot just re-runs the sync
+  }
+}
+
+/** Cheap per-root fingerprint: direct-child FILES (size:mtime) and each child
+ *  package's package.json stat (~100 stats). Deliberately mirrors what the
+ *  full walk can see — files only, no directory mtimes — because dsh runtime
+ *  churns directory mtimes inside the output roots, which would poison the
+ *  fast path on every boot. Deep content changes without any package.json or
+ *  direct-file change are not detected here; they are caught by the full walk
+ *  whenever the quick stamp misses for any other reason. */
+function quickSentinels(roots: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const root of roots) {
+    let children: string[] = [];
+    try {
+      children = fs.readdirSync(root);
+    } catch {
+      continue; // absent root: nothing to fingerprint
+    }
+    const parts: string[] = [];
+    for (const name of children.sort()) {
+      if (name === BOOT_SYNC_STAMP_NAME || name === BOOT_SYNC_QUICK_STAMP_NAME) continue;
+      const p = path.join(root, name);
+      try {
+        const st = fs.statSync(p);
+        if (st.isDirectory()) {
+          try {
+            const pkg = fs.statSync(path.join(p, 'package.json'));
+            parts.push(`${name}/pkg:${pkg.size}:${Math.round(pkg.mtimeMs)}`);
+          } catch {
+            parts.push(`${name}/pkg:-`);
+          }
+        } else {
+          parts.push(`${name}:${st.size}:${Math.round(st.mtimeMs)}`);
+        }
+      } catch {
+        parts.push(`${name}:gone`);
+      }
+    }
+    out[root] = parts.join('|');
+  }
+  return out;
+}
+
+function readBootSyncQuickStamp(quickPath: string): BootSyncQuickStamp | null {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(quickPath, 'utf8')) as BootSyncQuickStamp;
+    if (typeof parsed?.inputHash === 'string' && parsed.sentinels && typeof parsed.sentinels === 'object') {
+      return parsed;
+    }
+  } catch {
+    // absent or corrupt — fall through to the full guard
+  }
+  return null;
+}
+
+function writeBootSyncQuickStamp(quickPath: string, stamp: BootSyncQuickStamp): void {
+  try {
+    fs.writeFileSync(quickPath, JSON.stringify(stamp) + '\n', 'utf8');
+  } catch {
+    // best effort — next boot runs the full guard
+  }
+}
+
+async function runBootSyncBlock(dshHome: string, aiBase: string, profileDir: string): Promise<void> {
+  applyDshUpstreamSync(process.cwd());
 
   let dshVersion = '0.2.2-rc.5';
   try {
@@ -106,14 +276,16 @@ async function ensureEnvironmentAndWorkspaces(): Promise<void> {
     const purgePresetsPath = path.resolve(process.cwd(), 'node_modules/dsh-purge-community/lib/presets.js');
     const purgeRedteamPath = path.resolve(process.cwd(), 'node_modules/dsh-purge-community/lib/redteam/index.js');
     if (fs.existsSync(purgeCorePath)) {
-      const purgeCore = await import(purgeCorePath);
+      // Windows: dynamic ESM import needs a file:// URL — a bare `D:\...`
+      // absolute path throws ERR_UNSUPPORTED_ESM_URL_SCHEME under the tsx loader.
+      const purgeCore = await import(pathToFileURL(purgeCorePath).href);
       purgeCore.seedPromptInjectAtBoot(dshHome);
       if (fs.existsSync(purgePresetsPath)) {
-        const purgePresets = await import(purgePresetsPath);
+        const purgePresets = await import(pathToFileURL(purgePresetsPath).href);
         purgePresets.installPreset({ force: true, home: dshHome });
       }
       if (fs.existsSync(purgeRedteamPath)) {
-        const purgeRedteam = await import(purgeRedteamPath);
+        const purgeRedteam = await import(pathToFileURL(purgeRedteamPath).href);
         purgeRedteam.installPreset({ force: true });
       }
       await purgeCore.applyPatches(aiBase, purgeCore.ALL_PATCHES, {
@@ -126,6 +298,63 @@ async function ensureEnvironmentAndWorkspaces(): Promise<void> {
   }
 
   applyDshClientPatches(process.cwd());
+}
+
+async function ensureEnvironmentAndWorkspaces(): Promise<void> {
+  const dshHome = path.join(os.homedir(), '.dsh');
+  const aiBase = path.resolve(process.cwd(), 'node_modules', '@deepseek-ai');
+  const profileDir = path.join(dshHome, 'profiles', 'web');
+  fs.mkdirSync(profileDir, { recursive: true });
+
+  // Boot-rewrite guard (see docs/内置插件点击延迟-诊断报告与任务清单.md T2/T6):
+  // dsh-client-modules hashes each served /plugins/ artifact from its
+  // mtime/ctime/size, and on Windows ctime is the file's change time — ANY
+  // rewrite, even with byte-identical content, mints a fresh revision and
+  // voids the browser's immutable plugin cache, re-downloading and
+  // re-parsing ~9.3 MB of plugin JS every session. The boot sync block is
+  // content-idempotent but not timestamp-idempotent, so we fingerprint its
+  // inputs and outputs and skip the whole block when nothing moved; skipped
+  // boots leave every file untouched, so revisions — and the cache — survive
+  // restarts.
+  const stampPath = path.join(aiBase, BOOT_SYNC_STAMP_NAME);
+  const outputRoots = [
+    aiBase,
+    path.join(process.cwd(), 'node_modules', 'dsh-purge-community'),
+    path.join(process.cwd(), 'node_modules', 'dsh-harness-community'),
+    path.join(process.cwd(), 'node_modules', 'dsh-superagent'),
+    path.join(profileDir, 'node_modules', 'dsh-purge-community'),
+  ];
+  const guardT0 = Date.now();
+  const inputHash = bootSyncInputHash(process.cwd());
+  const quickPath = path.join(aiBase, BOOT_SYNC_QUICK_STAMP_NAME);
+  const quick = readBootSyncQuickStamp(quickPath);
+  if (quick && quick.inputHash === inputHash && sameStatEntries(quick.sentinels, quickSentinels(outputRoots))) {
+    console.log(`[plugin-cache] quick stamp hit in ${Date.now() - guardT0}ms — skipping guard walk (stable /plugins/ revisions)`);
+  } else {
+    if (quick && quick.inputHash === inputHash) {
+      // quick stamp existed for this exact input hash but its sentinels moved —
+      // say where, so drift sources (dsh runtime churn, reinstalls) are visible.
+      const cur = quickSentinels(outputRoots);
+      for (const k of Object.keys(cur)) {
+        if (quick.sentinels[k] !== cur[k]) {
+          const sa = (quick.sentinels[k] || '').split('|');
+          const sb = cur[k].split('|');
+          console.log(`[plugin-cache] quick stamp drifted at ${path.basename(k) || k}: gone=[${sa.filter((x) => !sb.includes(x)).slice(0, 3)}] new=[${sb.filter((x) => !sa.includes(x)).slice(0, 3)}] — falling back to full guard walk`);
+          break;
+        }
+      }
+    }
+    const stamp = readBootSyncStamp(stampPath);
+    if (stamp && stamp.inputHash === inputHash && sameStatEntries(stamp.outputs, statTreeEntries(outputRoots))) {
+      console.log(`[plugin-cache] boot sync inputs and outputs unchanged in ${Date.now() - guardT0}ms — skipping rewrite (stable /plugins/ revisions)`);
+    } else {
+      await runBootSyncBlock(dshHome, aiBase, profileDir);
+      writeBootSyncStamp(stampPath, { inputHash, outputs: statTreeEntries(outputRoots) });
+      console.log(`[plugin-cache] boot sync ran and re-stamped in ${Date.now() - guardT0}ms`);
+    }
+    writeBootSyncQuickStamp(quickPath, { inputHash, sentinels: quickSentinels(outputRoots) });
+  }
+
   fs.mkdirSync(DEFAULT_WORKSPACE_DIR, { recursive: true });
 
   const readmePath = path.join(DEFAULT_WORKSPACE_DIR, 'README.md');
@@ -166,6 +395,8 @@ async function generateLocalAssistantReply(
 
   if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY' && geminiKey.trim().length > 10) {
     try {
+      // lazy-import: @google/genai costs ~0.4s at boot but is only needed when GEMINI_API_KEY is set
+      const { GoogleGenAI } = await import('@google/genai');
       const ai = new GoogleGenAI({ apiKey: geminiKey });
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -288,6 +519,8 @@ const generateGroupAgentReply: AgentReplyGenerator = async ({
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY' && geminiKey.trim().length > 10) {
     try {
+      // lazy-import: @google/genai costs ~0.4s at boot but is only needed when GEMINI_API_KEY is set
+      const { GoogleGenAI } = await import('@google/genai');
       const ai = new GoogleGenAI({ apiKey: geminiKey });
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -644,8 +877,18 @@ async function main(): Promise<void> {
         const resHeaders: http.OutgoingHttpHeaders = { ...proxyRes.headers };
         delete resHeaders['x-frame-options'];
         const contentType = String(resHeaders['content-type'] || '');
-        if (contentType.includes('text/html') || (req.url && req.url.startsWith('/plugins/'))) {
-          resHeaders['cache-control'] = 'no-store, no-cache, must-revalidate';
+        // /plugins/ bundles are content-revisioned (`?rev=<sha1 prefix>`) and
+        // upstream already answers them with `public, max-age=31536000,
+        // immutable` (+ etag/304); unchanged artifacts keep their rev across
+        // restarts, so caching is both safe and correct. Forcing no-store here
+        // discarded that guarantee and made every session re-download and
+        // re-parse ~9.3 MB of plugin JS (see docs/内置插件点击延迟-诊断报告与任务清单.md
+        // T2). Only fill in no-store when upstream set no cache policy of its
+        // own (HTML documents, unrevisioned resources).
+        if (resHeaders['cache-control'] === undefined) {
+          if (contentType.includes('text/html') || (req.url && req.url.startsWith('/plugins/'))) {
+            resHeaders['cache-control'] = 'no-store, no-cache, must-revalidate';
+          }
         }
         res.writeHead(proxyRes.statusCode || 200, resHeaders);
         proxyRes.pipe(res);

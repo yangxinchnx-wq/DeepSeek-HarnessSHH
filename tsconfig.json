@@ -27,6 +27,7 @@
     "dist-desktop",
     "electron",
     "vendor",
+    "notes",
     "node_modules"
   ]
 }

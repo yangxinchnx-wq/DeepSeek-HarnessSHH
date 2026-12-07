@@ -603,40 +603,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 2. SDK Team Mode (#7773)
-  // =========================================================================
-  const agentTeamIndex = path.join(nmScopeDir, 'dsh-experimental-agent-team/lib/index.js');
-  if (fs.existsSync(agentTeamIndex)) {
-    let code = fs.readFileSync(agentTeamIndex, 'utf8');
-    if (!code.includes('defaultEnabled: z.boolean().default(false)')) {
-      code = code.replace(
-        'disposalTimeoutMs: z.number().step(1).min(1).default(DEFAULT_DISPOSAL_TIMEOUT_MS)\n\t});',
-        'disposalTimeoutMs: z.number().step(1).min(1).default(DEFAULT_DISPOSAL_TIMEOUT_MS),\n\t\tdefaultEnabled: z.boolean().default(false)\n\t});',
-      );
-      code = code.replace(
-        'disposalTimeoutMs: positiveLimit("disposalTimeoutMs", config.disposalTimeoutMs ?? DEFAULT_DISPOSAL_TIMEOUT_MS)\n\t\t};',
-        'disposalTimeoutMs: positiveLimit("disposalTimeoutMs", config.disposalTimeoutMs ?? DEFAULT_DISPOSAL_TIMEOUT_MS),\n\t\t\tdefaultEnabled: config.defaultEnabled ?? false\n\t\t};',
-      );
-      code = code.replace(
-        'ctx.on("agent/created", ({ agent }) => {\n\t\t\tthis.scheduleRecovery(agent);\n\t\t});',
-        'ctx.on("agent/created", ({ agent, source, signal }) => {\n\t\t\tthis.scheduleRecovery(agent);\n\t\t\tif (this.config.defaultEnabled && source === "startup" && agent.session?.header?.origin !== "subagent" && typeof this.setEnabled === "function") {\n\t\t\t\tPromise.resolve(this.setEnabled(agent, true, signal)).catch(() => {});\n\t\t\t}\n\t\t});',
-      );
-      fs.writeFileSync(agentTeamIndex, code, 'utf8');
-    }
-  }
-
-  const dshExamplesDir = path.join(nmScopeDir, 'dsh/config/examples');
-  if (fs.existsSync(path.join(nmScopeDir, 'dsh'))) {
-    fs.mkdirSync(dshExamplesDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(dshExamplesDir, 'team-mode.yml'),
-      '# Enable SDK Team Mode by default on startup sessions:\n- id: agent-team\n  config:\n    defaultEnabled: true\n',
-      'utf8',
-    );
-  }
-
-  // =========================================================================
-  // 3. MCP Manager Core (#3372)
+  // 2. MCP Manager Core (#3372)
   // =========================================================================
   const mcpClientDir = path.join(nmScopeDir, 'dsh-mcp-client');
   const mcpClientIndex = path.join(mcpClientDir, 'lib/index.js');
@@ -807,7 +774,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 4. Desktop Update Channels (#7495) & Windows CLI Short-Path Fix (#7709)
+  // 3. Desktop Update Channels (#7495) & Windows CLI Short-Path Fix (#7709)
   // =========================================================================
   const uiSettingsGeneralDir = path.join(nmScopeDir, 'dsh-client-ui-settings-general');
   const uiSettingsGeneralClient = path.join(uiSettingsGeneralDir, 'lib/client.js');
@@ -877,7 +844,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 5. 0.2.2-rc.1 / master Update 1: Web Prompt Retry Deduplication (#7853)
+  // 4. 0.2.2-rc.1 / master Update 1: Web Prompt Retry Deduplication (#7853)
   // =========================================================================
   const sessionControllerIndex = path.join(nmScopeDir, 'dsh-api-session-controller/lib/index.js');
   if (fs.existsSync(sessionControllerIndex)) {
@@ -927,7 +894,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 6. 0.2.2-rc.1 / master Update 2: Move Open in App into Session Menu (#7569)
+  // 5. 0.2.2-rc.1 / master Update 2: Move Open in App into Session Menu (#7569)
   // =========================================================================
   const openInAppClient = path.join(nmScopeDir, 'dsh-client-ui-open-in-app/lib/client.js');
   if (fs.existsSync(openInAppClient)) {
@@ -1071,7 +1038,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 7. 0.2.2-rc.1 / master Update 3: Paste Plain Text Shortcut (#7787)
+  // 6. 0.2.2-rc.1 / master Update 3: Paste Plain Text Shortcut (#7787)
   // =========================================================================
   const shortcutsClient = path.join(nmScopeDir, 'dsh-client-shortcuts/lib/client.js');
   if (fs.existsSync(shortcutsClient)) {
@@ -1099,7 +1066,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   }
 
   // =========================================================================
-  // 8. 0.2.2-rc.1 / master Update 4: Subagent Catalog Names (#7697) &
+  // 7. 0.2.2-rc.1 / master Update 4: Subagent Catalog Names (#7697) &
   //    Repeated Fork Title Suffixes (#7472)
   // =========================================================================
   const subagentDir = path.join(nmScopeDir, 'dsh-subagent');
@@ -1229,7 +1196,7 @@ function catalogNames(entries) {
       fs.writeFileSync(subagentIndex, code, 'utf8');
     }
 
-    // Ensure @deepseek-ai/dsh-subagent/internal exists for @deepseek-ai/dsh-experimental-agent-team
+    // Ensure @deepseek-ai/dsh-subagent/internal exists for @deepseek-ai/dsh-agent-team
     const subagentInternalPath = path.join(subagentDir, 'lib/internal.js');
     if (!fs.existsSync(subagentInternalPath)) {
       fs.writeFileSync(
@@ -1343,7 +1310,7 @@ function catalogNames(entries) {
   }
 
   // =========================================================================
-  // 9. 0.2.2-rc.1 / master Update 5: Cordis Inspector Snapshot Budget (#7425)
+  // 8. 0.2.2-rc.1 / master Update 5: Cordis Inspector Snapshot Budget (#7425)
   // =========================================================================
   const inspectorIndex = path.join(nmScopeDir, 'dsh-experimental-inspector/lib/index.js');
   if (fs.existsSync(inspectorIndex)) {
@@ -1541,6 +1508,17 @@ function maxStatePayloadBytes(maxFrameBytes) {
             '"0.2.2-rc.1",\n  "0.2.2-rc.2",\n  "0.2.2-rc.3",\n  "0.2.2-rc.4",\n  "0.2.2-rc.5"',
           );
         }
+        communityChanged = true;
+      }
+      if (
+        communityCode.includes('"0.2.2-rc.5"') &&
+        installedDshVersion.length > 0 &&
+        !communityCode.includes(`"${installedDshVersion}"`)
+      ) {
+        communityCode = communityCode.replace(
+          '"0.2.2-rc.5"',
+          `"0.2.2-rc.5",\n  "${installedDshVersion}"`,
+        );
         communityChanged = true;
       }
       if (communityCode.includes('const version = readVersion(reader, aiBase, "dsh-agent-loop");')) {
@@ -2201,7 +2179,7 @@ function evalTemplate(inner: string, scope: Record<string, string> = {}): string
 }
 
 function deriveCssClassMap(bundleCode: string, distinctiveKey: string, keys: string[], legacyHash: string): Record<string, string> {
-  const hashMatch = bundleCode.match(new RegExp(`\\.([A-Za-z][\\w]{0,7})_${distinctiveKey}(?![\\w-])`));
+  const hashMatch = bundleCode.match(new RegExp(`\\.([A-Za-z][\\w-]{0,7})_${distinctiveKey}(?![\\w-])`));
   if (!hashMatch) {
     console.warn(`[dsh-upstream-sync] distinctive key "${distinctiveKey}" not found; falling back to legacy hash "${legacyHash}"`);
     return Object.fromEntries(keys.map((key) => [key, legacyHash + '_' + key]));
@@ -2292,7 +2270,9 @@ function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): void {
   const wbKeys = ['groupSection'];
   // browserTab* keys are the harness's own custom classes (BROWSER_TAB_CSS_APPEND),
   // always hardcoded to the stable wSkVaW_ prefix; conversation-module keys are derived.
-  const convDerivedKeys = ['header', 'headerBlank', 'headerLeading', 'headerSessionless', 'titleRow'];
+  // `headerSessionless` was removed upstream in alpha.4; the patched
+  // ConversationHeader no longer references it.
+  const convDerivedKeys = ['header', 'headerBlank', 'headerLeading', 'titleRow'];
   const convCustomKeys = ['browserTab', 'browserTabActive', 'browserTabAdd', 'browserTabClose', 'browserTabDragging', 'browserTabRenameInput', 'browserTabTitle', 'browserTabWs', 'browserTabsBar'];
   const tmKeys = ['listPane', 'page', 'pageContent', 'pageHeading', 'pageScroll'];
 
@@ -2324,11 +2304,55 @@ function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): void {
   void new vm.Script(assembled, { filename: 'dsh-harness-community.client.js' });
 
   const targetDir = path.join(rootDir, 'node_modules/dsh-harness-community');
-  if (fs.existsSync(targetDir)) {
-    fs.rmSync(targetDir, { recursive: true, force: true });
+  // Content-aware mirror: the previous rm+cp+write re-created every file on
+  // each boot, resetting ctime and bumping mtime. dsh-client-modules hashes
+  // plugin artifacts from mtime/ctime/size (artifactRevision), so re-created
+  // files minted fresh /plugins/ revisions on every session and voided the
+  // browser's immutable cache. Copy/write only what differs so unchanged
+  // files (and their timestamps) stay untouched; stale entries are pruned.
+  fs.mkdirSync(targetDir, { recursive: true });
+  const vendorFiles = new Map<string, string>();
+  const collectVendorFiles = (dir: string, prefix: string): void => {
+    for (const name of fs.readdirSync(dir)) {
+      const p = path.join(dir, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) collectVendorFiles(p, prefix ? `${prefix}/${name}` : name);
+      else vendorFiles.set(prefix ? `${prefix}/${name}` : name, p);
+    }
+  };
+  collectVendorFiles(vendorDir, '');
+  const copyIfChanged = (abs: string, source: string): void => {
+    try {
+      if (fs.readFileSync(abs).equals(fs.readFileSync(source))) return;
+    } catch {
+      // target missing — fall through to the copy
+    }
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.copyFileSync(source, abs);
+  };
+  for (const [rel, src] of vendorFiles) copyIfChanged(path.join(targetDir, rel), src);
+  const clientPath = path.join(targetDir, 'client.js');
+  const assembledBuf = Buffer.from(assembled, 'utf8');
+  try {
+    if (!fs.readFileSync(clientPath).equals(assembledBuf)) fs.writeFileSync(clientPath, assembledBuf);
+  } catch {
+    fs.writeFileSync(clientPath, assembledBuf);
   }
-  fs.cpSync(vendorDir, targetDir, { recursive: true, force: true });
-  fs.writeFileSync(path.join(targetDir, 'client.js'), assembled, 'utf8');
+  const pruneStale = (dir: string, prefix: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) pruneStale(p, rel);
+      else if (!vendorFiles.has(rel) && rel !== 'client.js') fs.rmSync(p, { force: true });
+    }
+  };
+  pruneStale(targetDir, '');
 
   const webAppDir = path.join(nmScopeDir, 'dsh-web-app');
   const webAppPkgPath = path.join(webAppDir, 'package.json');

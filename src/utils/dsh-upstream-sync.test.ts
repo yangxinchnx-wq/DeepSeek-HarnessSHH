@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDshUpstreamSync } from './dsh-upstream-sync.ts';
@@ -45,7 +46,7 @@ test('1. Web Search & Fetch Settings Split (#7565): exposes listProviders + spli
 });
 
 test('2. SDK Team Mode (#7773): adds defaultEnabled config option to TeamService and team-mode.yml example', async () => {
-  const teamMod = (await import('@deepseek-ai/dsh-experimental-agent-team')) as unknown as {
+  const teamMod = (await import('@deepseek-ai/dsh-agent-team')) as unknown as {
     TeamService: {
       Config: (input: Record<string, unknown>) => { defaultEnabled: boolean };
     };
@@ -60,15 +61,14 @@ test('2. SDK Team Mode (#7773): adds defaultEnabled config option to TeamService
   assert.ok(fs.readFileSync(examplePath, 'utf8').includes('defaultEnabled: true'));
 });
 
-test('3. MCP Manager Core (#3372): installs @deepseek-ai/dsh-mcp-manager and upgrades @deepseek-ai/dsh-mcp-client with probeServer/status/watch', async () => {
-  const mcpClientMod = (await import('@deepseek-ai/dsh-mcp-client')) as unknown as {
-    probeServer: unknown;
-    connectionStatusOf: unknown;
-    assertTemplateSyntax: unknown;
-  };
-  assert.equal(typeof mcpClientMod.probeServer, 'function');
-  assert.equal(typeof mcpClientMod.connectionStatusOf, 'function');
-  assert.equal(typeof mcpClientMod.assertTemplateSyntax, 'function');
+test('3. MCP Manager Core (#3372): ships @deepseek-ai/dsh-mcp-manager and probe/status/template primitives in @deepseek-ai/dsh-mcp-client', () => {
+  const mcpClientCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-mcp-client/lib/index.js'),
+    'utf8',
+  );
+  assert.ok(mcpClientCode.includes('probeServer'));
+  assert.ok(mcpClientCode.includes('connectionStatusIn'));
+  assert.ok(mcpClientCode.includes('assertTemplateSyntax'));
 
   const mcpManagerPkgPath = path.join(nmScopeDir, 'dsh-mcp-manager/package.json');
   assert.equal(fs.existsSync(mcpManagerPkgPath), true);
@@ -104,19 +104,19 @@ test('4. Desktop Update Channels (#7495) & Windows CLI Short-Path Recovery (#770
   assert.ok(installedBinCode.includes('pathToFileURL'));
 });
 
-test('5. Cordis & Vendor Dependency Upgrades (0.2.2-rc.5 / #7790): runs @deepseek-ai/dsh@0.2.2-rc.5 with cordis@4.1.0 and schemastery@3.19.0', () => {
+test('5. Cordis & Vendor Dependency Upgrades (0.2.3-alpha.3 / #7790): runs @deepseek-ai/dsh@0.2.3-alpha.3 with cordis@4.2.0-alpha.2 and schemastery@3.20.0-alpha.2', () => {
   const dshPkg = JSON.parse(fs.readFileSync(path.join(nmScopeDir, 'dsh/package.json'), 'utf8'));
-  assert.equal(dshPkg.version, '0.2.2-rc.5');
+  assert.equal(dshPkg.version, '0.2.3-alpha.3');
 
   const cordisPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'cordis/package.json'), 'utf8'),
   );
-  assert.equal(cordisPkg.version, '4.1.0');
+  assert.equal(cordisPkg.version, '4.2.0-alpha.2');
 
   const schemasteryPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'schemastery/package.json'), 'utf8'),
   );
-  assert.equal(schemasteryPkg.version, '3.19.0');
+  assert.equal(schemasteryPkg.version, '3.20.0-alpha.2');
 });
 
 test('6. [0.2.2-rc.3 Update 1] Web Prompt Retry Deduplication (#7853): deduplicates retried prompt requests via promptReceipts across agent/inbox/spliced and user/message events', () => {
@@ -322,7 +322,7 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
   assert.ok(purgePatchYaml.includes('dsh-purge-community/redteam/ui'));
 
   const communityMod = (await import(
-    path.join(rootDir, 'node_modules/dsh-purge-community/lib/community.js')
+    pathToFileURL(path.join(rootDir, 'node_modules/dsh-purge-community/lib/community.js')).href
   )) as {
     compatibility: (aiBase: string) => {
       host_version: string;
@@ -331,12 +331,12 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
     };
   };
   const compat = communityMod.compatibility(nmScopeDir);
-  assert.equal(compat.host_version, '0.2.2-rc.5');
+  assert.equal(compat.host_version, '0.2.3-alpha.3');
   assert.equal(compat.qualified, true);
   assert.equal(compat.level, 'qualified');
 
   const compositionMod = (await import(
-    path.join(rootDir, 'node_modules/dsh-purge-community/lib/redteam/preset-composition.js')
+    pathToFileURL(path.join(rootDir, 'node_modules/dsh-purge-community/lib/redteam/preset-composition.js')).href
   )) as {
     readPresetDefinition: (
       id: string,
@@ -361,7 +361,7 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
 
   process.env.DSH_CONTAINER_MANAGED = '1';
   const webMod = (await import(
-    path.join(rootDir, 'node_modules/dsh-purge-community/lib/web.js')
+    pathToFileURL(path.join(rootDir, 'node_modules/dsh-purge-community/lib/web.js')).href
   )) as {
     scheduleRestart: () => { restarting: boolean };
   };

@@ -7,6 +7,8 @@ import {
   extractSessionCookieFromHeaders,
   rewriteProxyHeaders,
   buildCordisPatchYaml,
+  DEFAULT_MODEL_ID,
+  DEFAULT_MODEL_PROVIDER,
   extractPromptFromAnthropicRequest,
   formatAnthropicSseEvents,
   stripSystemReminders,
@@ -76,6 +78,18 @@ describe('proxy-helpers', () => {
     assert.ok(yaml.includes('documentsDirectory: /app/applet/workspaces'));
     assert.ok(yaml.includes('baseURL: http://127.0.0.1:3082'));
     assert.ok(yaml.includes('welcomeNoticeVersion: 2026-09-28.1'));
+  });
+
+  it('defaults new sessions to the signed-in account route, not the gateway-backed API-key route', () => {
+    const yaml = buildCordisPatchYaml('/app/applet/workspaces', 'http://127.0.0.1:3082');
+    const entry = yaml.match(/- id: agent-default-model\n[\s\S]*?(?=\n- id:)/)?.[0] ?? '';
+    assert.ok(entry.length > 0, 'agent-default-model override missing');
+    assert.ok(entry.includes('name: "@deepseek-ai/dsh-agent-default-model"'));
+    assert.ok(entry.includes(`provider: ${DEFAULT_MODEL_PROVIDER}`));
+    assert.ok(entry.includes(`model: ${DEFAULT_MODEL_ID}`));
+    assert.ok(!entry.includes('deepseek-official'));
+    // The override must sit before any later entry that could reorder it.
+    assert.ok(yaml.indexOf('- id: agent-default-model') < yaml.indexOf('- id: ui-settings-general'));
   });
 
   it('strips <system-reminder> blocks and extracts clean user prompt', () => {

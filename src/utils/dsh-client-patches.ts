@@ -2,8 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SSH_CLIENT_CSS_APPEND, SSH_CLIENT_RUNTIME_COMPONENTS } from '../../ssh/index.ts';
 import {
-  LUMINEX_THEME_TOKENS,
-  PRESET2_THEME_TOKENS,
   buildLuminexPresetCss,
   buildLuminexCanvasRuntimeCode,
 } from './luminex-theme.ts';
@@ -13,7 +11,7 @@ const BROWSER_TAB_CSS_APPEND =
   '.wSkVaW_headerBlank{border-bottom:.5px solid var(--dsw-alias-border-l3)!important;height:52px!important;min-height:52px!important;padding:0 20px 0 16px!important;box-sizing:border-box}' +
   '.wSkVaW_titleRow{height:34px!important;min-height:34px!important;align-items:center;gap:8px!important;min-width:0;overflow:hidden;flex:1}' +
   '.wSkVaW_titleRow .wSkVaW_titleRow{flex:0 1 auto!important;padding-inline-start:0!important}' +
-  '.wSkVaW_browserTabsBar{display:flex;align-items:center;gap:6px;min-width:0;flex:1;height:34px;overflow-x:hidden;scrollbar-width:none;padding:0;-webkit-app-region:no-drag;position:relative;scroll-behavior:auto}' +
+  '.wSkVaW_browserTabsBar{display:flex;align-items:center;gap:6px;min-width:0;flex:1;height:34px;overflow-x:hidden;scrollbar-width:none;padding:0;-webkit-app-region:drag;position:relative;scroll-behavior:auto}' +
   '.wSkVaW_browserTabsBar[data-overflow=true]{overflow-x:auto}' +
   '.wSkVaW_browserTabsBar::-webkit-scrollbar{display:none}' +
   '.wSkVaW_browserTab{display:inline-flex;align-items:center;gap:8px;height:34px;width:168px;min-width:168px;max-width:168px;flex:0 0 168px;padding:0 8px 0 10px;border-radius:9999px;border:1px solid var(--dsw-alias-border-l3, rgba(128,128,128,.16));background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);color:var(--dsw-alias-label-secondary);font-size:13px;line-height:18px;cursor:pointer;user-select:none;transition:background-color .22s cubic-bezier(.22,1,.36,1),border-color .22s cubic-bezier(.22,1,.36,1),color .18s ease,box-shadow .24s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1);position:relative;box-sizing:border-box;touch-action:none}' +
@@ -33,7 +31,14 @@ const BROWSER_TAB_CSS_APPEND =
   // Desktop shell drag regions: elements flagged data-window-drag become the frameless
   // window's title bar strip (inert in normal browsers). Interactive children opt out.
   '[data-window-drag="true"]{-webkit-app-region:drag}' +
-  '[data-window-drag="true"] button,[data-window-drag="true"] input,[data-window-drag="true"] [data-dsh-harness-portal="tabs-bar"]{-webkit-app-region:no-drag}' +
+  '[data-window-drag="true"] button,[data-window-drag="true"] input,[data-window-drag="true"] [role="button"],[data-window-drag="true"] [role="combobox"],[data-window-drag="true"] [role="textbox"],[data-window-drag="true"] [data-dsh-harness-portal]:not([data-dsh-harness-portal="tabs-bar"]){-webkit-app-region:no-drag}' +
+  // The tabs strip is part of the title-bar drag surface (browser-tab-strip
+  // behaviour): grabbing the empty bar area drags the frameless window. The
+  // strip portal opts back in explicitly so the generic portal exclusion above
+  // cannot re-kill it, while every interactive child stays no-drag so tabs,
+  // the add button, close buttons and the rename input keep working.
+  '[data-dsh-harness-portal="tabs-bar"]{-webkit-app-region:drag}' +
+  '.wSkVaW_browserTab,.wSkVaW_browserTabAdd,.wSkVaW_browserTabClose{-webkit-app-region:no-drag}' +
   'body[data-dsh-desktop="1"] .wSkVaW_header{padding-right:172px!important}' +
   // Top-strip alignment: the sidebar brand/new-session row sits 2px lower than
   // the 52px header band — pull it up so both centers coincide (y=26).
@@ -334,8 +339,16 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 				}
 			}, [tabIds.length]);
 
-			(0, react.useLayoutEffect)(() => {
-				checkOverflow();
+			// Measure after paint instead of in the commit phase: scrollWidth /
+			// clientWidth force a synchronous layout, and storeRev bumps on every
+			// tab title, icon and streaming update.
+			(0, react.useEffect)(() => {
+				const rafId = requestAnimationFrame(() => checkOverflow());
+				return () => cancelAnimationFrame(rafId);
+			}, [checkOverflow, tabIds.length, storeRev]);
+			// One ResizeObserver for the bar's lifetime; it used to be re-created on
+			// every storeRev bump.
+			(0, react.useEffect)(() => {
 				const el = barRef.current;
 				if (!el || typeof ResizeObserver === "undefined") return;
 				let rafId = 0;
@@ -351,7 +364,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 					if (rafId) cancelAnimationFrame(rafId);
 					ro.disconnect();
 				};
-			}, [checkOverflow, tabIds.length, storeRev]);
+			}, [checkOverflow]);
 
 			(0, react.useEffect)(() => {
 				const el = barRef.current;
@@ -504,7 +517,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 
 			return (0, react_jsx_runtime.jsxs)("div", {
 				ref: barRef,
-				className: ConversationRoot_module_css_default.browserTabsBar,
+				className: 'wSkVaW_browserTabsBar',
 				role: "tablist",
 				"aria-label": "Browser task tabs",
 				"data-browser-task-tabs": "",
@@ -562,9 +575,9 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 							title: tooltipText,
 							style: isDragging ? { transform: \`translate3d(\${dragState.dx}px, 0px, 0px)\` } : void 0,
 							className: clsx(
-								ConversationRoot_module_css_default.browserTab,
-								isActive && ConversationRoot_module_css_default.browserTabActive,
-								isDragging && ConversationRoot_module_css_default.browserTabDragging
+								'wSkVaW_browserTab',
+								isActive && 'wSkVaW_browserTabActive',
+								isDragging && 'wSkVaW_browserTabDragging'
 							),
 							onPointerDown: (e) => startTabPointerDown(e, tabId),
 							onClick: () => {
@@ -590,7 +603,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 								isEditing ? (0, react_jsx_runtime.jsx)("input", {
 									type: "text",
 									"data-tab-rename-input": "",
-									className: ConversationRoot_module_css_default.browserTabRenameInput,
+									className: 'wSkVaW_browserTabRenameInput',
 									autoFocus: true,
 									value: editingValue,
 									onFocus: (e) => e.currentTarget.select(),
@@ -611,7 +624,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 									},
 									onBlur: () => commitRename(tabId, editingValue)
 								}) : (0, react_jsx_runtime.jsxs)("span", {
-									className: ConversationRoot_module_css_default.browserTabTitle,
+									className: 'wSkVaW_browserTabTitle',
 									children: [
 										(0, react_jsx_runtime.jsx)("span", {
 											className: "dsh_ssh_tab_title_text",
@@ -631,12 +644,12 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 									]
 								}),
 								showWsBadge && !isEditing && (0, react_jsx_runtime.jsx)("span", {
-									className: ConversationRoot_module_css_default.browserTabWs,
+									className: 'wSkVaW_browserTabWs',
 									children: wsLabel
 								}),
 								(0, react_jsx_runtime.jsx)("button", {
 									type: "button",
-									className: ConversationRoot_module_css_default.browserTabClose,
+									className: 'wSkVaW_browserTabClose',
 									"aria-label": \`Close \${rawTitle}\`,
 									onPointerDown: (e) => e.stopPropagation(),
 									onClick: (e) => {
@@ -663,7 +676,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 					(0, react_jsx_runtime.jsx)("button", {
 						ref: addBtnRef,
 						type: "button",
-						className: ConversationRoot_module_css_default.browserTabAdd,
+						className: 'wSkVaW_browserTabAdd',
 						"aria-label": "New conversation tab",
 						title: newSessionLabel,
 						onClick: () => {
@@ -695,7 +708,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 			const blank = forceHero || session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank";
 			void storeRev;
 			return (0, react_jsx_runtime.jsxs)("header", {
-				className: clsx(ConversationRoot_module_css_default.header, blank && ConversationRoot_module_css_default.headerBlank, sessionId === void 0 && ConversationRoot_module_css_default.headerSessionless),
+				className: clsx(ConversationRoot_module_css_default.header, blank && ConversationRoot_module_css_default.headerBlank),
 				"data-window-drag": true,
 				children: [(0, react_jsx_runtime.jsx)("div", {
 					className: ConversationRoot_module_css_default.headerLeading,
@@ -718,27 +731,12 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 		}
 ${SSH_CLIENT_RUNTIME_COMPONENTS}`;
 
-function patchBrandOfficial(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-client-ui-brand-official',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-  content = content.replace(
-    /function OfficialBrandMark\([^)]*\)\s*\{[\s\S]*?\n\t\t\}/,
-    'function OfficialBrandMark() {\n\t\t\treturn null;\n\t\t}',
-  );
-  content = content.replace(
-    /function OfficialBrandName\([^)]*\)\s*\{[\s\S]*?\n\t\t\}/,
-    'function OfficialBrandName() {\n\t\t\treturn null;\n\t\t}',
-  );
-  fs.writeFileSync(filePath, content, 'utf8');
-}
+// NOTE: the brand-official patch (hiding OfficialBrandMark/OfficialBrandName)
+// was retired in favour of the dsh-harness-community plugin's brand-policy CSS
+// (mountBrandPolicy in vendor/dsh-harness-community/glue.js). The official
+// module only feeds the `sidebar.brand.*` slots, so hiding the slot containers
+// by CSS-module suffix (`[class$="_brandMark"]` ...) is exactly equivalent and
+// survives upstream rebuilds without rewriting official files.
 
 function patchConversationClient(rootDir: string): void {
   const filePath = path.join(
@@ -749,45 +747,51 @@ function patchConversationClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  const PATCH_NAME = 'client-ui-conversation';
+  if (!fs.existsSync(filePath)) {
+    markMissing(PATCH_NAME, filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('function getDshBrowserTabsStore(')) {
+    markApplied(PATCH_NAME, filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
+
+  // Repair the old bare primitives identifier written by a previous patch
+  // build; alpha.3 bundles name it _deepseek_ai_dsh_client_ui_primitives_client.
+  if (content.includes('_deepseek_ai_dsh_client_ui_primitives.')) {
+    content = rep(
+      content,
+      '_deepseek_ai_dsh_client_ui_primitives.',
+      '_deepseek_ai_dsh_client_ui_primitives_client.',
+      { all: true, label: 'primitives identifier rename (conversation)' },
+    );
+    if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+  }
 
   // 0. Remove HeroFish whale icon and Preview badge per user Focus Mode instructions
-  content = content.replace(
-    /function HeroFish\([^)]*\) \{[\s\S]*?\n\t\t\}/,
+  content = rep(content,
+    /function HeroFish\([^)]*\)\{[\s\S]*?\}(?=function HeroShell\()/,
     'function HeroFish() {\n\t\t\treturn null;\n\t\t}',
   );
-  content = content.replace(
-    ', (0, react_jsx_runtime.jsx)("span", {\n\t\t\t\t\t\t\t\tclassName: HeroShell_module_css_default.previewBadge,\n\t\t\t\t\t\t\t\tchildren: t("hero.preview")\n\t\t\t\t\t\t\t})',
+  content = rep(content,
+    'headline===void 0&&(0,react_jsx_runtime.jsx)(`span`,{className:HeroShell_module_css_default.previewBadge,children:t(`hero.preview`)})',
     '',
   );
 
-  // 1. Update CSS append for browser task tabs
-  content = content.replace(
-    /tag\.textContent = css\$4(?: \+ ".*")?;/,
-    `tag.textContent = css$4 + ${JSON.stringify(BROWSER_TAB_CSS_APPEND)};`,
-  );
-
-  content = content.replace(
-    /"body": "wSkVaW_body",(?:\n\t\t\t"browserTab[^"]*": "[^"]*",)*/g,
-    [
-      '"body": "wSkVaW_body",',
-      '\t\t\t"browserTab": "wSkVaW_browserTab",',
-      '\t\t\t"browserTabActive": "wSkVaW_browserTabActive",',
-      '\t\t\t"browserTabAdd": "wSkVaW_browserTabAdd",',
-      '\t\t\t"browserTabClose": "wSkVaW_browserTabClose",',
-      '\t\t\t"browserTabDragging": "wSkVaW_browserTabDragging",',
-      '\t\t\t"browserTabIcon": "wSkVaW_browserTabIcon",',
-      '\t\t\t"browserTabRenameInput": "wSkVaW_browserTabRenameInput",',
-      '\t\t\t"browserTabTitle": "wSkVaW_browserTabTitle",',
-      '\t\t\t"browserTabWs": "wSkVaW_browserTabWs",',
-      '\t\t\t"browserTabsBar": "wSkVaW_browserTabsBar",',
-    ].join('\n'),
-  );
+  // NOTE: the two legacy CSS steps (appending BROWSER_TAB_CSS_APPEND to the
+  // bundle stylesheet text, and injecting browserTab* keys into the bundle's
+  // ConversationRoot CSS map) were retired — the dsh-harness-community plugin
+  // injects the same stylesheet at runtime (glue.js __LUMINEX_CSS__ assembly)
+  // and the injected components now use the literal `wSkVaW_browserTab*`
+  // classes instead of referencing the bundle's CSS map. Nothing upstream is
+  // touched for tab styling anymore.
 
   // 1b. Update ConversationMainPanel and DefaultConversationViews so deleting the last tab switches to Home Page in 0ms
-  content = content.replace(
-    /function ConversationMainPanel\(props\) \{[\s\S]*?\n\t\t\}/,
+  content = rep(content,
+    /function ConversationMainPanel\(props\)\{[\s\S]*?\}(?=function ConversationRoot\()/,
     `function ConversationMainPanel(props) {
 			const { sessionId, useSession, useSessions, useConversation, renderSlot, renderFactorySlot } = props;
 			const store = getDshBrowserTabsStore();
@@ -816,48 +820,47 @@ function patchConversationClient(rootDir: string): void {
 		}`,
   );
 
-  content = content.replace(
-    'if (session.blank && conversationPhase(session, conversation) === "blank") return null;',
+  content = rep(content,
+    'if(session.blank&&conversationPhase(session,conversation)===`blank`)return null;',
     'if (getDshBrowserTabsStore().noTabsHomeMode || getDshBrowserTabsStore().closedIds.has(session.id) || (session.blank && conversationPhase(session, conversation) === "blank")) return null;',
   );
 
   // 2. Replace BrowserTaskTabsBar and ConversationHeader
-  content = content.replace(
-    /(?:\t\tfunction getDshBrowserTabsStore\(\)[\s\S]*?|\t\tconst browserTabOrderMemory = \[\];[\s\S]*?|\t\tfunction ConversationHeader\(\{[\s\S]*?)\n\t\t\}\n+\t\t\/\*\*\n\t\t\* Resolve a preferred registered View/,
-    `${BROWSER_TASK_TABS_COMPONENT.trimEnd()}\n\t\t/**\n\t\t* Resolve a preferred registered View`,
+  content = rep(content,
+    /function ConversationHeader\(\{sessionId,useSession,useConversation,renderSlot\}\)\{[\s\S]*?\}(?=const DEFAULT_VIEW_ID=)/,
+    `${BROWSER_TASK_TABS_COMPONENT.trimEnd()}\n`,
   );
 
   // 3. Ensure ConversationSessionHeader does not duplicate BrowserTaskTabsBar (since ConversationHeader now renders it persistently) and preserves useContextMenu prop
-  content = content.replace(
-    /function ConversationSessionHeader\(\{[^}]+\}\) \{\n\t\t\tconst \{ getTriggerProps \} = (?:typeof useContextMenu === "function" \? useContextMenu\(\) : \{ getTriggerProps: \(\) => \(\{\}\) \}|useContextMenu\(\));/,
-    'function ConversationSessionHeader({ sessionId, hideChrome, useSessions, useWorkspaces, useConversationViews, useStore, renderSlot, open, createNewTab, closeTab, renameTab, tWorkspace, selectView, setPinned, t, useEntryPins, useEntryActions, useContextMenu }) {\n\t\t\tconst { getTriggerProps } = typeof useContextMenu === "function" ? useContextMenu() : { getTriggerProps: () => ({}) };',
+  content = rep(content,
+    /function ConversationSessionHeader\(\{sessionId,hideChrome,useSessions,useConversationViews,useStore,renderSlot,renderFactorySlot,open,useContextMenu,selectView,setPinned,t,useEntryPins,useEntryActions\}\)\{const\{getTriggerProps\}=useContextMenu\(\);/,
+    'function ConversationSessionHeader({ sessionId, hideChrome, useSessions, useConversationViews, useStore, renderSlot, renderFactorySlot, open, createNewTab, closeTab, renameTab, tWorkspace, selectView, setPinned, t, useEntryPins, useEntryActions, useContextMenu }) {\n\t\t\tconst { getTriggerProps } = typeof useContextMenu === "function" ? useContextMenu() : { getTriggerProps: () => ({}) };',
   );
 
-  content = content.replace(
-    /return \(0, react_jsx_runtime\.jsxs\)\(react_jsx_runtime\.Fragment, \{ children: \[\(0, react_jsx_runtime\.jsxs\)\("div", \{\n\t\t\t\tclassName: ConversationRoot_module_css_default\.titleRow,\n\t\t\t\tchildren: \[(?:\(0, react_jsx_runtime\.jsx\)\(BrowserTaskTabsBar, \{[\s\S]*?\}\), )?!hideChrome && \(0, react_jsx_runtime\.jsxs\)\(react_jsx_runtime\.Fragment, \{ children: \[\(0, react_jsx_runtime\.jsxs\)\("div", \{\n\t\t\t\t\tclassName: ConversationRoot_module_css_default\.titleCluster,(?:\n\t\t\t\t\tstyle: \{ flex: "0 1 auto" \},)?/,
-    `return (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [(0, react_jsx_runtime.jsxs)("div", {
-				className: ConversationRoot_module_css_default.titleRow,
-				children: [!hideChrome && (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [(0, react_jsx_runtime.jsxs)("div", {
-					className: ConversationRoot_module_css_default.titleCluster,
-					style: { flex: "0 1 auto" },`,
+  content = rep(content,
+    /className:ConversationRoot_module_css_default\.titleCluster,children:\[/,
+    `className: ConversationRoot_module_css_default.titleCluster,
+					style: { flex: "0 1 auto" },
+					children: [`,
   );
 
   // 4. Clean up selectWorkspace tab order replacement
-  content = content.replace(
+  content = rep(content,
     /(\t*const idx = browserTabOrderMemory\.indexOf\(sessionId\);\n\t*if \(idx !== -1\) browserTabOrderMemory\[idx\] = nextId;\n)+/g,
     '\t\t\t\t\t\t\tconst idx = browserTabOrderMemory.indexOf(sessionId);\n\t\t\t\t\t\t\tif (idx !== -1) browserTabOrderMemory[idx] = nextId;\n',
+    { optional: true, label: 'dedupe browserTabOrderMemory lines (defensive; nothing to dedupe on a fresh bundle)' },
   );
 
   if (!content.includes('const idx = browserTabOrderMemory.indexOf(sessionId);')) {
-    content = content.replace(
-      'selectWorkspace: (workspaceId) => workspaceNavigation.openWorkspace(workspaceId, (nextId) => {\n\t\t\t\t\t\tif (sessionId !== void 0 && nextId !== sessionId) {',
-      'selectWorkspace: (workspaceId) => workspaceNavigation.openWorkspace(workspaceId, (nextId) => {\n\t\t\t\t\t\tif (sessionId !== void 0 && nextId !== sessionId) {\n\t\t\t\t\t\t\tconst idx = browserTabOrderMemory.indexOf(sessionId);\n\t\t\t\t\t\t\tif (idx !== -1) browserTabOrderMemory[idx] = nextId;',
+    content = rep(content,
+      'props.onWorkspaceSelected(workspaceId,moveDraft).catch(',
+      'props.onWorkspaceSelected(workspaceId,(nextId)=>{if(sessionId!==void 0&&nextId!==sessionId){const idx = browserTabOrderMemory.indexOf(sessionId);if(idx!==-1)browserTabOrderMemory[idx]=nextId}return moveDraft(nextId)}).catch(',
     );
   }
 
   // 5. Update registerHeader and registerSessionHeader in apply(ctx)
-  content = content.replace(
-    /(?:\t\t\tconst tWorkspace = ctx\.locale\.bind\("workspace"\);[\s\S]*?)?\t\t\tconst registerHeader = \(\) => slots\.register\(\{[\s\S]*?\}, ConversationSessionHeader\);/,
+  content = rep(content,
+    /(?:\t\t\tconst tWorkspace = ctx\.locale\.bind\("workspace"\);[\s\S]*?)?const registerHeader=\(\)=>slots\.register\(\{name:`conversation\.header`[\s\S]*?\},ConversationSessionHeader\);/,
     `\t\t\tconst tWorkspace = ctx.locale.bind("workspace");
 			const createNewTab = (currentSessionId, options = {}) => {
 				const store = getDshBrowserTabsStore();
@@ -1107,8 +1110,8 @@ function patchConversationClient(rootDir: string): void {
   );
 
   // 6. Hook composer submit so sending a message on Home Page immediately exits noTabsHomeMode in 0ms and exposes composer draft helper
-  content = content.replace(
-    /const (?:rawShell|shell) = inputHub\.shell\(sessionId\);(?:\n\t\t\t\t\tconst shell = new Proxy\(rawShell, \{[\s\S]*?\}\);)?\n\t\t\t\t\tconst inputTriggers = inputHub\.inputTriggers\(sessionId\);/,
+  content = rep(content,
+    /const shell=inputHub\.shell\(sessionId\);const inputTriggers=inputHub\.inputTriggers\(sessionId\);/,
     `const rawShell = inputHub.shell(sessionId);
 					globalThis.__dshAppendComposerDraft = (text) => {
 						try {
@@ -1148,8 +1151,8 @@ function patchConversationClient(rootDir: string): void {
   );
 
   // 7. Inject SshHeroConnectedLine in HeroShell (and keep above-composer clean when in Group Room mode since Group Identity is pinned at the top below tabs)
-  content = content.replace(
-    /function HeroShell\(\{[^}]+\}\) \{[\s\S]*?\n\t\t\}/,
+  content = rep(content,
+    /function HeroShell\(\{[^}]+\}\)\{[\s\S]*?\}(?=function ConversationSessionView\()/,
     `function HeroShell({ t, renderSlot, sessionId, children }) {
 			const [hovering, setHovering] = (0, react.useState)(false);
 			const gStore = globalThis.__dshGroupHubStore;
@@ -1200,8 +1203,8 @@ function patchConversationClient(rootDir: string): void {
 		}`,
   );
 
-  content = content.replace(
-    /hero && \(0, react_jsx_runtime\.jsx\)\(HeroShell, \{\n\t\t\t\t\t\tt,\n\t\t\t\t\t\trenderSlot(?:\n\t\t\t\t\t\t,\s*sessionId|,\n\t\t\t\t\t\tsessionId)?\n\t\t\t\t\t\}\),/,
+  content = rep(content,
+    /hero&&\(0,react_jsx_runtime\.jsx\)\(HeroShell,\{t,renderSlot,headline:props\.headline\}\),/,
     `hero && (0, react_jsx_runtime.jsx)(HeroShell, {\n\t\t\t\t\t\tt,\n\t\t\t\t\t\trenderSlot,\n\t\t\t\t\t\tsessionId\n\t\t\t\t\t}),`,
   );
 
@@ -1800,47 +1803,52 @@ function patchConversationClient(rootDir: string): void {
 		}`;
 
   if (content.includes('function DshGroupRoomNativeBar(')) {
-    content = content.replace(
-      /\t\tfunction DshGroupRoomNativeBar\(\{ sessionId \}\) \{[\s\S]*?\n\t\t\}\n\t\tfunction HeroShell\(/,
-      `${groupRoomNativeBarCode}\n\t\tfunction HeroShell(`,
+    content = rep(content,
+      /\t*function DshGroupRoomNativeBar\(\{ sessionId \}\) \{[\s\S]*?\n\t*\}\n\t*function HeroShell\(/,
+      `${groupRoomNativeBarCode}\nfunction HeroShell(`,
     );
   } else {
-    content = content.replace(
-      '\t\tfunction HeroShell(',
-      `${groupRoomNativeBarCode}\n\t\tfunction HeroShell(`,
+    content = rep(content,
+      'function HeroShell(',
+      `${groupRoomNativeBarCode}\nfunction HeroShell(`,
     );
   }
 
-  content = content.replace(
-    /children: \[(?:\(0, react_jsx_runtime\.jsx\)\(DshGroupRoomNativeBar, \{ sessionId \}\), )?\(0, react_jsx_runtime\.jsxs\)\("div", \{\n\t\t\t\t\tclassName: ConversationRoot_module_css_default\.scrollBody,\n\t\t\t\t\t"data-conversation-scroll": "",\n\t\t\t\t\tchildren: \[(?:\(0, react_jsx_runtime\.jsx\)\(DshGroupRoomNativeBar, \{ sessionId \}\), )?sessionId === void 0 \? null : \(0, react_jsx_runtime\.jsx\)\(Views, \{\}\), composerSeat\]\n\t\t\t\t\}\), (?:\(0, react_jsx_runtime\.jsx\)\(SshServerTelemetryDrawer, \{ sessionId \}\), )?\(0, react_jsx_runtime\.jsx\)\(WidthControls, \{/,
-    `children: [(0, react_jsx_runtime.jsx)(DshGroupRoomNativeBar, { sessionId }), (0, react_jsx_runtime.jsxs)("div", {\n\t\t\t\t\tclassName: ConversationRoot_module_css_default.scrollBody,\n\t\t\t\t\t"data-conversation-scroll": "",\n\t\t\t\t\tchildren: [sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(Views, {}), composerSeat]\n\t\t\t\t}), (0, react_jsx_runtime.jsx)(SshServerTelemetryDrawer, { sessionId }), (0, react_jsx_runtime.jsx)(WidthControls, {`,
+  content = rep(content,
+    /children:\[renderSlot\(`conversation\.hero\.frame`,\{hero:hero&&props\.variant!==`embedded`\},\{children:\(0,react_jsx_runtime\.jsxs\)\(`div`,\{className:ConversationRoot_module_css_default\.scrollBody,"data-conversation-scroll":``,children:\[sessionId===void 0\?null:\(0,react_jsx_runtime\.jsx\)\(Views,\{\}\),composerSeat\]\}\)\}\),\(0,react_jsx_runtime\.jsx\)\(WidthControls,\{/,
+    `children: [(0, react_jsx_runtime.jsx)(DshGroupRoomNativeBar, { sessionId }), renderSlot("conversation.hero.frame", { hero: hero && props.variant !== "embedded" }, { children: (0, react_jsx_runtime.jsxs)("div", { className: ConversationRoot_module_css_default.scrollBody, "data-conversation-scroll": "", children: [sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(Views, {}), composerSeat] }) }), (0, react_jsx_runtime.jsx)(SshServerTelemetryDrawer, { sessionId }), (0, react_jsx_runtime.jsx)(WidthControls, {`,
   );
 
   // 9. Inject SshComposerControl right after permission & plan in InputBar modes
-  content = content.replace(
-    /className: InputBar_module_css_default\.modes,\n\t\t\t\t\t\t\t\t\t\t\tchildren: \[sessionId === void 0 \? null : renderSlot\("conversation\.input\.permission", \{ locked \}\), sessionId === void 0 \? null : renderSlot\("conversation\.input\.plan", \{ locked \}\)(?:, sessionId === void 0 \? null : \(0, react_jsx_runtime\.jsx\)\(SshComposerControl, \{ sessionId, locked \}\))?\]/,
+  content = rep(content,
+    /className:InputBar_module_css_default\.modes,children:\[sessionId===void 0\?null:renderSlot\(`conversation\.input\.permission`,\{locked\}\),sessionId===void 0\?null:renderSlot\(`conversation\.input\.plan`,\{locked\}\)\]/,
     `className: InputBar_module_css_default.modes,\n\t\t\t\t\t\t\t\t\t\t\tchildren: [sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }), sessionId === void 0 ? null : renderSlot("conversation.input.plan", { locked }), sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(SshComposerControl, { sessionId, locked })]`,
   );
 
   // 10. Guard InputHub passive queries against transient sessions service unavailability
-  content = content.replace(
-    /canPickFiles\(id\) \{\n\t\t\t\tconst binding = this\.(?:sessions\(\)|rootCtx\.get\("sessions"\)\?)\.binding\(id\);\n\t\t\t\treturn binding !== void 0 && this\.shells\.get\(binding\)\?\.canPickFiles\(\) === true;\n\t\t\t\}/,
+  content = rep(content,
+    /canPickFiles\(id\)\{const binding=this\.sessions\(\)\.binding\(id\);return binding!==void 0&&this\.shells\.get\(binding\)\?\.canPickFiles\(\)===true\}/,
     `canPickFiles(id) {\n\t\t\t\tconst binding = this.rootCtx.get("sessions")?.binding(id);\n\t\t\t\treturn binding !== void 0 && this.shells.get(binding)?.canPickFiles() === true;\n\t\t\t}`,
   );
-  content = content.replace(
-    /pickFiles\(id\) \{\n\t\t\t\tconst binding = this\.(?:sessions\(\)|rootCtx\.get\("sessions"\)\?)\.binding\(id\);\n\t\t\t\tif \(binding !== void 0\) this\.shells\.get\(binding\)\?\.pickFiles\(\);\n\t\t\t\}/,
+  content = rep(content,
+    /pickFiles\(id\)\{const binding=this\.sessions\(\)\.binding\(id\);if\(binding!==void 0\)this\.shells\.get\(binding\)\?\.pickFiles\(\)\}/,
     `pickFiles(id) {\n\t\t\t\tconst binding = this.rootCtx.get("sessions")?.binding(id);\n\t\t\t\tif (binding !== void 0) this.shells.get(binding)?.pickFiles();\n\t\t\t}`,
   );
-  content = content.replace(
-    /inputTriggers\(id\) \{\n\t\t\t\tconst binding = this\.(?:sessions\(\)|rootCtx\.get\("sessions"\)\?)\.binding\(id\);\n\t\t\t\treturn binding === void 0 \? void 0 : this\.controller\(binding\.ctx\);\n\t\t\t\}/,
+  content = rep(content,
+    /inputTriggers\(id\)\{const binding=this\.sessions\(\)\.binding\(id\);return binding===void 0\?void 0:this\.controller\(binding\.ctx\)\}/,
     `inputTriggers(id) {\n\t\t\t\tconst binding = this.rootCtx.get("sessions")?.binding(id);\n\t\t\t\treturn binding === void 0 ? void 0 : this.controller(binding.ctx);\n\t\t\t}`,
   );
-  content = content.replace(
-    /controller\(actx\) \{\n\t\t\t\tif \(this\.(?:sessions\(\)|rootCtx\.get\("sessions"\)\?)\.sessionOf\(actx\) === void 0\) return void 0;\n\t\t\t\treturn this\.rootCtx\.get\("inputTriggers"\)\?\.sessionOf\(actx\);\n\t\t\t\}\n\t\t\tpopup\(actx\) \{\n\t\t\t\tif \(this\.(?:sessions\(\)|rootCtx\.get\("sessions"\)\?)\.sessionOf\(actx\) === void 0\) return void 0;\n\t\t\t\treturn this\.rootCtx\.get\("commandUi"\)\?\.popupFor\(actx\);\n\t\t\t\}/,
+  content = rep(content,
+    /controller\(actx\)\{if\(this\.sessions\(\)\.sessionOf\(actx\)===void 0\)return void 0;return this\.rootCtx\.get\(`inputTriggers`\)\?\.sessionOf\(actx\)\}popup\(actx\)\{if\(this\.sessions\(\)\.sessionOf\(actx\)===void 0\)return void 0;return this\.rootCtx\.get\(`commandUi`\)\?\.popupFor\(actx\)\}/,
     `controller(actx) {\n\t\t\t\tif (this.rootCtx.get("sessions")?.sessionOf(actx) === void 0) return void 0;\n\t\t\t\treturn this.rootCtx.get("inputTriggers")?.sessionOf(actx);\n\t\t\t}\n\t\t\tpopup(actx) {\n\t\t\t\tif (this.rootCtx.get("sessions")?.sessionOf(actx) === void 0) return void 0;\n\t\t\t\treturn this.rootCtx.get("commandUi")?.popupFor(actx);\n\t\t\t}`,
   );
 
-  fs.writeFileSync(filePath, content, 'utf8');
+  writePatchFile(PATCH_NAME, filePath, content, [
+    'function DshGroupRoomNativeBar(',
+    'data-window-drag',
+    'globalThis.__dshCreateNewTab = createNewTab;',
+    'const binding = this.rootCtx.get("sessions")?.binding(id);',
+  ], tracker);
 }
 
 function patchWorkspaceClient(rootDir: string): void {
@@ -1852,283 +1860,104 @@ function patchWorkspaceClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-workspace', filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('function __dshMainSessionId(')) {
+    markApplied('client-ui-workspace', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
 
-  // 1. Update owningGroupKey
-  content = content.replace(
-    /function owningGroupKey\(workspaces, sessionId\) \{[\s\S]*?\n\t\t\}/,
-    `function owningGroupKey(workspaces, sessionId) {
-			return workspaces.find((workspace) => workspace.sessionIds.includes(sessionId))?.workspaceId ?? "";
-		}`,
+  // 1. Update sessionVisible and groupByWorkspace (fork build natively provides
+  //    owningGroupKey/orderByRecency/pinCurrentBlank/sectionMembers/sessionTitle)
+  content = rep(content,
+    'function currentRowSessionId(list){let session=Object.values(list.byId).find(row=>(row.retainedBy.mainView??0)>0);',
+    'function __dshMainSessionId(list){const retained=globalThis.__dshMainRetainedSessionId??globalThis.__dshBrowserTabsStore?.activeSessionId;if(retained&&list?.byId?.[retained])return retained;return Object.values(list.byId).find(session=>(session.retainedBy.mainView??0)>0)?.id}function currentRowSessionId(list){const preferred=__dshMainSessionId(list);if(preferred!==void 0)return preferred;let session=Object.values(list.byId).find(row=>(row.retainedBy.mainView??0)>0);',
   );
-
-  // 2. Update orderByRecency so sidebar workspace sessions match creation order 1-to-1
-  content = content.replace(
-    /function orderByRecency\(sessionIds, summaries\) \{[\s\S]*?\n\t\t\}/,
-    `function orderByRecency(sessionIds, summaries) {\n\t\t\treturn [...sessionIds].reverse().filter((id) => summaries[id] !== void 0);\n\t\t}`,
-  );
-
-  // 3. Update pinCurrentBlank, sessionVisible, sectionMembers, sessionTitle, groupByWorkspace
-  content = content.replace(
-    /function pinCurrentBlank\(order, [A-Za-z0-9_]+\) \{[\s\S]*?\n\t\t\}/,
-    `function pinCurrentBlank(order, _currentBlank) {\n\t\t\treturn [...order];\n\t\t}`,
-  );
-
-  content = content.replace(
-    /function sessionVisible\(session, [A-Za-z0-9_]+, archived, archivedFilter\) \{[\s\S]*?\n\t\t\}/,
+  content = rep(content,
+    /function sessionVisible\(session,current,archived,archivedFilter\)\{[\s\S]*?\}(?=function sectionMembers\()/,
     `function sessionVisible(session, _current, archived, archivedFilter) {
-			if (session.origin === "subagent") return false;
-			if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id)) return false;
-			const tabStore = globalThis.__dshBrowserTabsStore;
-			if (tabStore) {
-				if (tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";
-				if (tabStore.noTabsHomeMode && (session.id === tabStore.homeStandbySessionId || session.blank)) {
-					return false;
-				}
-			}
-			switch (archivedFilter) {
-				case "default": return !archived.has(session.id);
-				case "show": return true;
-				case "only": return archived.has(session.id);
-				default: return assertNever$1(archivedFilter);
-			}
-		}`,
-  );
-
-  content = content.replace(
-    /function sectionMembers\(members, pinned, archived\) \{[\s\S]*?\n\t\t\}/,
-    `function sectionMembers(members, pinned, archived) {
-			const leading = [];
-			const rest = [];
-			for (const member of members) if (!archived.has(member.id) && pinned.has(member.id)) leading.push(member);
-			else rest.push(member);
-			return [
-				...leading,
-				...rest
-			];
-		}`,
-  );
-
-  content = content.replace(
-    /function sessionTitle\(session\) \{[\s\S]*?\n\t\t\}/,
-    `function sessionTitle(session) {
-			const custom = globalThis.__dshBrowserTabsStore?.getCustomTitle?.(session.id);
-			if (custom) return custom;
-			return session.title?.trim() || (session.blank ? "" : "");
-		}`,
-  );
-
-  content = content.replace(
-    /function groupByWorkspace\(list, workspaces, archived, archivedFilter, ungroupedOrder\) \{[\s\S]*?\n\t\t\}/,
-    `function groupByWorkspace(list, workspaces, archived, archivedFilter, ungroupedOrder) {
-			const current = mainSessionId(list);
-			const groups = [];
-			const accounted = /* @__PURE__ */ new Set();
-			const explicitIds = new Set(workspaces.flatMap((w) => w.sessionIds));
-			for (const workspace of workspaces) {
-				const members = [];
-				const extraIds = list.ids.filter((id) => !explicitIds.has(id) && list.byId[id]?.cwd === workspace.path);
-				const candidateIds = [...workspace.sessionIds, ...extraIds];
-				for (const id of candidateIds) {
-					const summary = list.byId[id];
-					if (summary === void 0 || accounted.has(id)) continue;
-					accounted.add(id);
-					if (!sessionVisible(summary, current, archived, archivedFilter)) continue;
-					members.push(summary);
-				}
-				if (archivedFilter === "only" && members.length === 0) continue;
-				groups.push(buildGroup(workspace.workspaceId, workspace.workspaceId, workspace.path, Date.parse(workspace.createdAt), workspace.title, members));
-			}
-			const wsPaths = new Set(workspaces.map((w) => w.path));
-			const stray = list.ids.map((id) => list.byId[id]).filter((s) => s !== void 0 && !s.blank && !accounted.has(s.id) && !wsPaths.has(s.cwd) && sessionVisible(s, current, archived, archivedFilter));
-			if (stray.length > 0) groups.push(buildGroup("", void 0, void 0, void 0, "", orderedUngrouped(stray, ungroupedOrder, list.byId)));
-			return groups;
-		}`,
-  );
-
-  // 4. Disable AnimatedRows flash in SessionTree and FlatList & subscribe WorkspaceBrowser to tabStore
-  content = content.replace(
-    'ready: list.phase === "ready" && workspaceReady && !nativeDragActive,',
-    'ready: false,',
-  );
-  content = content.replace(
-    'ready: list.phase === "ready" && workspaceReady && drag === null,',
-    'ready: false,',
-  );
-
-  content = content.replace(
-    /(?:const tabStoreRev = [\s\S]*?void tabStoreRev;\n\t\t\t)?const ungroupedMemberIds = \(0, react\.useMemo\)\(\(\) => \{[\s\S]*?\}, \[list, workspaces(?:, tabStoreRev)?\]\);/,
-    `const tabStoreRev = (0, react.useSyncExternalStore)(
-				(cb) => globalThis.__dshBrowserTabsStore?.subscribe ? globalThis.__dshBrowserTabsStore.subscribe(cb) : () => {},
-				() => globalThis.__dshBrowserTabsStore?.getSnapshot ? globalThis.__dshBrowserTabsStore.getSnapshot() : 0
-			);
-			void tabStoreRev;
-			const ungroupedMemberIds = (0, react.useMemo)(() => {
-				const accounted = new Set(workspaces.flatMap((workspace) => workspace.sessionIds));
-				const wsPaths = new Set(workspaces.map((workspace) => workspace.path));
-				return list.ids.filter((id) => {
-					const s = list.byId[id];
-					return s !== void 0 && !s.blank && !accounted.has(id) && !wsPaths.has(s.cwd);
-				});
-			}, [list, workspaces, tabStoreRev]);`,
-  );
-
-  content = content.replace(
-    /const orderedWorkspaces = \(0, react\.useMemo\)\(\(\) => workspaces\.map\(\(workspace\) => \{\n\t\t\t\tconst memberIds = workspace\.sessionIds;/,
-    `const orderedWorkspaces = (0, react.useMemo)(() => {
-				const explicitWsIds = new Set(workspaces.flatMap((w) => w.sessionIds));
-				return workspaces.map((workspace) => {
-				const extraIds = list.ids.filter((id) => !explicitWsIds.has(id) && list.byId[id]?.cwd === workspace.path);
-				const memberIds = [...extraIds.reverse(), ...workspace.sessionIds];`,
-  );
-
-  content = content.replace(
-    /\t\t\t\}\), \[\n\t\t\t\tcurrentBlank,\n\t\t\t\tlist\.byId,\n\t\t\t\torderBy,\n\t\t\t\torderState,\n\t\t\t\tsessionOrderByAccount,\n\t\t\t\tworkspaces\n\t\t\t\]\);/,
-    `\t\t\t});
-			}, [
-				currentBlank,
-				list.byId,
-				list.ids,
-				orderBy,
-				orderState,
-				sessionOrderByAccount,
-				workspaces,
-				tabStoreRev
-			]);`,
-  );
-
-  // 5. Update connectBlank, createInWorkspace, startSession, archiveSession, clearArchivedCurrent, clearMain, replaceMain, renameSession
-  content = content.replace(
-    /async connectBlank\(workspaceId, reuse(?: = \{\})?\) \{[\s\S]*?\n\t\t\t\}/,
-    `async connectBlank(workspaceId, reuse = {}) {
-				const workspace = this.workspaces.list.getSnapshot().items.find((item) => item.workspaceId === workspaceId);
-				if (workspace === void 0) throw new Error(\`uiWorkspace.connectWorkspace: unknown workspace \${workspaceId}\`);
-				if (reuse?.reuseBlank !== false) {
-					const inflight = this.connecting.get(workspaceId);
-					if (inflight !== void 0 && inflight.agentPreset === reuse?.agentPreset) return inflight.attempt;
-				}
-				const attempt = this.createInWorkspace(workspace, reuse).finally(() => {
-					if (this.connecting.get(workspaceId)?.attempt === attempt) this.connecting.delete(workspaceId);
-				});
-				if (reuse?.reuseBlank !== false) {
-					this.connecting.set(workspaceId, {
-						agentPreset: reuse?.agentPreset,
-						attempt
-					});
-				}
-				return attempt;
-			}`,
-  );
-
-  content = content.replace(
-    /createInWorkspace\(workspace, options(?: = \{\})?\) \{[\s\S]*?\n\t\t\t\}/,
-    `createInWorkspace(workspace, options = {}) {
-				const archived = this.workspaces.list.getSnapshot().archivedSessionIds;
-				const sessions = this.sessions.list.getSnapshot();
-				const blank = options.reuseBlank === false ? void 0 : sessions.ids.find((id) => {
-					const summary = sessions.byId[id];
-					const listed = summary?.projectionValues?.agentPreset;
-					return summary !== void 0 && summary.blank && summary.cwd === workspace.path && workspace.sessionIds.includes(id) && !archived.includes(id) && (options.agentPreset === void 0 || typeof listed !== "string" || listed === options.agentPreset);
-				});
-				return this.createNamed({
-					workspaceId: workspace.workspaceId,
-					...blank === void 0 ? {} : { sessionId: blank },
-					...options.agentPreset === void 0 ? {} : { agentPreset: options.agentPreset }
-				}).then((sessionId) => {
-					globalThis.__dshBrowserTabsStore?.resolveOptimisticTab?.(sessionId);
-					return sessionId;
-				});
-			}`,
-  );
-
-  content = content.replace(
-    /const target = workspaceId \?\? currentWorkspaceId \?\? recent(?:\s*\?\?\s*workspace\.items\[0\]\?\.workspaceId)?;/,
-    'const target = workspaceId ?? currentWorkspaceId ?? recent ?? workspace.items[0]?.workspaceId;',
-  );
-
-  content = content.replace(
-    'this.prepareDraft(binding, draftOptions);\n\t\t\t\t} : void 0, agentPreset === void 0 ? {} : { agentPreset }).catch((reason) => {',
-    'this.prepareDraft(binding, draftOptions);\n\t\t\t\t} : void 0, {\n\t\t\t\t\t...agentPreset === void 0 ? {} : { agentPreset },\n\t\t\t\t\treuseBlank: false\n\t\t\t\t}).catch((reason) => {',
-  );
-
-  content = content.replace(
-    /async archiveSession\(sessionId, options = \{\}\) \{[\s\S]*?\n\t\t\t\}/,
-    `async archiveSession(sessionId, options = {}) {
-				globalThis.__dshBrowserTabsStore?.closedIds?.add(sessionId);
-				globalThis.__dshBrowserTabsStore?.emit?.();
-				await this.workspaces.archiveSession(sessionId, options);
-			}`,
-  );
-
-  content = content.replace(
-    /async unarchiveSession\(sessionId\) \{[\s\S]*?\n\t\t\t\}/,
-    `async unarchiveSession(sessionId) {
-				globalThis.__dshBrowserTabsStore?.closedIds?.delete(sessionId);
-				if (globalThis.__dshBrowserTabsStore) {
-					globalThis.__dshBrowserTabsStore.noTabsHomeMode = false;
-					globalThis.__dshBrowserTabsStore.emit?.();
-				}
-				await this.workspaces.unarchiveSession(sessionId);
-			}`,
-  );
-
-  content = content.replace(
-    /clearArchivedCurrent\(\) \{[\s\S]*?\n\t\t\t\}/,
-    `clearArchivedCurrent() {
-				const current = this.mainReference?.sessionId;
-				const wsSnap = this.workspaces.list.getSnapshot();
-				if (current === void 0 || !wsSnap.archivedSessionIds.includes(current)) return false;
-				this.clearMain();
+				if (session.origin === "subagent" || session.origin === "side") return false;
+				if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id)) return false;
 				const tabStore = globalThis.__dshBrowserTabsStore;
-				if (tabStore?.noTabsHomeMode) {
-					if (tabStore.homeStandbySessionId && !wsSnap.archivedSessionIds.includes(tabStore.homeStandbySessionId)) {
-						this.openSession(tabStore.homeStandbySessionId);
-					} else {
-						tabStore.homeStandbySessionId = void 0;
-						if (!tabStore.awaitingStandbySession) {
-							tabStore.awaitingStandbySession = true;
-							this.startSession();
-						}
+				if (tabStore) {
+					if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";
+					if (tabStore.noTabsHomeMode && (session.id === tabStore.homeStandbySessionId || session.blank)) {
+						return false;
 					}
-					return true;
 				}
-				const sessSnap = this.sessions.list.getSnapshot();
-				const archivedSet = new Set(wsSnap.archivedSessionIds);
-				const closedSet = tabStore?.closedIds ?? new Set();
-				const remaining = sessSnap.ids.filter((id) => id !== current && !archivedSet.has(id) && !closedSet.has(id) && sessSnap.byId[id]?.origin !== "subagent");
-				if (remaining.length > 0) {
-					this.openSession(remaining[remaining.length - 1]);
-				} else {
-					if (tabStore) {
-						tabStore.noTabsHomeMode = true;
-						tabStore.awaitingStandbySession = true;
-						tabStore.emit();
-					}
-					this.startSession();
+				switch (archivedFilter) {
+					case "default": return !archived.has(session.id);
+					case "show": return true;
+					case "only": return archived.has(session.id);
+					default: return assertNever$1(archivedFilter);
 				}
-				return true;
 			}`,
   );
 
-  content = content.replace(
-    /clearMain\(\) \{[\s\S]*?\n\t\t\t\}/,
+  content = rep(content,
+    /function groupByWorkspace\(list,workspaces,archived,archivedFilter,ungroupedOrder\)\{[\s\S]*?\}(?=function visiblePendingKind\()/,
+    `function groupByWorkspace(list, workspaces, archived, archivedFilter, ungroupedOrder) {
+				const current = currentRowSessionId(list);
+				const groups = [];
+				const accounted = /* @__PURE__ */ new Set();
+				const explicitIds = new Set(workspaces.flatMap((w) => w.sessionIds));
+				for (const workspace of workspaces) {
+					const members = [];
+					const extraIds = list.ids.filter((id) => !explicitIds.has(id) && list.byId[id]?.cwd === workspace.path);
+					const candidateIds = [...workspace.sessionIds, ...extraIds];
+					for (const id of candidateIds) {
+						const summary = list.byId[id];
+						if (summary === void 0 || accounted.has(id)) continue;
+						accounted.add(id);
+						if (!sessionVisible(summary, current, archived, archivedFilter)) continue;
+						members.push(summary);
+					}
+					if (archivedFilter === "only" && members.length === 0) continue;
+					groups.push(buildGroup(workspace.workspaceId, workspace.workspaceId, workspace.path, Date.parse(workspace.createdAt), workspace.title, members));
+				}
+				const wsPaths = new Set(workspaces.map((w) => w.path));
+				const stray = list.ids.map((id) => list.byId[id]).filter((s) => s !== void 0 && !s.blank && !accounted.has(s.id) && !wsPaths.has(s.cwd) && sessionVisible(s, current, archived, archivedFilter));
+				if (stray.length > 0) groups.push(buildGroup("", void 0, void 0, void 0, "", orderedUngrouped(stray, ungroupedOrder, list.byId)));
+				return groups;
+			}`,
+  );
+
+  // 2. Disable AnimatedRows flash in SessionTree and FlatList
+  content = rep(content,
+    'ready:list.phase===`ready`&&workspaceReady&&!nativeDragActive,',
+    'ready: false,',
+  );
+  content = rep(content,
+    'ready:list.phase===`ready`&&workspaceReady&&drag===null,',
+    'ready: false,',
+  );
+
+  // 3. Update connectBlank, createInWorkspace, startSession, archiveSession, clearArchivedCurrent,
+  //    clearMain, replaceMain, renameSession (fork build natively absorbed most of these;
+  //    only the __dsh* harness hooks still need injecting)
+  content = rep(content,
+    /clearMain\(\)\{const previous=this\.mainReference;this\.mainReference=void 0;this\.selection\.set\(\{\}\);this\.recentViews\.show\(void 0\);previous\?\.release\(\);this\.ctx\.layout\.selectPanel\(null\)\}/,
     `clearMain() {
 				const previous = this.mainReference;
 				this.mainReference = void 0;
 				globalThis.__dshMainRetainedSessionId = void 0;
 				this.selection.set({});
+				this.recentViews.show(void 0);
 				previous?.release();
 				globalThis.__dshPublishMain?.();
 				this.ctx.layout.selectPanel(null);
 			}`,
   );
 
-  content = content.replace(
-    /replaceMain\(target, signal, panel, beforeOpen\) \{[\s\S]*?\n\t\t\t\}/,
+  content = rep(content,
+    /replaceMain\(target,signal,panel,beforeOpen\)\{signal\.throwIfAborted\(\);const reference=this\.sessions\.retain\(target,\{source:`mainView`,facets:\{conversation:true\}\}\);try\{signal\.throwIfAborted\(\);beforeOpen\?\.\(reference\.sessionId\);if\(signal\.aborted\)\{reference\.release\(\);return\}const subagentAddress=typeof target===`string`\?this\.sessions\.subagentAddress\(reference\.sessionId\):target;this\.selection\.set\(\{sessionId:reference\.sessionId,\.\.\.subagentAddress===void 0\?\{\}:\{subagentAddress\}\}\)\}catch\(error\)\{reference\.release\(\);throw error\}const previous=this\.mainReference;this\.mainReference=reference;this\.recentViews\.show\(reference\.sessionId\);previous\?\.release\(\);if\(panel===`reveal`\)this\.ctx\.layout\.selectPanel\(null\)\}/,
     `replaceMain(target, signal, panel, beforeOpen) {
 				signal.throwIfAborted();
-				const reference = this.sessions.retain(target, { source: "mainView" });
+				const reference = this.sessions.retain(target, { source: "mainView", facets: { conversation: true } });
 				try {
 					signal.throwIfAborted();
 					globalThis.__dshBrowserTabsStore?.resolveOptimisticTab?.(reference.sessionId);
@@ -2147,26 +1976,39 @@ function patchWorkspaceClient(rootDir: string): void {
 					reference.release();
 					throw error;
 				}
+				const prevSessionId = this.mainReference?.sessionId;
 				const previous = this.mainReference;
 				this.mainReference = reference;
-				globalThis.__dshMainRetainedSessionId = reference.sessionId;
+				this.recentViews.show(reference.sessionId);
+				globalThis.__dshMainRetainedSessionId=reference.sessionId;
+				globalThis.__dshActiveSessionId = reference.sessionId;
+				if(prevSessionId&&prevSessionId!==reference.sessionId){globalThis.__dshTriggerSessionTransition?.(prevSessionId,reference.sessionId,\`sidebar\`)}
+				const tabStore = globalThis.__dshBrowserTabsStore;
+				if (tabStore) {
+					const boundRoom = globalThis.__dshGroupHubStore?.getRoomForSession?.(reference.sessionId);
+					const orderKey = boundRoom ? \`__room__:\` + boundRoom : reference.sessionId;
+					tabStore.closedIds.delete(orderKey);
+					if (!boundRoom) tabStore.closedIds.delete(reference.sessionId);
+					if (!tabStore.order.includes(orderKey)) tabStore.order.push(orderKey);
+					tabStore.activeSessionId = reference.sessionId;
+					tabStore.optimisticActiveId = void 0;
+					tabStore.emit(true);
+				}
 				previous?.release();
 				globalThis.__dshPublishMain?.();
 				if (panel === "reveal") this.ctx.layout.selectPanel(null);
 			}`,
   );
 
-  content = content.replace(
-    /const renameSession = async \(sessionId, title\) => \{[\s\S]*?\n\t\t\t\};/,
-    `const renameSession = async (sessionId, title) => {
-				globalThis.__dshBrowserTabsStore?.setCustomTitle?.(sessionId, title);
-				const result = await sessions.using(sessionId, { source: "workspaceOperation" }, (reference) => reference.binding.session.rename(title));
-				if (!result.ok) throw new Error(result.error.message);
-			};`,
+  // 3b. Guard openSession against empty targets and drive it through the layout
+  //     navigation signal so switches stay smooth (no-flash transition hook).
+  content = rep(content,
+    'openSession(target){this.replaceMain(target,this.lifetime.signal,`reveal`)}',
+    'openSession(target){if(!target)return;const nav=AbortSignal.any([this.ctx.layout.beginNavigation(),this.lifetime.signal]);this.replaceMain(target,nav,`reveal`)}',
   );
 
-  content = content.replace(
-    /startSession: \(workspaceId, options\) => \{\n(?:\t*if \(globalThis\.__dshBrowserTabsStore\) \{[\s\S]*?\}\n)?(?:\t*globalThis\.__dshGroupHubStore\?\.leaveGroupRoom\?\.\(\);\n)?\t*uiWorkspace\.startSession\(workspaceId, options\);\n\t*\}/,
+  content = rep(content,
+    /startSession:\(workspaceId,options\)=>\{uiWorkspace\.startSession\(workspaceId,options\)\}/,
     `startSession: (workspaceId, options) => {
 					globalThis.__dshGroupHubStore?.leaveGroupRoom?.();
 					if (globalThis.__dshCreateNewTab && (!options || (!options.draft && !options.agentPreset))) {
@@ -2182,10 +2024,10 @@ function patchWorkspaceClient(rootDir: string): void {
 				}`,
   );
 
-  // 6. Expose globalThis.__dshSelectMainPanel and inject 自动化任务 + 群组 (Groups) with all rooms directly below 默认工作区
+  // 4. Expose globalThis.__dshSelectMainPanel and inject 自动化任务 + 群组 (Groups) with all rooms directly below 默认工作区
   if (!content.includes('globalThis.__dshSelectMainPanel =')) {
-    content = content.replace(
-      'ctx.slots.inject("sidebar.workspaces", () => ctx.slots.register({',
+    content = rep(content,
+      'ctx.slots.inject(`sidebar.workspaces`,()=>ctx.slots.register({',
       `globalThis.__dshSelectMainPanel = (panelId) => {
 				try {
 					ctx.layout.selectPanel(panelId);
@@ -2959,11 +2801,11 @@ function patchWorkspaceClient(rootDir: string): void {
 									children: [
 										(0, react_jsx_runtime.jsx)("span", {
 											className: Rows_module_css_default.folder,
-											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconFolderCloseRegular, {})
+											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconFolderCloseRegular, {})
 										}),
 										(0, react_jsx_runtime.jsx)("span", {
 											className: clsx(Rows_module_css_default.chevron, isScheduleActive && Rows_module_css_default.arrowOpen),
-											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconTriangleRightFillRegular, {})
+											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconTriangleRightFillRegular, {})
 										})
 									]
 								}),
@@ -2989,7 +2831,7 @@ function patchWorkspaceClient(rootDir: string): void {
 											store.leaveGroupRoom?.();
 											globalThis.__dshSelectMainPanel?.("schedules");
 										},
-										children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconNewChatOutlineRegular, {})
+										children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconNewChatOutlineRegular, {})
 									})
 								})
 							]
@@ -3025,12 +2867,12 @@ function patchWorkspaceClient(rootDir: string): void {
 											(0, react_jsx_runtime.jsx)("span", {
 												className: Rows_module_css_default.folder,
 												children: groupExpanded
-													? (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconFolderOpenRegular, {})
-													: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconFolderCloseRegular, {})
+													? (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconFolderOpenRegular, {})
+													: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconFolderCloseRegular, {})
 											}),
 											(0, react_jsx_runtime.jsx)("span", {
 												className: clsx(Rows_module_css_default.chevron, groupExpanded && Rows_module_css_default.arrowOpen),
-												children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconTriangleRightFillRegular, {})
+												children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconTriangleRightFillRegular, {})
 											})
 										]
 									}),
@@ -3057,7 +2899,7 @@ function patchWorkspaceClient(rootDir: string): void {
 												e.stopPropagation();
 												await store.createRoomInSidebar({ workspaces, startSession, open, list });
 											},
-											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconNewChatOutlineRegular, {})
+											children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconNewChatOutlineRegular, {})
 										})
 									})
 								]
@@ -3221,81 +3063,31 @@ function patchWorkspaceClient(rootDir: string): void {
 		}`;
 
   if (content.includes('function DshWorkspaceGroupsAndScheduleSection(')) {
-    content = content.replace(
-      /\t\tfunction getDshGroupHubStore\(\) \{[\s\S]*?\n\t\t\}\n\t\tfunction SessionTree\(/,
-      `${workspaceGroupsSectionCode}\n\t\tfunction SessionTree(`,
+    content = rep(content,
+      /\t\tfunction getDshGroupHubStore\(\) \{[\s\S]*?\n\t\t\}\nfunction SessionTree\(/,
+      `${workspaceGroupsSectionCode}\nfunction SessionTree(`,
     );
   } else {
-    content = content.replace(
-      '\t\tfunction SessionTree(',
-      `${workspaceGroupsSectionCode}\n\t\tfunction SessionTree(`,
+    content = rep(content,
+      'function SessionTree(',
+      `${workspaceGroupsSectionCode}\nfunction SessionTree(`,
     );
   }
 
-  content = content.replace(
-    /children: \[groups\.length === 0 && \(0, react_jsx_runtime\.jsx\)\(EmptySessions, \{\n\t\t\t\t\t\t\trowState,\n\t\t\t\t\t\t\tonLeaveArchivedOnly,\n\t\t\t\t\t\t\tt\n\t\t\t\t\t\t\}\), groupRows(?:, \(0, react_jsx_runtime\.jsx\)\(DshWorkspaceGroupsAndScheduleSection, \{[^}]*\}\))?\]/,
+  content = rep(content,
+    /children:\[groups\.length===0&&\(0,react_jsx_runtime\.jsx\)\(EmptySessions,\{rowState,onLeaveArchivedOnly,t\}\),groupRows\]/,
     `children: [groups.length === 0 && (0, react_jsx_runtime.jsx)(EmptySessions, {
-							rowState,
-							onLeaveArchivedOnly,
-							t
-						}), groupRows, (0, react_jsx_runtime.jsx)(DshWorkspaceGroupsAndScheduleSection, { usePanelInfo, workspaces, startSession, open, list })]`,
+						rowState,
+						onLeaveArchivedOnly,
+						t
+					}), groupRows, (0, react_jsx_runtime.jsx)(DshWorkspaceGroupsAndScheduleSection, { usePanelInfo, workspaces, startSession, open, list })]`,
   );
 
-  fs.writeFileSync(filePath, content, 'utf8');
-}
-
-function patchSessionClient(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-client-ui-session',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-  content = content.replace(
-    /publishMain\(\) \{[\s\S]*?\n\t\t\t\}/,
-    `publishMain() {
-				globalThis.__dshPublishMain = () => this.publishMain();
-				if (!this.active) return;
-				const byId = this.sessions.list.getSnapshot().byId;
-				const currentId = this.current.value.key;
-				const retainedId = globalThis.__dshMainRetainedSessionId;
-				const isClientMainRetained = (id) => id !== void 0 && (this.sessions.retainInfo(id).getSnapshot().retainedBy.mainView ?? 0) > 0;
-				const nextId = isClientMainRetained(currentId)
-					? currentId
-					: isClientMainRetained(retainedId)
-						? retainedId
-						: Object.values(byId).find((candidate) => isClientMainRetained(candidate.id) || (candidate.retainedBy.mainView ?? 0) > 0)?.id;
-				this.watchMainRetention(nextId);
-				const owner = nextId === void 0 ? void 0 : this.sessions.binding(nextId);
-				const value = owner === void 0 ? this.absent.value : this.sourceFor(owner).value;
-				if (this.current.value === value) return;
-				this.current.value = value;
-				(0, _deepseek_ai_dsh_client_store.notifySubscribers)(this.current.listeners, "[ui-session] main binding");
-			}`,
-  );
-  fs.writeFileSync(filePath, content, 'utf8');
-}
-
-function patchSidebarRightClient(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-client-ui-sidebar-right',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-  content = content.replace(
-    /this\.reference\.ready\.catch\(\(error\) => \{\n(?:\t*if \(this\.retired \|\| this\.disposed\) return;\n)?\t*console\.error\("Sidebar Session opening failed:", error\);\n\t*\}\);/,
-    `this.reference.ready.catch((error) => {\n\t\t\t\t\tif (this.retired || this.disposed) return;\n\t\t\t\t\tconsole.error("Sidebar Session opening failed:", error);\n\t\t\t\t});`,
-  );
-  fs.writeFileSync(filePath, content, 'utf8');
+  writePatchFile('client-ui-workspace', filePath, content, [
+    'function __dshMainSessionId(',
+    'globalThis.__dshSelectMainPanel =',
+    'function DshWorkspaceGroupsAndScheduleSection(',
+  ], tracker);
 }
 
 function patchAgentPresetClient(rootDir: string): void {
@@ -3307,21 +3099,32 @@ function patchAgentPresetClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-agent-preset', filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('.dsh-preset-oval-thumb:active{cursor:grabbing!important}')) {
+    markApplied('client-ui-agent-preset', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
 
   // 1. Keep AgentPresetSeat mounted across session retain transitions while preserving hook call order
-  content = content.replace(
-    /(?:useSessionRetainInfo\(\(info\) => sessionId === void 0 \|\| \(info\?\.retainedBy\.mainView \?\? 0\) > 0\);\n\t\t\tconst main = true;|const main = useSessionRetainInfo\(\(info\) => sessionId === void 0 \|\| \(info\?\.retainedBy\.mainView \?\? 0\) > 0\);)/,
+  content = rep(content,
+    /const main=useSessionRetainInfo\(info=>sessionId===void 0\|\|\(info\?\.retainedBy\.mainView\?\?0\)>0\);/,
     `useSessionRetainInfo((info) => sessionId === void 0 || (info?.retainedBy.mainView ?? 0) > 0);\n\t\t\tconst main = true;`,
   );
 
   // 1b. Attach custom oval warm-orange-accented scrollbar inside the AgentPresetSeat dropdown menu when open
-  content = content.replace(
-    /\(0, react\.useEffect\)\(\(\) => \{\n\t\t\t\tsetOpen\(false\);\n\t\t\t\}, \[developerTools, options\.length\]\);(?:\n\t\t\t\(0, react\.useEffect\)\(\(\) => \{[\s\S]*?\}, \[open, options\.length\]\);)?/,
+  content = rep(content,
+    // alpha.4 native form has no `sessionId` in the deps array, but
+    // applyDshUpstreamSync (which runs before these patches) rewrites the same
+    // line to re-add it. Accept both so order never matters.
+    /\(0,react\.useEffect\)\(\(\)=>\{setOpen\(false\)\},\[developerTools,options\.length(?:,sessionId)?\]\);/,
     `(0, react.useEffect)(() => {
 				setOpen(false);
-			}, [developerTools, options.length]);
+			}, [developerTools, options.length, sessionId]);
 			(0, react.useEffect)(() => {
 				if (!open || options.length === 0 || typeof document === "undefined") return;
 				let cleanups = [];
@@ -3409,8 +3212,8 @@ function patchAgentPresetClient(rootDir: string): void {
   );
 
   // 2. Seed AgentPresetSeatController synchronously from a shared roster cache so switching tabs never unmounts/flashes "标准模式"
-  content = content.replace(
-    /(?:function getDshAgentPresetSeatCache\(\)[\s\S]*?)?const INITIAL\$1 = \{[\s\S]*?var AgentPresetSeatController = class \{[\s\S]*?\n\t\t\};/,
+  content = rep(content,
+    /const INITIAL\$1=\{options:\[\],current:``,error:null,busy:false,introduce:false\};const UNCHANGED=\{kind:`unchanged`\};var AgentPresetSeatController=class\{[\s\S]*?\}\};(?=function presetOf\()/,
     `function getDshAgentPresetSeatCache() {
 			if (!globalThis.__dshAgentPresetSeatCache) {
 				globalThis.__dshAgentPresetSeatCache = {
@@ -3598,8 +3401,8 @@ function patchAgentPresetClient(rootDir: string): void {
 		};`,
   );
 
-  content = content.replace(
-    /ctx\.sessions\.retainInfo\?\.\(binding\.sessionId\)\?\.getSnapshot\?\.\(\)\?\.retainedBy\?\.mainView \?\? summary\.retainedBy\?\.mainView \?\? 0|ctx\.sessions\.retainInfo\(binding\.sessionId\)\.getSnapshot\(\)\.retainedBy\.mainView \?\? 0/,
+  content = rep(content,
+    /ctx\.sessions\.retainInfo\(binding\.sessionId\)\.getSnapshot\(\)\.retainedBy\.mainView\?\?0/,
     '(ctx.sessions.retainInfo?.(binding.sessionId)?.getSnapshot?.()?.retainedBy?.mainView ?? summary.retainedBy?.mainView ?? (globalThis.__dshMainRetainedSessionId === binding.sessionId ? 1 : 0))',
   );
 
@@ -3624,12 +3427,17 @@ function patchAgentPresetClient(rootDir: string): void {
     '.dsh-preset-oval-thumb:active{cursor:grabbing!important}' +
     '.cubgiG_itemDesc{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}';
 
-  content = content.replace(
-    /tag\.textContent = css\$2(?: \+ ".*")?;/,
-    `tag.textContent = css$2 + ${JSON.stringify(agentPresetScrollCss)};`,
-  );
+  if (!content.includes('.dsh-preset-oval-thumb:active{cursor:grabbing!important}')) {
+    content = rep(content,
+      /("src\/client\/AgentPresetSeat\.module\.css":\{text:context=>`)([^`]*)(`\})/,
+      (_m: string, p1: string, p2: string, p3: string) => p1 + p2 + agentPresetScrollCss + p3,
+    );
+  }
 
-  fs.writeFileSync(filePath, content, 'utf8');
+  writePatchFile('client-ui-agent-preset', filePath, content, [
+    '.dsh-preset-oval-thumb:active{cursor:grabbing!important}',
+    '.cubgiG_itemDesc{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}',
+  ], tracker);
 }
 
 function patchSidebarClient(rootDir: string): void {
@@ -3641,8 +3449,25 @@ function patchSidebarClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-sidebar', filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns')) {
+    markApplied('client-ui-sidebar', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
+
+  // Repair the stray double comma left by an earlier version of the
+  // startSession replacement below (the replacement used to end with a comma
+  // while the upstream anchor already had one). Idempotent and safe to keep:
+  // a freshly installed file never contains this sequence.
+  if (content.includes('},,toggleSidebar:')) {
+    content = rep(content, '},,toggleSidebar:', '},toggleSidebar:', { all: true, label: 'sidebar double-comma repair' });
+    if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+  }
 
   const sidebarCssAppend =
     '.hHd-Xa_root{background:transparent!important;box-sizing:border-box!important}' +
@@ -3671,106 +3496,50 @@ function patchSidebarClient(rootDir: string): void {
     '.hHd-Xa_wide,.hHd-Xa_railIn .hHd-Xa_logoRow,.hHd-Xa_railIn .hHd-Xa_iconButton,.hHd-Xa_railIn .hHd-Xa_newSession,.hHd-Xa_railIn .hHd-Xa_panelList,.hHd-Xa_railIn .hHd-Xa_regionArea,.hHd-Xa_railIn .hHd-Xa_footArea{animation:none!important;transform:none!important}' +
     '.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns .24s cubic-bezier(.22,1,.36,1),background-color .26s cubic-bezier(.22,1,.36,1)!important}';
 
-  content = content.replace(
-    /tag\.textContent = css(?: \+ ".*")?;/,
-    `tag.textContent = css + ${JSON.stringify(sidebarCssAppend)};`,
+  if (!content.includes('.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns')) {
+    content = rep(content,
+      /("src\/client\/SidebarRoot\.module\.css":\{text:context=>`)([^`]*)(`\})/,
+      (_m: string, p1: string, p2: string, p3: string) => p1 + p2 + sidebarCssAppend + p3,
+    );
+  }
+
+  content = rep(content,
+    /const wide=drawer\|\|\(windowsTitlebar\?!collapsed:!collapsed\|\|!settled\);/,
+    'const wide = drawer || !collapsed;',
   );
 
-  content = content.replace(
-    /const wide = windowsTitlebar \? !collapsed : !collapsed \|\| !settled;|const wide = !collapsed;/,
-    'const wide = !collapsed;',
-  );
-
-  content = content.replace(
-    /style: wide \? \{ width: collapsed \? lastWideWidth\.current : width \} : void 0,|style: \{ width: "100%" \},|style: wide \? \{ width: `\$\{width\}px` \} : \{ width: "56px" \},/,
+  content = rep(content,
+    /style:wide\?\{width:!drawer&&collapsed\?lastWideWidth\.current:width\}:void 0,/,
     'style: wide ? { width: `${width}px` } : { width: "56px" },',
   );
 
-  content = content.replace(
-    /startSession: \(workspaceId\) => \{\s*(?:if \(workspaceId === void 0 && typeof globalThis\.__dshCreateNewTab === "function"\) \{\s*globalThis\.__dshCreateNewTab\(globalThis\.__dshMainRetainedSessionId\);\s*return;\s*\}\s*)?workspaceNavigation\.startSession\(workspaceId\);\s*\},/,
+  content = rep(content,
+    /startSession:workspaceId=>\{workspaceNavigation\.startSession\(workspaceId\)\}/,
     `startSession: (workspaceId) => {
 					if (workspaceId === void 0 && typeof globalThis.__dshCreateNewTab === "function") {
 						globalThis.__dshCreateNewTab(globalThis.__dshMainRetainedSessionId);
 						return;
 					}
 					workspaceNavigation.startSession(workspaceId);
-				},`,
-  );
-
-  content = content.replace(
-    /\t\t\t\t\tdarwinDesktop && \(0, react_jsx_runtime\.jsx\)\("div", \{\n\t\t\t\t\t\tclassName: SidebarRoot_module_css_default\.topStrip,[\s\S]*?\t\t\t\t\t\}\),\n\t\t\t\t\tpanels\.length > 0 && /,
-    `\t\t\t\t\tdarwinDesktop && (0, react_jsx_runtime.jsx)("div", {
-						className: SidebarRoot_module_css_default.topStrip,
-						"data-window-drag": true,
-						children: toggle
-					}),
-					(0, react_jsx_runtime.jsxs)("div", {
-						className: SidebarRoot_module_css_default.logoRow,
-						"data-window-drag": true,
-						children: [wide && canStartSession && (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Tooltip, {
-							label: t("session.new.label"),
-							shortcutKeys: newShortcut?.keys,
-							delayMs: 500,
-							side: captionTooltipSide,
-							disabled: wide,
-							children: (0, react_jsx_runtime.jsxs)("button", {
-								type: "button",
-								className: SidebarRoot_module_css_default.newSession,
-								"aria-label": t("session.new.label"),
-								"aria-keyshortcuts": newShortcut?.aria,
-								onClick: openNewSession,
-								children: [(0, react_jsx_runtime.jsx)("span", {
-									className: SidebarRoot_module_css_default.newSessionLabelMask,
-									children: (0, react_jsx_runtime.jsxs)("span", {
-										className: SidebarRoot_module_css_default.newSessionContent,
-										children: [(0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconNewChatOutlineMedium, { size: 14 }), (0, react_jsx_runtime.jsx)("span", {
-											className: clsx(SidebarRoot_module_css_default.newSessionLabel, SidebarRoot_module_css_default.wide),
-											children: t("session.new")
-										})]
-									})
-								}), newShortcut !== void 0 && newShortcut.keys.length > 0 && (0, react_jsx_runtime.jsx)("span", {
-									className: SidebarRoot_module_css_default.newSessionShortcut,
-									"aria-hidden": "true",
-									children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.ShortcutKeys, { keys: newShortcut.keys })
-								})]
-							})
-						}), !darwinDesktop && toggle]
-					}),
-					!wide && canStartSession && (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Tooltip, {
-						label: t("session.new.label"),
-						shortcutKeys: newShortcut?.keys,
-						delayMs: 500,
-						side: captionTooltipSide,
-						disabled: wide,
-						children: (0, react_jsx_runtime.jsxs)("button", {
-							type: "button",
-							className: SidebarRoot_module_css_default.newSession,
-							"aria-label": t("session.new.label"),
-							"aria-keyshortcuts": newShortcut?.aria,
-							onClick: openNewSession,
-							children: [(0, react_jsx_runtime.jsx)("span", {
-								className: SidebarRoot_module_css_default.newSessionLabelMask,
-								children: (0, react_jsx_runtime.jsxs)("span", {
-									className: SidebarRoot_module_css_default.newSessionContent,
-									children: [(0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconNewChatOutlineRegular, { size: windowsTitlebar ? 16 : 18 })]
-								})
-							})]
-						})
-					}),
-					panels.length > 0 && `,
+				}`,
   );
 
   // Filter "schedules" out of top sidebar panelList since 自动化任务 is now under 默认工作区
-  content = content.replace(
-    /panels\.filter\(\(\{ id \}\) => (?:id !== "schedules" && \()?id === "plugins" \|\| !unpinned\.includes\(id\)\)?\)/,
-    'panels.filter(({ id }) => id !== "schedules" && (id === "plugins" || !unpinned.includes(id)))',
+  content = rep(content,
+    /panels\.filter\(\(\{id\}\)=>id===`plugins`\|\|!hasEntryActions\|\|!unpinned\.includes\(id\)\)/,
+    'panels.filter(({ id }) => id !== "schedules" && (id === "plugins" || !hasEntryActions || !unpinned.includes(id)))',
   );
-  content = content.replace(
-    /entries: panels\.filter\(\(\{ id \}\) => id !== "plugins"(?: && id !== "schedules")?\)/,
+  content = rep(content,
+    /entries:panels\.filter\(\(\{id\}\)=>id!==`plugins`\)/,
     'entries: panels.filter(({ id }) => id !== "plugins" && id !== "schedules")',
   );
 
-  fs.writeFileSync(filePath, content, 'utf8');
+  writePatchFile('client-ui-sidebar', filePath, content, [
+    '.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns',
+    'const wide = drawer || !collapsed;',
+    '__dshCreateNewTab(globalThis.__dshMainRetainedSessionId)',
+    'id !== "schedules" && (id === "plugins"',
+  ], tracker);
 }
 
 function patchThemeClient(rootDir: string): void {
@@ -3782,34 +3551,41 @@ function patchThemeClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-theme', filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('syncDshLuminexBackground')) {
+    markApplied('client-ui-theme', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
 
-  // Ensure 3 cubes per row cleanly across desktop and mobile
-  content = content.replace(
-    'flex:1 1 0;padding:12px 6px',
-    'flex:1 1 calc(33.333% - 8px);padding:12px 6px',
-  );
+  // Repair the old bare primitives identifier left by a previous patch build
+  // (alpha.3 bundles name it _deepseek_ai_dsh_client_ui_primitives_client).
+  if (content.includes('_deepseek_ai_dsh_client_ui_primitives.Icon')) {
+    content = rep(
+      content,
+      '_deepseek_ai_dsh_client_ui_primitives.Icon',
+      '_deepseek_ai_dsh_client_ui_primitives_client.Icon',
+      { all: true, label: 'primitives Icon identifier rename (theme)' },
+    );
+    if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+  }
 
   // Inject Luminex Preset 1 CSS into AppearanceRow stylesheet
   const luminexCss = buildLuminexPresetCss();
-  content = content.replace(
-    /tag\.textContent = css\$3(?: \+ ".*")?;/,
-    `tag.textContent = css$3 + ${JSON.stringify(luminexCss)};`,
-  );
-  content = content
-    .replace(
-      '--dsw-alias-label-dimmed:var(--dsw-static-neutral-bluish-200)',
-      '--dsw-alias-label-dimmed:#646a73',
-    )
-    .replace(
-      '--dsw-alias-label-dimmed:var(--dsw-static-neutral-bluish-750)',
-      '--dsw-alias-label-dimmed:#9ea9bc',
+  if (!content.includes(luminexCss.slice(0, 120))) {
+    content = rep(content,
+      /("src\/client\/AppearanceRow\.module\.css":\{text:context=>`)([^`]*)(`\})/,
+      (_m: string, p1: string, p2: string, p3: string) => p1 + p2 + luminexCss + p3,
     );
+  }
 
   // Add Preset 1 ("极简") interactive mini slider icon (left = light, right = dark) and preset choices in CUBES & AppearanceRow
-  content = content.replace(
-    /(?:function Preset1MiniSliderIcon[\s\S]*?\n\t\t)?const CUBES = \[[\s\S]*?\n\t\t\];\n\t\t\/\*\*[\s\S]*?\*\/\n\t\tfunction AppearanceRow\(\{ t, setTheme, useStore \}\) \{[\s\S]*?\n\t\t\}/,
+  content = rep(content,
+    /const CUBES=\[\{id:`light`,labelKey:`appearance\.light`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconLightOutlineMedium\},\{id:`dark`,labelKey:`appearance\.dark`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconDarkOutlineMedium\},\{id:`system`,labelKey:`appearance\.system`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconFollowsystemOutlineMedium\}\];function AppearanceRow\(\{t,setTheme,useStore\}\)\{[\s\S]*?\}(?=function isNullable\()/,
     `function Preset1MiniSliderIcon({ setTheme }) {
 			const readSavedMode = () => {
 				try {
@@ -4124,17 +3900,17 @@ function patchThemeClient(rootDir: string): void {
 			{
 				id: "light",
 				labelKey: "appearance.light",
-				Icon: _deepseek_ai_dsh_client_ui_primitives.IconLightOutlineMedium
+				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconLightOutlineMedium
 			},
 			{
 				id: "dark",
 				labelKey: "appearance.dark",
-				Icon: _deepseek_ai_dsh_client_ui_primitives.IconDarkOutlineMedium
+				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconDarkOutlineMedium
 			},
 			{
 				id: "system",
 				labelKey: "appearance.system",
-				Icon: _deepseek_ai_dsh_client_ui_primitives.IconFollowsystemOutlineMedium
+				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium
 			},
 			{
 				id: "preset-1",
@@ -4155,7 +3931,7 @@ function patchThemeClient(rootDir: string): void {
 				labelKey: "appearance.system",
 				zhLabel: "预设 3",
 				enLabel: "Preset 3",
-				Icon: _deepseek_ai_dsh_client_ui_primitives.IconFollowsystemOutlineMedium
+				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium
 			}
 		];
 		/**
@@ -4187,84 +3963,9 @@ function patchThemeClient(rootDir: string): void {
 		}`,
   );
 
-  // Register the 3 preset ids in BUILTIN_THEMES (CSS rules on body[data-dsh-theme-id] own all token declarations for 0ms atomic switching)
-  void LUMINEX_THEME_TOKENS;
-  void PRESET2_THEME_TOKENS;
-  content = content.replace(
-    /const BUILTIN_THEMES = Object\.freeze\(\[[\s\S]*?\]\);/,
-    `const BUILTIN_THEMES = Object.freeze([Object.freeze({
-			id: "light",
-			colorScheme: "light",
-			tokens: Object.freeze({})
-		}), Object.freeze({
-			id: "dark",
-			colorScheme: "dark",
-			tokens: Object.freeze({})
-		}), Object.freeze({
-			id: "preset-1",
-			colorScheme: "dark",
-			tokens: Object.freeze({})
-		}), Object.freeze({
-			id: "preset-2",
-			colorScheme: "light",
-			tokens: Object.freeze({})
-		}), Object.freeze({
-			id: "preset-3",
-			colorScheme: "light",
-			tokens: Object.freeze({})
-		})]);`,
-  );
-
-  // Persist custom preset selection and publish data-dsh-theme-id onto document.body
-  content = content.replace(
-    /setTheme\(id\) \{[\s\S]*?\n\t\t\t\}/,
-    `setTheme(id) {
-				if (id !== "system" && !this.themes.some((t) => t.id === id)) throw new Error(\`theme "\${id}" is not registered\`);
-				if (this.preference === id) return;
-				this.preference = id;
-				try {
-					if (isThemePreference(id)) {
-						localStorage.removeItem("dsh_appearance_preset");
-					} else {
-						localStorage.setItem("dsh_appearance_preset", id);
-					}
-				} catch (_e) {}
-				if (isThemePreference(id)) this.write(() => this.host.set(THEME_PREFERENCE_FIELD, id));
-				this.publish();
-			}`,
-  );
-
-  content = content.replace(
-    /adopt\(\) \{[\s\S]*?\n\t\t\t\}/,
-    `adopt() {
-				if (this.pendingWrites > 0) return;
-				let customPreset = null;
-				try {
-					customPreset = localStorage.getItem("dsh_appearance_preset");
-				} catch (_e) {}
-				const hasValidCustom = typeof customPreset === "string" && this.themes.some((t) => t.id === customPreset);
-				const section = this.host.getSnapshot().value;
-				if (section === void 0) {
-					if (hasValidCustom && this.preference !== customPreset) {
-						this.preference = customPreset;
-						this.publish();
-					}
-					return;
-				}
-				const targetPreference = hasValidCustom ? customPreset : section.preference;
-				const fontFamilies = durableFontFamilies(section);
-				const fontSizes = sectionFontSizes(section);
-				if (this.preference === targetPreference && FONT_ROLES.every((role) => this.fontSizes[role] === fontSizes[role] && this.fontFamilies[role] === fontFamilies[role])) return;
-				this.preference = targetPreference;
-				this.fontSizes = fontSizes;
-				this.fontFamilies = fontFamilies;
-				this.publish();
-			}`,
-  );
-
   const luminexRuntimeCode = buildLuminexCanvasRuntimeCode();
-  content = content.replace(
-    /(?:(?:function )?syncDshLuminexBackground\(themeId\) \{[\s\S]*?\n\t\t\}\n\t\t\t)?buildSnapshot\(\) \{[\s\S]*?\n\t\t\t\}/,
+  content = rep(content,
+    /buildSnapshot\(\)\{const resolvedId=this\.preference===`system`\?this\.media\?\.matches===true\?`dark`:`light`:this\.preference;const active=this\.themes\.find\(t=>t\.id===resolvedId\);if\(active===void 0\)throw new Error\(`theme registry lost "\$\{resolvedId\}"`\);return Object\.freeze\(\{preference:this\.preference,fontSizes:this\.fontSizes,fontFamilies:this\.fontFamilies,active:this\.composeActive\(active\),themes:Object\.freeze\(\[\.\.\.this\.themes\]\),revision:this\.revision\}\)\}/,
     `${luminexRuntimeCode}
 			buildSnapshot() {
 				const resolvedId = this.preference === "system" ? this.media?.matches === true ? "dark" : "light" : this.preference;
@@ -4282,151 +3983,10 @@ function patchThemeClient(rootDir: string): void {
 			}`,
   );
 
-  fs.writeFileSync(filePath, content, 'utf8');
-}
-
-function patchCordisClientRunner(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-cordis-client-runner',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-
-  content = content.replace(
-    /sync: async \(providers\) => \{[\s\S]*?\n\t\t\t\t\},/,
-    `sync: async (providers) => {
-					const fn = ctx.remote?.dynamicCordisRunner?.syncInspectManifest;
-					if (typeof fn !== "function") return;
-					const answered = await fn(providers).catch(() => null);
-					if (!answered?.ok) {
-						const errMsg = \`\${answered?.error?.code ?? ""}: \${answered?.error?.message ?? ""}\`;
-						if (
-							answered?.error?.code === "gateway/cancelled" ||
-							errMsg.includes("Failed to fetch") ||
-							errMsg.includes("NetworkError") ||
-							errMsg.includes("no active Connection") ||
-							errMsg.includes("aborted")
-						) {
-							return;
-						}
-						throw new Error(errMsg);
-					}
-				},`,
-  );
-
-  content = content.replace(
-    /(?:\t*if \(error && [\s\S]*?\) return;\n)?\t*console\.error\("\[cordis-client-runner\] syncing inspect providers failed:", error\);/,
-    '\t\t\t\t\t\tif (error && (String(error.message || error).includes("syncInspectManifest") || String(error.message || error).includes("Failed to fetch") || String(error.message || error).includes("NetworkError") || String(error.message || error).includes("no active Connection") || String(error.message || error).includes("was aborted"))) return;\n\t\t\t\t\t\tconsole.error("[cordis-client-runner] syncing inspect providers failed:", error);',
-  );
-
-  fs.writeFileSync(filePath, content, 'utf8');
-}
-
-function patchUiCordisClient(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-client-ui-cordis',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-
-  content = content.replace(
-    /inventory: async \(\) => \{[\s\S]*?\n\t\t\t\};\n\t\t\tconst inventory = createCordisInventory\(port, \(error\) => \{[\s\S]*?\n\t\t\t\}\);/,
-    `inventory: async () => {
-					const isTransientCordisError = (msg) =>
-						msg.includes("Failed to fetch") ||
-						msg.includes("NetworkError") ||
-						msg.includes("Load failed") ||
-						msg.includes("gateway/cancelled") ||
-						msg.includes("gateway/internal") ||
-						msg.includes("dynamicCordisRunner") ||
-						msg.includes("no active Connection") ||
-						msg.includes("aborted") ||
-						msg.includes("ECONNREFUSED");
-					try {
-						const fn = ctx.remote?.dynamicCordisRunner?.inventory;
-						if (typeof fn !== "function") return [];
-						let answered = await fn();
-						if (!answered?.ok) {
-							const errMsg = \`\${answered?.error?.code ?? "error"}: \${answered?.error?.message ?? ""}\`;
-							if (isTransientCordisError(errMsg)) {
-								await new Promise((r) => setTimeout(r, 800));
-								answered = await fn().catch(() => null);
-								if (!answered?.ok) {
-									setTimeout(() => {
-										try { inventory.refresh(); } catch (_e) {}
-									}, 1600);
-									return [];
-								}
-							} else {
-								throw new Error(errMsg);
-							}
-						}
-						return Array.isArray(answered.value) ? answered.value : [];
-					} catch (err) {
-						const msg = String(err?.message || err || "");
-						if (isTransientCordisError(msg)) {
-							setTimeout(() => {
-								try { inventory.refresh(); } catch (_e) {}
-							}, 1600);
-							return [];
-						}
-						throw err;
-					}
-				}
-			};
-			const inventory = createCordisInventory(port, (error) => {
-				const msg = String(error?.message || error || "");
-				if (
-					msg.includes("Failed to fetch") ||
-					msg.includes("NetworkError") ||
-					msg.includes("Load failed") ||
-					msg.includes("gateway/cancelled") ||
-					msg.includes("gateway/internal") ||
-					msg.includes("dynamicCordisRunner") ||
-					msg.includes("no active Connection") ||
-					msg.includes("aborted") ||
-					msg.includes("ECONNREFUSED")
-				) {
-					return;
-				}
-				console.error("[ui-cordis] reading the Cordis inventory failed:", error);
-			});`,
-  );
-
-  fs.writeFileSync(filePath, content, 'utf8');
-}
-
-function patchApiSessionController(rootDir: string): void {
-  const filePath = path.join(
-    rootDir,
-    'node_modules',
-    '@deepseek-ai',
-    'dsh-api-session-controller',
-    'lib',
-    'client.js',
-  );
-  if (!fs.existsSync(filePath)) return;
-  let content = fs.readFileSync(filePath, 'utf8');
-
-  content = content.replace(
-    /failed: \(error\) => \{\n(?:\t*if \([\s\S]*?\) return;\n)?\t*console\.error\("\[session-controller\] control stream failed:", error\);\n\t*\}/,
-    `failed: (error) => {
-					if (error && (String(error.message || error).includes("signal is aborted") || String(error.message || error).includes("aborted without reason") || String(error.message || error).includes("Failed to fetch") || String(error.message || error).includes("NetworkError") || error.code === "gateway/cancelled")) return;
-					console.error("[session-controller] control stream failed:", error);
-				}`,
-  );
-
-  fs.writeFileSync(filePath, content, 'utf8');
+  writePatchFile('client-ui-theme', filePath, content, [
+    'syncDshLuminexBackground',
+    'function AppearanceRow({ t, setTheme, useStore })',
+  ], tracker);
 }
 
 const SCHEDULE_GROUP_HUB_COMPONENT = `		function ensureDshGroupHubStore() {
@@ -5169,48 +4729,34 @@ function patchScheduleGroupHubClient(rootDir: string): void {
     'lib',
     'client.js',
   );
-  if (!fs.existsSync(filePath)) return;
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-schedule', filePath);
+    return;
+  }
   let content = fs.readFileSync(filePath, 'utf8');
+  if (content.includes('key: "dsh-group-hub"')) {
+    markApplied('client-ui-schedule', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
 
   // 1. Replace or inject DshMultiAgentGroupHub component before TaskManagerPage
   if (content.includes('function DshMultiAgentGroupHub()')) {
-    content = content.replace(
-      /(?:\t\tfunction ensureDshGroupHubStore\(\) \{[\s\S]*?\n\t\t\}\n)?\t\tfunction DshMultiAgentGroupHub\(\) \{[\s\S]*?\n\t\t\}\n\t\tfunction TaskManagerPage\(props\) \{/,
-      `${SCHEDULE_GROUP_HUB_COMPONENT}\n\t\tfunction TaskManagerPage(props) {`,
+    content = rep(content,
+      /\t\tfunction ensureDshGroupHubStore\(\) \{[\s\S]*?\r?\n\t\t\}\r?\nfunction TaskManagerPage\(props\)\{/,
+      `${SCHEDULE_GROUP_HUB_COMPONENT}\nfunction TaskManagerPage(props){`,
     );
   } else {
-    content = content.replace(
-      '\t\tfunction TaskManagerPage(props) {',
-      `${SCHEDULE_GROUP_HUB_COMPONENT}\n\t\tfunction TaskManagerPage(props) {`,
+    content = rep(content,
+      'function TaskManagerPage(props){',
+      `${SCHEDULE_GROUP_HUB_COMPONENT}\nfunction TaskManagerPage(props){`,
     );
   }
 
-  // 2. Restore TaskManagerPage ("schedules") to pure scheduled tasks (no rooms or mode bar inside 自动化任务)
-  content = content.replace(
-    '\n\t\t\tconst [hubView, setHubView] = (0, react.useState)("groups");',
-    '',
-  );
-  content = content.replace(
-    /\t\t\t\t\t\t\t\t\t\(0, react_jsx_runtime\.jsxs\)\("div", \{\n\t\t\t\t\t\t\t\t\t\tclassName: "dsh-ghub-mode-bar",[\s\S]*?hubView === "groups" \? \(0, react_jsx_runtime\.jsx\)\(DshMultiAgentGroupHub, \{\}\) : \(0, react_jsx_runtime\.jsxs\)\(react_jsx_runtime\.Fragment, \{ children: \[\n\t\t\t\t\t\t\t\t\t\(0, react_jsx_runtime\.jsx\)\("div", \{\n\t\t\t\t\t\t\t\t\t\tclassName: TaskManagerPage_module_css_default\.filters,/,
-    `\t\t\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("div", {
-										className: TaskManagerPage_module_css_default.filters,`,
-  );
-  content = content.replace(
-    /\t\t\t\t\t\t\t\t\t\t\t\t\}\)\n\t\t\t\t\t\t\t\t\t\t\t\}\)\n\t\t\t\t\t\t\t\t\t\t\]\n\t\t\t\t\t\t\t\t\t\}\)\n\t\t\t\t\t\t\t\t\t\] \}\),\n\t\t\t\t\t\t\t\t\]\n\t\t\t\t\t\t\t\}\)\n\t\t\t\t\t\t\}\)\n\t\t\t\t\t\}\),/,
-    `\t\t\t\t\t\t\t\t\t\t\t\t})
-											})
-										]
-									})
-								]
-							})
-						})
-					}),`,
-  );
-
-  // 3. Register DshMultiAgentGroupHub as its own main panel ("dsh-group-hub")
+  // 2. Register DshMultiAgentGroupHub as its own main panel ("dsh-group-hub")
   if (!content.includes('key: "dsh-group-hub"')) {
-    content = content.replace(
-      '}, TaskManagerPage));',
+    content = rep(content,
+      '},TaskManagerPage));',
       `}, TaskManagerPage));
 				yield ctx.slots.inject("main", () => ctx.slots.register({
 					name: "main",
@@ -5220,22 +4766,161 @@ function patchScheduleGroupHubClient(rootDir: string): void {
     );
   }
 
+  writePatchFile('client-ui-schedule', filePath, content, [
+    'function DshMultiAgentGroupHub()',
+    'key: "dsh-group-hub"',
+  ], tracker);
+}
+
+// --- Controlled-patch guard ---------------------------------------------------
+// Each client patch rewrites an official @deepseek-ai bundle with regex
+// replacements tuned to one upstream build. When upstream updates, applying a
+// half-matched patch silently corrupts the file, and silently skipping means
+// features vanish without a trace. So every write goes through writePatchFile:
+// the patch declares marker strings that exist ONLY in a fully-patched file,
+// and a write missing any marker is refused and loudly reported. An upstream
+// upgrade therefore surfaces as an explicit [dsh-patch] mismatch report — a
+// checklist of anchors to re-derive — instead of mystery breakage.
+// DSH_PATCH_VERIFY=1 runs everything in dry-run: anchors are checked and
+// reported but nothing is written (used by notes/verify-patches.ts).
+const DSH_PATCH_VERIFY_ONLY = process.env.DSH_PATCH_VERIFY === '1';
+type DshPatchStatus = {
+  name: string;
+  file: string;
+  status: 'applied' | 'written' | 'verify-ok' | 'MISMATCH' | 'missing';
+  missingMarkers?: string[];
+};
+const dshPatchStatuses: DshPatchStatus[] = [];
+
+// --- Stepped replacement (rep) -----------------------------------------------
+// String.replace and regex.replace silently no-op when their anchor is absent —
+// which is exactly how an upstream upgrade used to produce a half-applied patch
+// whose only symptom was "features quietly vanish". The marker check in
+// writePatchFile catches most of that, but a marker can survive while some
+// intermediate replace step was silently skipped. rep() makes every step
+// explicit: the anchor MUST match (or the step must be declared optional).
+// The first hard miss freezes the content (later steps are skipped) and the
+// patch is refused at write time with a per-step report naming the exact
+// anchor that no longer exists in the new upstream bundle.
+type DshPatchStepReport = { label: string; hit: boolean; optional: boolean };
+type DshRepTracker = { steps: DshPatchStepReport[]; frozen: boolean };
+
+function makeDshRep(): {
+  rep: (
+    content: string,
+    anchor: string | RegExp,
+    replacement: any,
+    opts?: { label?: string; optional?: boolean; all?: boolean },
+  ) => string;
+  tracker: DshRepTracker;
+} {
+  const tracker: DshRepTracker = { steps: [], frozen: false };
+  const rep = (
+    content: string,
+    anchor: string | RegExp,
+    replacement: any,
+    opts: { label?: string; optional?: boolean; all?: boolean } = {},
+  ): string => {
+    const label = opts.label ?? (typeof anchor === 'string' ? anchor : String(anchor)).slice(0, 80);
+    if (tracker.frozen) return content;
+    let after: string;
+    try {
+      if (typeof anchor === 'string') {
+        after = opts.all ? content.replaceAll(anchor, replacement) : content.replace(anchor, replacement);
+      } else {
+        after = content.replace(anchor, replacement);
+      }
+    } catch {
+      tracker.steps.push({ label, hit: false, optional: !!opts.optional });
+      tracker.frozen = true;
+      return content;
+    }
+    if (after === content) {
+      // Anchor not found (or replacement was a no-op) — same failure mode as a
+      // silently-skipped replace on an upgraded bundle.
+      tracker.steps.push({ label, hit: false, optional: !!opts.optional });
+      if (!opts.optional) tracker.frozen = true;
+      return content;
+    }
+    tracker.steps.push({ label, hit: true, optional: !!opts.optional });
+    return after;
+  };
+  return { rep, tracker };
+}
+
+function writePatchFile(
+  name: string,
+  filePath: string,
+  content: string,
+  markers: string[],
+  tracker?: DshRepTracker,
+): void {
+  const missing = markers.filter((m) => !content.includes(m));
+  const missedSteps = (tracker?.steps ?? []).filter((s) => !s.hit && !s.optional);
+  if (missing.length > 0 || (tracker?.frozen ?? false)) {
+    const shown = missing.length > 0
+      ? missing
+      : missedSteps.map((s) => s.label);
+    dshPatchStatuses.push({ name, file: filePath, status: 'MISMATCH', missingMarkers: shown });
+    console.warn(
+      `[dsh-patch] ✗ REFUSED ${name} — ` +
+        (missing.length > 0
+          ? `${missing.length}/${markers.length} marker(s) missing in ${path.basename(filePath)}`
+          : `${missedSteps.length} replace step(s) missed in ${path.basename(filePath)}`) +
+        `; upstream bundle likely changed, patch NOT written. Missing: ` +
+        shown.map((m) => JSON.stringify(m.length > 70 ? m.slice(0, 70) + '…' : m)).join(' | '),
+    );
+    for (const s of tracker?.steps ?? []) {
+      if (!s.hit) {
+        console.warn(
+          `[dsh-patch]   · step MISS${s.optional ? ' (optional, skipped)' : ''}: ${JSON.stringify(s.label)}`,
+        );
+      }
+    }
+    return;
+  }
+  if (DSH_PATCH_VERIFY_ONLY) {
+    dshPatchStatuses.push({ name, file: filePath, status: 'verify-ok' });
+    console.log(`[dsh-patch] ✓ verify-ok ${name} (dry-run, nothing written)`);
+    return;
+  }
   fs.writeFileSync(filePath, content, 'utf8');
+  dshPatchStatuses.push({ name, file: filePath, status: 'written' });
+  console.log(`[dsh-patch] ✓ applied ${name} -> ${path.basename(filePath)}`);
+}
+
+function markApplied(name: string, filePath: string): void {
+  dshPatchStatuses.push({ name, file: filePath, status: 'applied' });
+  console.log(`[dsh-patch] ✓ already-applied ${name}`);
+}
+
+function markMissing(name: string, filePath: string): void {
+  dshPatchStatuses.push({ name, file: filePath, status: 'missing' });
+  console.warn(`[dsh-patch] ✗ MISSING ${name} — target file not found: ${filePath}`);
+}
+
+function reportPatchSummary(): void {
+  const bad = dshPatchStatuses.filter((s) => s.status === 'MISMATCH' || s.status === 'missing');
+  if (bad.length === 0) {
+    console.log(
+      `[dsh-patch] summary: ${dshPatchStatuses.length} patch file(s) all ok${DSH_PATCH_VERIFY_ONLY ? ' (verify-only run)' : ''}`,
+    );
+    return;
+  }
+  console.warn(
+    `[dsh-patch] summary: ${bad.length}/${dshPatchStatuses.length} patch(es) FAILED -> ${bad.map((b) => b.name).join(', ')}. ` +
+      'Features carried by those patches are NOT active; re-derive their anchors against the new upstream bundle.',
+  );
 }
 
 export function applyDshClientPatches(rootDir = process.cwd()): void {
-  patchBrandOfficial(rootDir);
   patchSidebarClient(rootDir);
   patchThemeClient(rootDir);
   patchConversationClient(rootDir);
   patchWorkspaceClient(rootDir);
-  patchSessionClient(rootDir);
-  patchSidebarRightClient(rootDir);
   patchAgentPresetClient(rootDir);
-  patchCordisClientRunner(rootDir);
-  patchUiCordisClient(rootDir);
-  patchApiSessionController(rootDir);
   patchScheduleGroupHubClient(rootDir);
+  reportPatchSummary();
 }
 
 

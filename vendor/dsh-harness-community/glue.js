@@ -9,7 +9,9 @@ window.__ModuleLoader__.load({ id: "dsh-harness-community", factory: (require) =
 var module = { exports: {} };
 var exports = module.exports;
 var react = require("react");
-var react_dom = require("react-dom");
+// React 19 exposes createRoot from react-dom/client, not the react-dom root
+// entry. Fall back to the legacy entry for older bundles.
+var react_dom = (() => { try { const c = require("react-dom/client"); if (c && typeof c.createRoot === "function") return c; } catch (_e) {} return require("react-dom"); })();
 var react_jsx_runtime = require("react/jsx-runtime");
 var _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 var workspaceDisplayTitle = function (title, localizedDefault) {
@@ -476,6 +478,26 @@ function resolveWorkspaceHelpers(ctx) {
     wsStore: wsStore,
     sessStore: sessStore,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Brand policy: hide the official sidebar brand (logo + wordmark). Replaces
+// the legacy brand-official client.js patch — the official brand module
+// renders into the `sidebar.brand.mark` / `sidebar.brand.name` slots whose
+// CSS-module classes keep stable semantic suffixes (`<hash>_brandMark`),
+// so suffix attribute selectors are upgrade-proof and touch no official file.
+// ---------------------------------------------------------------------------
+function mountBrandPolicy() {
+  if (typeof document === "undefined" || !document.head) return;
+  var styleId = "dsh-harness-brand-css";
+  if (!document.getElementById(styleId)) {
+    var style = document.createElement("style");
+    style.id = styleId;
+    style.textContent = [
+      '[class$="_brandMark"], [class$="_brandName"], [class$="_railMark"] { display: none !important; }'
+    ].join(String.fromCharCode(10));
+    document.head.appendChild(style);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -990,6 +1012,12 @@ function useActiveSessionId() {
 
 function GroupRoomBarHost() {
   var sessionId = useActiveSessionId();
+  // A session switch remounts the conversation scroll body and animates the
+  // stage: ask the inset geometry sync for a short settling burst (it no
+  // longer polls every frame).
+  react.useEffect(function () {
+    if (typeof globalThis.__dshRequestInsetSync === 'function') globalThis.__dshRequestInsetSync(700);
+  }, [sessionId]);
   var gStore = typeof getDshGroupHubStore === "function" ? getDshGroupHubStore() : globalThis.__dshGroupHubStore;
   var gRev = react.useSyncExternalStore(
     function (cb) { try { return gStore.subscribe(cb); } catch (_e) { return function () {}; } },
@@ -1013,8 +1041,13 @@ function SshDrawerHost() {
 function mountConversationInsets(ctx) {
   // Overlay strategy: the hosts live on <body> (never inside the React tree —
   // foreign DOM nodes in React-managed containers crash reconciliation on
-  // session switches). A rAF loop pins their geometry to the conversation
-  // scroll body, and scroll-body padding reserves the bar's layout space.
+  // session switches). Their geometry is pinned to the conversation scroll body
+  // event-driven: ResizeObserver on the scroll body and the bar, a style
+  // observer on the scroll body, a settling burst requested by the session
+  // hook (GroupRoomBarHost) after a switch, and a 1.5s safety-net tick. (The
+  // former unconditional rAF loop was the app's only always-on frame callback:
+  // it kept the compositor committing 60x/s at idle and forced a layout every
+  // frame while streaming.)
   var barHost = document.createElement('div');
   barHost.setAttribute('data-dsh-harness-portal', 'group-room-bar');
   var drawerHost = document.createElement('div');
@@ -1044,7 +1077,7 @@ function mountConversationInsets(ctx) {
     barHost.style.visibility = 'hidden';
     drawerHost.style.position = 'fixed';
     drawerHost.style.zIndex = '60';
-    var syncLoop = function () {
+    var sync = function () {
       try {
         var sb = document.querySelector('[data-conversation-scroll], [class*="wSkVaW_scrollBody"]');
         if (lastSb && lastSb !== sb) {
@@ -1052,6 +1085,13 @@ function mountConversationInsets(ctx) {
           lastSb = null;
         }
         if (sb) {
+          if (observedSb !== sb) {
+            if (ro && observedSb) ro.unobserve(observedSb);
+            if (styleObs) styleObs.disconnect();
+            observedSb = sb;
+            if (ro) ro.observe(sb);
+            if (styleObs) styleObs.observe(sb, { attributes: true, attributeFilter: ['style'] });
+          }
           lastSb = sb;
           var r = sb.getBoundingClientRect();
           var leftInset = 16;
@@ -1106,9 +1146,31 @@ function mountConversationInsets(ctx) {
           lastVisible = false;
         }
       } catch (_e) {}
-      requestAnimationFrame(syncLoop);
-    };
-    requestAnimationFrame(syncLoop);
+    }
+    var rafId = 0;
+    var settleUntil = 0;
+    var observedSb = null;
+    var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () { scheduleSync(); }) : null;
+    var barObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () { scheduleSync(); }) : null;
+    var styleObs = typeof MutationObserver !== 'undefined' ? new MutationObserver(function () { scheduleSync(); }) : null;
+    if (barObs) barObs.observe(barHost);
+    function scheduleSync() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(function () {
+        rafId = 0;
+        sync();
+        if (performance.now() < settleUntil) scheduleSync();
+      });
+    }
+    function settle(ms) {
+      settleUntil = Math.max(settleUntil, performance.now() + (ms || 0));
+      scheduleSync();
+    }
+    globalThis.__dshRequestInsetSync = settle;
+    window.addEventListener('resize', function () { settle(250); });
+    window.addEventListener('dsh-preset1-submode', function () { settle(700); });
+    setInterval(scheduleSync, 1500);
+    settle(900);
   }
 
   if (document.readyState === 'loading') {
@@ -1359,18 +1421,23 @@ function mountSidebarFolderDrag() {
   var FLEX_GAP = 4;
   var HYSTERESIS = 4;
 
+  // The saved order only changes through saveOrder() below, so parse it once.
+  var savedOrderCache = null;
   var loadSavedOrder = function () {
+    if (savedOrderCache) return savedOrderCache;
     try {
       var raw = globalThis.localStorage && globalThis.localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       var parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter(function (k) { return typeof k === "string" && k.length > 0; }) : [];
+      savedOrderCache = Array.isArray(parsed) ? parsed.filter(function (k) { return typeof k === "string" && k.length > 0; }) : [];
+      return savedOrderCache;
     } catch (_e) {
       return [];
     }
   };
 
   var saveOrder = function (order) {
+    savedOrderCache = order.slice();
     try {
       if (globalThis.localStorage) {
         globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
@@ -1493,6 +1560,16 @@ function mountSidebarFolderDrag() {
     syncListAreaOrder(listArea);
     if (listArea.__dshFolderDragBound) return;
     listArea.__dshFolderDragBound = true;
+    // Re-apply the saved order when this list's own children change; the
+    // document-wide observer below only discovers list areas (it used to re-run
+    // this for every frame with any DOM mutation, e.g. per keystroke).
+    new MutationObserver(function () {
+      if (listArea.__dshOrderRaf) return;
+      listArea.__dshOrderRaf = requestAnimationFrame(function () {
+        listArea.__dshOrderRaf = 0;
+        if (listArea.isConnected) syncListAreaOrder(listArea);
+      });
+    }).observe(listArea, { childList: true, subtree: true });
 
     // Capture-phase dragstart suppression so native HTML5 DnD never hijacks Default workspace headers
     listArea.addEventListener("dragstart", function (e) {
@@ -1731,20 +1808,25 @@ function mountSidebarFolderDrag() {
   };
 
   var scanRaf = 0;
-  var scheduleScan = function () {
+  var bindAllPending = false;
+  var scheduleScan = function (bindAll) {
+    bindAllPending = bindAllPending || !!bindAll;
     if (scanRaf) return;
     scanRaf = requestAnimationFrame(function () {
       scanRaf = 0;
+      var bindEvery = bindAllPending;
+      bindAllPending = false;
       var lists = document.querySelectorAll(".bhn1Oq_listArea");
       for (var i = 0; i < lists.length; i++) {
-        bindListArea(lists[i]);
+        // Bound lists re-sync themselves through their own childList observer.
+        if (bindEvery || !lists[i].__dshFolderDragBound) bindListArea(lists[i]);
       }
     });
   };
 
   var start = function () {
-    scheduleScan();
-    var observer = new MutationObserver(function () { scheduleScan(); });
+    scheduleScan(true);
+    var observer = new MutationObserver(function () { scheduleScan(false); });
     if (document.body) {
       observer.observe(document.body, { childList: true, subtree: true });
     }
@@ -1850,6 +1932,11 @@ function apply(ctx) {
     mountLuminexTheme();
   } catch (e) {
     harnessLog("theme", e);
+  }
+  if (FLAGS.brand !== false) try {
+    mountBrandPolicy();
+  } catch (e) {
+    harnessLog("brand", e);
   }
   if (FLAGS.hub !== false) try {
     registerGroupHubPanel(ctx);

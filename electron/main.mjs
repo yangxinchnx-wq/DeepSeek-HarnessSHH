@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,18 +12,30 @@ const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 const READY_TIMEOUT_MS = 90_000;
 const OVERLAY_HEIGHT = 52; // matches .wSkVaW_header / .hHd-Xa_logoRow strip
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// App icon (DeepSeek whale): window/taskbar icon in dev mode. electron-builder
+// picks electron/build/icon.ico up automatically for the packaged exe/installer.
+const APP_ICON = path.join(__dirname, 'build', 'icon.ico');
 
-// Observed GPU-process crashes (exit_code=1) taking down the network service
-// and then the whole shell. The UI is a standard web app — software rendering
-// is plenty and avoids the flaky GPU/disk-cache path entirely.
-app.disableHardwareAcceleration();
+// History: GPU-process crashes (exit_code=1) once took down the network
+// service and then the whole shell, so hardware acceleration was disabled by
+// default and GPU compositing kept behind DSH_ALLOW_GPU=1. On Electron 45 the
+// GPU path benchmarked stable on the Intel UHD iGPU, and WARP software
+// rendering makes UI switches visibly sluggish, so GPU compositing is now the
+// default.
+// Opt-out escape hatch: DSH_DISABLE_GPU=1 falls back to software rendering.
+if (process.env.DSH_DISABLE_GPU) {
+  app.disableHardwareAcceleration();
+}
 // Windows' native window-occlusion tracker can stick in "occluded" after
 // focus/coverage changes and then throttle painting forever: the window keeps
 // showing a stale frame while the DOM, clicks and state all keep working
 // underneath (clicks look dead, mid-drag tab ghosts linger as "overlays").
 // Stop Chromium from calculating native occlusion and from throttling this
 // window in the background so the shell always paints what it renders.
-app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+// Escape hatch: DSH_KEEP_WIN_OCCLUSION=1 keeps the feature enabled (diagnostics).
+if (!process.env.DSH_KEEP_WIN_OCCLUSION) {
+  app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+}
 
 function resolveServerRoot() {
   // Dev: the shell lives in the project root, so does the server tree.
@@ -178,11 +191,19 @@ function applyOverlay(win, report) {
   const themeId = report?.themeId || '';
   const knownTheme = themeId === 'preset-1' || themeId === 'preset-2';
   const base = overlayForReport(report);
-  const color = knownTheme ? base.color : (report?.bg ? cssColorToHex(report.bg, base.color) : base.color);
+  const untintedColor = knownTheme ? base.color : (report?.bg ? cssColorToHex(report.bg, base.color) : base.color);
   const symbolColor = knownTheme ? base.symbolColor : (report?.fg ? cssColorToHex(report.fg, base.symbolColor) : base.symbolColor);
+  // FIX 3: while a portalled mask layer dims the whole page (settings dialog,
+  // sidebar drawer, full-screen pickers), the page reports captionTint = the
+  // caption color composited under that dim. Paint the native WCO corner with
+  // it so the min/max/close block dims in lockstep with the page; without this
+  // the opaque corner stayed bright and read as three stray color squares over
+  // the dimmed surface.
+  const tint = typeof report?.captionTint === 'string' && /^#[0-9a-fA-F]{6}$/.test(report.captionTint) ? report.captionTint : null;
+  const color = tint || untintedColor;
   try {
     win.setTitleBarOverlay({ ...base, color, symbolColor });
-    console.log(`[electron-shell] overlay: ${color} / ${symbolColor} (theme=${themeId || 'default'}${report?.mode ? ` ${report.mode}` : ''})`);
+    console.log(`[electron-shell] overlay: ${color} / ${symbolColor} (theme=${themeId || 'default'}${report?.mode ? ` ${report.mode}` : ''}${tint ? ' masked' : ''})`);
   } catch (err) {
     console.warn('[electron-shell] setTitleBarOverlay failed:', err?.message);
   }
@@ -191,44 +212,250 @@ function applyOverlay(win, report) {
   // dsh themes fill the body with a background IMAGE; its top edge colour never
   // exactly matches the solid caption colour, which read as a "色块" under the
   // min/max/close buttons. A synchronized solid strip removes that seam.
+  // Uses the UNTINTED color on purpose: the strip sits underneath the page's
+  // modal mask, so mask-over-base equals the tinted corner color exactly. The
+  // resend hook lets the page recompute captionTint once the base color lands.
   if (!win.isDestroyed()) {
     win.webContents.executeJavaScript(
       `(() => { var el = document.getElementById('dsh-titlebar-fill');
          if (!el) { el = document.createElement('div'); el.id = 'dsh-titlebar-fill'; document.body.appendChild(el); }
-         el.style.setProperty('--dsh-caption-color', '${color}'); })()`
+         el.style.setProperty('--dsh-caption-color', '${untintedColor}');
+         window.__dshShellResend && window.__dshShellResend(); })()`
     ).catch(() => {});
   }
 }
 
-// Installed into the page after every load; reports theme attribute changes
-// (preset switches, light-pull flips) with the body's actual computed colors.
+// Installed into the page after every load. Reports theme attribute changes
+// (preset switches, light-pull flips) with the body's actual computed colors,
+// and watches portalled mask layers (settings dialog, sidebar drawer, other
+// full-viewport overlays): while one is visible the whole page — including the
+// 52px caption strip — dims under it, so each report carries captionTint (the
+// caption color composited under that dim). The shell recolors the native WCO
+// corner with it, keeping the min/max/close block in lockstep with the page;
+// otherwise the opaque corner stays bright over the dim and reads as three
+// color squares.
 const SHELL_THEME_OBSERVER_JS = `(() => {
+  const parseColor = (s) => {
+    s = (s || '').trim();
+    if (s.charAt(0) === '#') {
+      const h = s.slice(1);
+      if (h.length === 6) {
+        return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+      }
+      if (h.length === 3) {
+        return { r: parseInt(h[0] + h[0], 16), g: parseInt(h[1] + h[1], 16), b: parseInt(h[2] + h[2], 16), a: 1 };
+      }
+      return null;
+    }
+    const m = /rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/.exec(s);
+    return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+  };
+  const toHex = (r, g, b) => '#' + [r, g, b]
+    .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+    .join('');
+  // A portalled dim layer: a direct body child (portal root) or one of its
+  // direct children that is fixed/absolute, starts at the very top, covers ~the
+  // whole viewport and carries a non-transparent background. Settings masks,
+  // the sidebar drawer mask and full-screen pickers all match; popovers, menus
+  // and tooltips are far smaller and get skipped.
+  const maskColor = () => {
+    const kids = document.body ? document.body.children : [];
+    for (const root of kids) {
+      if (!(root instanceof HTMLElement) || root.id === 'root') continue;
+      for (const el of [root, ...root.children]) {
+        if (!(el instanceof HTMLElement)) continue;
+        const cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top > 8 || rect.width < window.innerWidth * 0.9 || rect.height < window.innerHeight * 0.9) continue;
+        const c = parseColor(cs.backgroundColor);
+        if (c && c.a > 0.01) return c;
+      }
+    }
+    return null;
+  };
+  const captionTint = () => {
+    const mask = maskColor();
+    if (!mask) return null;
+    const fill = document.getElementById('dsh-titlebar-fill');
+    const base = fill ? parseColor(getComputedStyle(fill).getPropertyValue('--dsh-caption-color')) : null;
+    if (!base) return null;
+    const a = Math.min(1, mask.a);
+    return toHex(base.r * (1 - a) + mask.r * a, base.g * (1 - a) + mask.g * a, base.b * (1 - a) + mask.b * a);
+  };
+  let lastPayload = '';
   const send = () => {
     try {
       const b = document.body;
       if (!b) return;
       const cs = getComputedStyle(b);
-      window.dshDesktopShell && window.dshDesktopShell.reportTheme({
+      const payload = {
         themeId: b.getAttribute('data-dsh-theme-id') || '',
         mode: b.getAttribute('data-dsh-preset1-mode') || '',
         bg: cs.backgroundColor,
         fg: cs.color,
-      });
+        captionTint: captionTint(),
+      };
+      const serialized = JSON.stringify(payload);
+      if (serialized === lastPayload) return;
+      lastPayload = serialized;
+      window.dshDesktopShell && window.dshDesktopShell.reportTheme(payload);
     } catch {}
   };
   if (window.__dshShellThemeObserver) { send(); return true; }
   window.__dshShellThemeObserver = true;
+  window.__dshShellResend = () => requestAnimationFrame(send);
   document.body && document.body.setAttribute('data-dsh-desktop', '1');
+  // Portalled overlays keep ${OVERLAY_HEIGHT + 20}px of clearance
+  // (--dsh-frame-overlay-top, the AppFrame.module.css "clearance + 20px"
+  // formula) so dialog panels never slide under the native min/max/close
+  // block. Modal masks intentionally still start at y=0: the caption strip
+  // dims together with the page (upstream browser behaviour — no bright/dark
+  // seam at the strip edge), and captionTint above keeps the native corner
+  // color in sync with that dim.
+  document.documentElement.style.setProperty('--dsh-frame-overlay-top', '${OVERLAY_HEIGHT + 20}px');
   new MutationObserver(send).observe(document.body, {
     attributes: true,
     attributeFilter: ['data-dsh-theme-id', 'data-dsh-preset1-mode'],
   });
+  new MutationObserver(() => requestAnimationFrame(send)).observe(document.body, { childList: true });
   send();
+  return true;
+})()`;
+
+// Mirrors Chromium's app-region hit-test in the page: on left mousedown, walk
+// up from the target; the first element carrying app-region decides. Interactive
+// targets (buttons/inputs) are excluded even when their no-drag CSS is missing,
+// so clicks keep working everywhere. dblclick over a drag region toggles maximize.
+const SHELL_DRAG_HOOK_JS = `(() => {
+  if (window.__dshShellDragHook) return true;
+  window.__dshShellDragHook = true;
+  const shell = () => window.dshDesktopShell;
+  let dragActive = false;
+  let lastScreenX = 0;
+  let lastScreenY = 0;
+  let rafId = 0;
+  // One IPC per animation frame: window moves are paced by the compositor
+  // instead of a polling timer, which removes the stepped/jerky motion.
+  const pump = () => {
+    rafId = 0;
+    if (!dragActive) return;
+    shell() && shell().dragMove(lastScreenX, lastScreenY);
+  };
+  const region = (el) => {
+    try { const cs = getComputedStyle(el); return cs.webkitAppRegion || cs.appRegion || 'none'; }
+    catch { return 'none'; }
+  };
+  const isInteractive = (el) => !!(el.closest && el.closest(
+    'button,input,textarea,select,a,[role="button"],[role="combobox"],[role="textbox"],[role="menu"],[role="menuitem"],[contenteditable="true"],[contenteditable=""]'
+  ));
+  window.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.defaultPrevented) return;
+    if (isInteractive(e.target)) return;
+    let el = e.target;
+    while (el && el.nodeType === 1) {
+      const r = region(el);
+      if (r === 'no-drag') return;
+      if (r === 'drag') {
+        e.preventDefault();
+        dragActive = true;
+        lastScreenX = e.screenX;
+        lastScreenY = e.screenY;
+        shell() && shell().startWindowDrag(lastScreenX, lastScreenY);
+        return;
+      }
+      el = el.parentElement;
+    }
+  }, true);
+  // Chromium keeps sending this document mouse events after mousedown (implicit
+  // capture), so mousemove/mouseup land here even when the cursor leaves the
+  // window. mousemove is coalesced to one send per animation frame (pump).
+  window.addEventListener('mousemove', (e) => {
+    if (!dragActive) return;
+    lastScreenX = e.screenX;
+    lastScreenY = e.screenY;
+    if (!rafId) rafId = requestAnimationFrame(pump);
+  }, true);
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 0) return;
+    if (dragActive) {
+      dragActive = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+    shell() && shell().dragEnd();
+  }, true);
+  window.addEventListener('dblclick', (e) => {
+    if (e.button !== 0) return;
+    if (isInteractive(e.target)) return;
+    let el = e.target;
+    while (el && el.nodeType === 1) {
+      const r = region(el);
+      if (r === 'no-drag') return;
+      if (r === 'drag') {
+        e.preventDefault();
+        window.dshDesktopShell && window.dshDesktopShell.toggleMaximize();
+        return;
+      }
+      el = el.parentElement;
+    }
+  }, true);
   return true;
 })()`;
 
 ipcMain.on('dsh-shell:theme', (event, report) => {
   applyOverlay(BrowserWindow.fromWebContents(event.sender), report);
+});
+
+// --- Manual window-drag, event-driven (all platforms, no native hit-test) ----
+// Chromium's WM_NCHITTEST barely honours the CSS app-region drag regions on
+// Electron 45 here (regions render — ELECTRON_DEBUG_DRAGGABLE_REGIONS paints
+// them — but hit-testing returns HTCAPTION only in scattered patches), and
+// every programmatic move-loop trigger (WM_SYSCOMMAND/SC_MOVE, WM_NCLBUTTONDOWN
+// via SendMessage/PostMessage) is swallowed by the frame's custom WndProc. So
+// drag the window the boring way: the renderer reports e.screenX/screenY on
+// mousedown and once per animation frame during the drag (mousemove is
+// coalesced by rAF in the injected hook), and we just apply setPosition.
+// Compositor-paced moves replaced the old 15ms polling timer that made the
+// window visibly stutter. A safety timeout guards against a lost mouseup.
+const DRAG_SAFETY_TIMEOUT_MS = 20_000;
+let dragState = null; // { win, offX, offY, safety }
+
+function stopWindowDrag() {
+  if (!dragState) return;
+  if (dragState.safety) clearTimeout(dragState.safety);
+  dragState = null;
+}
+
+ipcMain.on('dsh-shell:drag-start', (event, sx, sy) => {
+  stopWindowDrag();
+  if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed() || win.isMinimized() || win.isMaximized()) return;
+  const [wx, wy] = win.getPosition();
+  dragState = {
+    win,
+    offX: sx - wx,
+    offY: sy - wy,
+    safety: setTimeout(stopWindowDrag, DRAG_SAFETY_TIMEOUT_MS),
+  };
+});
+
+ipcMain.on('dsh-shell:drag-move', (_event, sx, sy) => {
+  const st = dragState;
+  if (!st || !Number.isFinite(sx) || !Number.isFinite(sy)) return;
+  if (st.win.isDestroyed()) { stopWindowDrag(); return; }
+  st.win.setPosition(Math.round(sx - st.offX), Math.round(sy - st.offY));
+});
+
+ipcMain.on('dsh-shell:drag-end', () => {
+  stopWindowDrag();
+});
+
+ipcMain.on('dsh-shell:toggle-maximize', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return;
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
 });
 
 function createWindow() {
@@ -238,6 +465,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 680,
     title: 'DeepSeek Harness',
+    icon: existsSync(APP_ICON) ? APP_ICON : undefined, // whale icon on the taskbar (dev mode)
     backgroundColor: '#151517', // matches dsh dark boot splash
     autoHideMenuBar: true,
     show: false,
@@ -272,6 +500,10 @@ function createWindow() {
       .executeJavaScript(SHELL_THEME_OBSERVER_JS)
       .then((installed) => console.log(`[electron-shell] theme observer installed: ${installed === true}`))
       .catch((err) => console.warn('[electron-shell] theme observer inject failed:', err?.message));
+    win.webContents
+      .executeJavaScript(SHELL_DRAG_HOOK_JS)
+      .then((installed) => console.log(`[electron-shell] drag hook installed: ${installed === true}`))
+      .catch((err) => console.warn('[electron-shell] drag hook inject failed:', err?.message));
   });
   // Anything the UI tries to pop out (target=_blank) opens in the system browser.
   win.webContents.setWindowOpenHandler(({ url }) => {

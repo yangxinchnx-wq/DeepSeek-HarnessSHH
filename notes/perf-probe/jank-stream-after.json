@@ -1,0 +1,826 @@
+{
+  "startedAt": "2026-11-27T19:43:52.660Z",
+  "url": "http://127.0.0.1:3000/",
+  "scenarios": {
+    "stream": {
+      "wallMs": 6320,
+      "frames": {
+        "frames": 350,
+        "fps": 55.6,
+        "med": 16.7,
+        "p90": 16.7,
+        "p95": 16.8,
+        "max": 133.4,
+        "over25": 10,
+        "over34": 6,
+        "over50": 4,
+        "over100": 2,
+        "worst10": "33,33,33,33,50,50,67,83,117,133"
+      },
+      "longTasks": {
+        "count": 2,
+        "totalMs": 160,
+        "worst": [
+          [
+            43572,
+            102
+          ],
+          [
+            45346,
+            58
+          ]
+        ]
+      },
+      "loafs": {
+        "count": 7,
+        "totalMs": 527,
+        "blockingMs": 65,
+        "forcedLayoutMs": 109.4,
+        "worst": [
+          {
+            "at": 43566,
+            "ms": 111,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 102ms fl29"
+            ]
+          },
+          {
+            "at": 47487,
+            "ms": 101,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 27ms fl12",
+              "received tings-plugins/client.js&rev=fc2356982f2a 23ms fl11",
+              "received tings-plugins/client.js&rev=fc2356982f2a 10ms"
+            ]
+          },
+          {
+            "at": 45333,
+            "ms": 74,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 59ms fl20"
+            ]
+          },
+          {
+            "at": 43679,
+            "ms": 68,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 28ms fl9",
+              "received tings-plugins/client.js&rev=fc2356982f2a 23ms fl6"
+            ]
+          },
+          {
+            "at": 46007,
+            "ms": 64,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 14ms fl7",
+              "received tings-plugins/client.js&rev=fc2356982f2a 13ms fl6",
+              "received tings-plugins/client.js&rev=fc2356982f2a 6ms"
+            ]
+          },
+          {
+            "at": 43748,
+            "ms": 58,
+            "scripts": [
+              "received tings-plugins/client.js&rev=fc2356982f2a 15ms",
+              "(anon) picker-native/client.js&rev=d5e43716106e 5ms"
+            ]
+          }
+        ],
+        "byScriptMs": [
+          [
+            "received ssion-log/client.js,@deepseek-ai/dsh-client-ui-settings-plugins/client.js&rev=fc2356982f2a <- DOMWebSocket.onmessage",
+            381.4
+          ],
+          [
+            "(anon) ty/client.js,@deepseek-ai/dsh-client-ui-directory-picker-native/client.js&rev=d5e43716106e <- Response.json.then",
+            5.2
+          ]
+        ]
+      },
+      "events": [
+        {
+          "n": "beforeinput",
+          "inputDelay": 0,
+          "processing": 20.4,
+          "total": 48,
+          "t": "DIV.uV2eYG_input"
+        },
+        {
+          "n": "keydown",
+          "inputDelay": 5.5,
+          "processing": 19.6,
+          "total": 48,
+          "t": "DIV.uV2eYG_input"
+        },
+        {
+          "n": "keyup",
+          "inputDelay": 1.4,
+          "processing": 0.1,
+          "total": 24,
+          "t": "BODY"
+        },
+        {
+          "n": "pointerout",
+          "inputDelay": 0.9,
+          "processing": 0.2,
+          "total": 40,
+          "t": "DIV.wSkVaW_composerStack"
+        },
+        {
+          "n": "pointerleave",
+          "inputDelay": 1.1,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "pointerleave",
+          "inputDelay": 1.1,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "pointerleave",
+          "inputDelay": 1.1,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "pointerleave",
+          "inputDelay": 1.1,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "pointerover",
+          "inputDelay": 1.1,
+          "processing": 0.1,
+          "total": 40,
+          "t": "DIV.wSkVaW_viewArea"
+        },
+        {
+          "n": "pointerenter",
+          "inputDelay": 1.2,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "pointerenter",
+          "inputDelay": 1.2,
+          "processing": 0,
+          "total": 40,
+          "t": ""
+        },
+        {
+          "n": "mouseout",
+          "inputDelay": 1.2,
+          "processing": 0.1,
+          "total": 40,
+          "t": "DIV.wSkVaW_composerStack"
+        },
+        {
+          "n": "mouseover",
+          "inputDelay": 1.3,
+          "processing": 0,
+          "total": 40,
+          "t": "DIV.wSkVaW_viewArea"
+        }
+      ],
+      "metrics": {
+        "TaskDuration": 1.8147,
+        "ScriptDuration": 0.7913,
+        "LayoutDuration": 0.1363,
+        "RecalcStyleDuration": 0.1847,
+        "V8CompileDuration": 0,
+        "LayoutCount": 145,
+        "RecalcStyleCount": 210,
+        "JSHeapUsedSize": 1875948,
+        "Nodes": 319,
+        "Documents": 0,
+        "Frames": 0,
+        "wallMs": 8731
+      },
+      "procs": {
+        "electron-main": {
+          "cpuMs": 109,
+          "wsMB": 104
+        },
+        "server": {
+          "cpuMs": 78,
+          "wsMB": 79
+        },
+        "gpu": {
+          "cpuMs": 1094,
+          "wsMB": 195
+        },
+        "utility": {
+          "cpuMs": 63,
+          "wsMB": 53
+        },
+        "dsh-web": {
+          "cpuMs": 1031,
+          "wsMB": 207
+        },
+        "renderer": {
+          "cpuMs": 3516,
+          "wsMB": 224
+        }
+      },
+      "newTab": true,
+      "growingSamples": 4,
+      "firstLen": 1914,
+      "lastLen": 2200,
+      "lastNodes": 1551,
+      "waitedMs": 4400,
+      "profile": {
+        "sampledMs": 6474,
+        "selfByBucketMs": [
+          [
+            "(idle)",
+            4794.2
+          ],
+          [
+            "(program)",
+            602.4
+          ],
+          [
+            "core:index-Ciz7DZxv.js",
+            513.8
+          ],
+          [
+            "upstream-plugin:",
+            313.2
+          ],
+          [
+            "(garbage collector)",
+            85.3
+          ],
+          [
+            "plugin:dsh-harness-community(ours)",
+            49.4
+          ],
+          [
+            "native:getAnimations",
+            18.7
+          ],
+          [
+            "dom-forced-layout:getBoundingClientRect",
+            16.9
+          ],
+          [
+            "native:setAttribute",
+            13.6
+          ],
+          [
+            "dom-forced-layout:querySelector",
+            10.5
+          ],
+          [
+            "native:fetch",
+            8.1
+          ],
+          [
+            "core:vendor-BUMdD3V7.js",
+            7.5
+          ],
+          [
+            "native:setBaseAndExtent",
+            6.8
+          ],
+          [
+            "dom-forced-layout:querySelectorAll",
+            5.8
+          ],
+          [
+            "native:scrollIntoView",
+            4.4
+          ],
+          [
+            "native:scrollTo",
+            4.2
+          ],
+          [
+            "native:requestAnimationFrame",
+            3.2
+          ],
+          [
+            "native:queueMicrotask",
+            2.3
+          ],
+          [
+            "native:PerformanceObserver.observe.type",
+            2
+          ],
+          [
+            "native:appendChild",
+            1.8
+          ],
+          [
+            "native:postMessage",
+            1.7
+          ],
+          [
+            "native:loop",
+            1.4
+          ],
+          [
+            "native:removeChild",
+            1.3
+          ],
+          [
+            "native:(anonymous)",
+            1.2
+          ],
+          [
+            "native:getElementsByTagName",
+            0.8
+          ],
+          [
+            "native:createElementNS",
+            0.8
+          ],
+          [
+            "native:clearInterval",
+            0.7
+          ],
+          [
+            "native:getRandomValues",
+            0.7
+          ],
+          [
+            "native:get nodeName",
+            0.6
+          ],
+          [
+            "native:P.visible",
+            0.6
+          ]
+        ],
+        "inclusiveByPluginBucketMs": [
+          [
+            "upstream-plugin:",
+            616.4
+          ],
+          [
+            "plugin:dsh-harness-community(ours)",
+            230.9
+          ]
+        ],
+        "topSelfFunctionsMs": [
+          [
+            "(idle) @ :0",
+            4794.2
+          ],
+          [
+            "(program) @ :0",
+            602.4
+          ],
+          [
+            "(garbage collector) @ :0",
+            85.3
+          ],
+          [
+            "scrollMetrics @ /plugins/:2679",
+            65.5
+          ],
+          [
+            "get @ /assets/index-Ciz7DZxv.js:13",
+            55.9
+          ],
+          [
+            "l @ /assets/index-Ciz7DZxv.js:36",
+            44.6
+          ],
+          [
+            "get @ /assets/index-Ciz7DZxv.js:2",
+            39.8
+          ],
+          [
+            "Zf @ /assets/index-Ciz7DZxv.js:57",
+            29.8
+          ],
+          [
+            "getAnimations @ :0",
+            18.7
+          ],
+          [
+            "lx @ /assets/index-Ciz7DZxv.js:56",
+            18.4
+          ],
+          [
+            "getBoundingClientRect @ :0",
+            16.9
+          ],
+          [
+            "renderEntry @ /plugins/:2538",
+            15.7
+          ],
+          [
+            "isLive @ /assets/index-Ciz7DZxv.js:120",
+            14.7
+          ],
+          [
+            "setAttribute @ :0",
+            13.6
+          ],
+          [
+            "r3 @ /assets/index-Ciz7DZxv.js:2",
+            12.5
+          ],
+          [
+            "updateLimit @ /plugins/:2652",
+            12.4
+          ],
+          [
+            "Sn @ /assets/index-Ciz7DZxv.js:57",
+            11.8
+          ],
+          [
+            "querySelector @ :0",
+            10.5
+          ],
+          [
+            "mm @ /assets/index-Ciz7DZxv.js:59",
+            10.4
+          ],
+          [
+            "vt @ /assets/index-Ciz7DZxv.js:57",
+            10.2
+          ],
+          [
+            "$m @ /assets/index-Ciz7DZxv.js:59",
+            10.1
+          ],
+          [
+            "So @ /assets/index-Ciz7DZxv.js:59",
+            9.5
+          ],
+          [
+            "measureClosing @ /plugins/:2679",
+            9.1
+          ],
+          [
+            "e0 @ /assets/index-Ciz7DZxv.js:59",
+            9.1
+          ],
+          [
+            "(anonymous) @ /plugins/:2652",
+            8.4
+          ],
+          [
+            "fetch @ :0",
+            8.1
+          ],
+          [
+            "Kc @ /assets/index-Ciz7DZxv.js:59",
+            7.9
+          ],
+          [
+            "revealDraftSelection @ /plugins/:2654",
+            7.7
+          ],
+          [
+            "ge @ /assets/index-Ciz7DZxv.js:57",
+            7.5
+          ],
+          [
+            "(anonymous) @ /assets/index-Ciz7DZxv.js:129",
+            7.4
+          ],
+          [
+            "si @ /assets/index-Ciz7DZxv.js:2",
+            7.4
+          ],
+          [
+            "Jh @ /assets/index-Ciz7DZxv.js:56",
+            7.1
+          ],
+          [
+            "(anonymous) @ /plugins/:386",
+            6.9
+          ],
+          [
+            "n3 @ /assets/index-Ciz7DZxv.js:2",
+            6.9
+          ],
+          [
+            "setBaseAndExtent @ :0",
+            6.8
+          ],
+          [
+            "Tm @ /assets/index-Ciz7DZxv.js:59",
+            6.5
+          ],
+          [
+            "(anonymous) @ /plugins/:2679",
+            6.5
+          ],
+          [
+            "O0 @ /assets/index-Ciz7DZxv.js:13",
+            6.3
+          ],
+          [
+            "extend @ /assets/index-Ciz7DZxv.js:13",
+            6.2
+          ],
+          [
+            "(anonymous) @ /plugins/:2538",
+            6.1
+          ],
+          [
+            "querySelectorAll @ :0",
+            5.8
+          ],
+          [
+            "Tx @ /assets/index-Ciz7DZxv.js:59",
+            5.5
+          ],
+          [
+            "Ks @ /assets/index-Ciz7DZxv.js:56",
+            5.1
+          ],
+          [
+            "Mx @ /assets/index-Ciz7DZxv.js:59",
+            5.1
+          ],
+          [
+            "getSnapshot @ /assets/index-Ciz7DZxv.js:120",
+            5.1
+          ]
+        ],
+        "pluginInclusiveFunctionsMs": [
+          [
+            "publish @ /plugins/:15033",
+            146
+          ],
+          [
+            "flush @ /plugins/:15033",
+            114.1
+          ],
+          [
+            "(anonymous) @ /plugins/:15033",
+            107.2
+          ],
+          [
+            "projectList @ /plugins/:15033",
+            102.7
+          ],
+          [
+            "tryResolveNewTab @ /plugins/:6147",
+            88
+          ],
+          [
+            "emit @ /plugins/:156",
+            87.4
+          ],
+          [
+            "acceptEventChange @ /plugins/:15033",
+            31.9
+          ],
+          [
+            "publish @ /plugins/:15031",
+            31.9
+          ],
+          [
+            "publishAssistantEntry @ /plugins/:15033",
+            30
+          ],
+          [
+            "append @ /plugins/:15033",
+            24.2
+          ],
+          [
+            "appendLive @ /plugins/:15033",
+            18.7
+          ],
+          [
+            "(anonymous) @ /plugins/:6919",
+            14.1
+          ],
+          [
+            "sync @ /plugins/:6840",
+            12.4
+          ],
+          [
+            "(anonymous) @ /plugins/:77",
+            9.8
+          ],
+          [
+            "BrowserTaskTabsBar @ /plugins/:255",
+            9.7
+          ],
+          [
+            "gatedSubmit @ /plugins/:29208",
+            7.3
+          ],
+          [
+            "(anonymous) @ /plugins/:386",
+            6.9
+          ],
+          [
+            "(anonymous) @ /plugins/:400",
+            6.9
+          ],
+          [
+            "release @ /plugins/:15033",
+            6.4
+          ],
+          [
+            "(anonymous) @ /plugins/:7754",
+            6.3
+          ],
+          [
+            "call @ /plugins/:7754",
+            6.3
+          ],
+          [
+            "publishRetention @ /plugins/:15033",
+            6
+          ],
+          [
+            "prompt @ /plugins/:15033",
+            5.5
+          ],
+          [
+            "(anonymous) @ /plugins/:294",
+            5
+          ],
+          [
+            "buildListSnapshot @ /plugins/:15033",
+            4.6
+          ],
+          [
+            "SessionManager.notifier @ /plugins/:15033",
+            4.6
+          ],
+          [
+            "isRedteamModeActive @ /plugins/:29070",
+            4.5
+          ],
+          [
+            "retain @ /plugins/:15033",
+            4.4
+          ],
+          [
+            "(anonymous) @ /plugins/:557",
+            4.4
+          ],
+          [
+            "globalThis.__dshCreateNewTab @ /plugins/:6071",
+            4.1
+          ],
+          [
+            "using @ /plugins/:15033",
+            3.9
+          ],
+          [
+            "resolvedClientTimeZone @ /plugins/:15033",
+            3.9
+          ],
+          [
+            "DshWorkspaceGroupsAndScheduleSection @ /plugins/:1981",
+            3.8
+          ],
+          [
+            "retainScope @ /plugins/:15033",
+            3.8
+          ],
+          [
+            "flattenLineage @ /plugins/:15033",
+            3.5
+          ],
+          [
+            "source @ /plugins/:7734",
+            3.2
+          ],
+          [
+            "(anonymous) @ /plugins/:29186",
+            3.2
+          ],
+          [
+            "observeSubmissionEvent @ /plugins/:15033",
+            3.1
+          ],
+          [
+            "retireScope @ /plugins/:15033",
+            2.9
+          ],
+          [
+            "(anonymous) @ /plugins/:580",
+            2
+          ]
+        ],
+        "rawFile": "notes/perf-probe/prof/jank-stream.cpuprofile"
+      }
+    },
+    "scroll-after-stream": {
+      "wallMs": 5,
+      "frames": {
+        "frames": 0
+      },
+      "longTasks": {
+        "count": 0,
+        "totalMs": 0,
+        "worst": []
+      },
+      "loafs": {
+        "count": 1,
+        "totalMs": 59,
+        "blockingMs": 0,
+        "forcedLayoutMs": 0,
+        "worst": [
+          {
+            "at": 65365,
+            "ms": 59,
+            "scripts": []
+          }
+        ],
+        "byScriptMs": []
+      },
+      "events": [],
+      "metrics": {
+        "TaskDuration": 0.4497,
+        "ScriptDuration": 0.027,
+        "LayoutDuration": 0,
+        "RecalcStyleDuration": 0,
+        "V8CompileDuration": 0,
+        "LayoutCount": 0,
+        "RecalcStyleCount": 0,
+        "JSHeapUsedSize": 199396,
+        "Nodes": 0,
+        "Documents": 0,
+        "Frames": 0,
+        "wallMs": 7564
+      },
+      "procs": {
+        "electron-main": {
+          "cpuMs": 16,
+          "wsMB": 104
+        },
+        "server": {
+          "cpuMs": 16,
+          "wsMB": 79
+        },
+        "gpu": {
+          "cpuMs": 94,
+          "wsMB": 181
+        },
+        "utility": {
+          "cpuMs": 16,
+          "wsMB": 53
+        },
+        "dsh-web": {
+          "cpuMs": 109,
+          "wsMB": 208
+        },
+        "renderer": {
+          "cpuMs": 766,
+          "wsMB": 223
+        }
+      },
+      "skipped": "not scrollable",
+      "info": {
+        "scrollH": 752,
+        "clientH": 752,
+        "nodes": 1551,
+        "textLen": 2200
+      },
+      "profile": {
+        "sampledMs": 277,
+        "selfByBucketMs": [
+          [
+            "(program)",
+            276.7
+          ]
+        ],
+        "inclusiveByPluginBucketMs": [],
+        "topSelfFunctionsMs": [
+          [
+            "(program) @ :0",
+            276.7
+          ]
+        ],
+        "pluginInclusiveFunctionsMs": [],
+        "rawFile": "notes/perf-probe/prof/jank-scroll-after-stream.cpuprofile"
+      }
+    }
+  },
+  "env": {
+    "count": 4,
+    "header": true,
+    "theme": "preset-2",
+    "viewport": [
+      1440,
+      900
+    ],
+    "dpr": 1,
+    "nodes": 1362,
+    "title": "DeepSeek Harness",
+    "composer": "DIV[contenteditable]"
+  },
+  "finishedAt": "2026-11-27T19:44:24.681Z"
+}

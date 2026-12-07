@@ -1,0 +1,6 @@
+[20372:1128/005124.648:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)
+[20372:1128/005124.726:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[20372:1128/005124.728:ERROR:gpu\ipc\host\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2
+[20372:1128/005127.775:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)
+[20372:1128/005127.776:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[20372:1128/005127.777:ERROR:gpu\ipc\host\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2
