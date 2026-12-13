@@ -45,7 +45,7 @@ test('1. Web Search & Fetch Settings Split (#7565): exposes listProviders + spli
   assert.ok(uiWebSearchCode.includes('fetchProvider'));
 });
 
-test('2. SDK Team Mode (#7773): adds defaultEnabled config option to TeamService and team-mode.yml example', async () => {
+test('2. SDK Team Mode (#7773): adds defaultEnabled config option to TeamService (example yml moved out of the package by 0.2.3-alpha.4)', async () => {
   const teamMod = (await import('@deepseek-ai/dsh-agent-team')) as unknown as {
     TeamService: {
       Config: (input: Record<string, unknown>) => { defaultEnabled: boolean };
@@ -56,9 +56,12 @@ test('2. SDK Team Mode (#7773): adds defaultEnabled config option to TeamService
   const parsedTrue = teamMod.TeamService.Config({ defaultEnabled: true });
   assert.equal(parsedTrue.defaultEnabled, true);
 
-  const examplePath = path.join(nmScopeDir, 'dsh/config/examples/team-mode.yml');
-  assert.equal(fs.existsSync(examplePath), true);
-  assert.ok(fs.readFileSync(examplePath, 'utf8').includes('defaultEnabled: true'));
+  // Up to 0.2.3-alpha.3 the option shipped as dsh/config/examples/team-mode.yml.
+  // alpha.4 no longer publishes that example file, so the durable contract is
+  // that the option is still documented in the published config catalog.
+  const catalogPath = path.join(nmScopeDir, 'dsh/docs/config-catalog.md');
+  assert.equal(fs.existsSync(catalogPath), true);
+  assert.ok(fs.readFileSync(catalogPath, 'utf8').includes('defaultEnabled'));
 });
 
 test('3. MCP Manager Core (#3372): ships @deepseek-ai/dsh-mcp-manager and probe/status/template primitives in @deepseek-ai/dsh-mcp-client', () => {
@@ -104,14 +107,14 @@ test('4. Desktop Update Channels (#7495) & Windows CLI Short-Path Recovery (#770
   assert.ok(installedBinCode.includes('pathToFileURL'));
 });
 
-test('5. Cordis & Vendor Dependency Upgrades (0.2.3-alpha.3 / #7790): runs @deepseek-ai/dsh@0.2.3-alpha.3 with cordis@4.2.0-alpha.2 and schemastery@3.20.0-alpha.2', () => {
+test('5. Cordis & Vendor Dependency Upgrades (0.2.3-alpha.4 / #7790): runs @deepseek-ai/dsh@0.2.3-alpha.4 with cordis@4.2.0-alpha.3 and schemastery@3.20.0-alpha.2', () => {
   const dshPkg = JSON.parse(fs.readFileSync(path.join(nmScopeDir, 'dsh/package.json'), 'utf8'));
-  assert.equal(dshPkg.version, '0.2.3-alpha.3');
+  assert.equal(dshPkg.version, '0.2.3-alpha.4');
 
   const cordisPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'cordis/package.json'), 'utf8'),
   );
-  assert.equal(cordisPkg.version, '4.2.0-alpha.2');
+  assert.equal(cordisPkg.version, '4.2.0-alpha.3');
 
   const schemasteryPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'schemastery/package.json'), 'utf8'),
@@ -331,7 +334,7 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
     };
   };
   const compat = communityMod.compatibility(nmScopeDir);
-  assert.equal(compat.host_version, '0.2.3-alpha.3');
+  assert.equal(compat.host_version, '0.2.3-alpha.4');
   assert.equal(compat.qualified, true);
   assert.equal(compat.level, 'qualified');
 

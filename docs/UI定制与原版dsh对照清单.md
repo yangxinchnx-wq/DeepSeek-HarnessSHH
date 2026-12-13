@@ -3,6 +3,8 @@
 > 适用版本：@deepseek-ai/dsh 0.2.2-rc.5（2026-11-28 确认）。
 > "原版"= 关闭 harness 插件（`DSH_DISABLE_HARNESS_PLUGIN=1`）且未打主题时的官方 dsh web 客户端。
 > 当前启用状态：**preset-2 新拟态主题**（启动日志 `theme=preset-2`）。
+>
+> **2026-12-08 基线复核**：`package.json` 依赖已升至 `@deepseek-ai/dsh 0.2.3-alpha.4`（本文原写 0.2.2-rc.5）。主题锚点（`LUMINEX_PRESET_ID` / `PRESET2_ID`、`data-dsh-theme-id`、`buildLuminexCanvasRuntimeCode`）在 `src/utils/luminex-theme.ts` 与 `dsh-upstream-sync.ts` 中仍在；结构结论未变，像素级差异如有上游主题迭代以运行时报为准。
 
 ---
 

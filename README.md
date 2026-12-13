@@ -1,6 +1,6 @@
 # DeepSeek Harness
 
-An open-source agent harness built on the **"Everything is a Plugin"** architecture powered by [Cordis](https://github.com/deepseek-ai/deepseek-harness) (dsh `0.2.3-alpha.3` — official tag `dsh-v0.2.3-alpha.3`, 2026-11-28).
+An open-source agent harness built on the **"Everything is a Plugin"** architecture powered by [Cordis](https://github.com/deepseek-ai/deepseek-harness) (dsh `0.2.3-alpha.4` — official tag `dsh-v0.2.3-alpha.4`, 2026-12-05; npm `latest` is still `0.2.2-rc.5`).
 
 ## Run Locally
 
@@ -20,14 +20,16 @@ Ports: `3000` Express server · `3080` dsh web · `3082` local LLM gateway.
 
 ## Upstream sync
 
-This fork tracks the newest published official tag (`0.2.3-alpha.3`). Compared
-with `0.2.2-rc.5`, upstream adds desktop settings v1 with stable-channel
-convergence, document-portal hooks and React 18/19 compatibility for plugins,
-plugin-recommendation/connector state fixes, damaged-session-frame recovery,
-and a keyless mock-model WebWorker preview. The fork keeps its own additions on
-top — the `dsh-harness-community` client plugin, group hub / MCP / SSH APIs,
-proxy gateway, Luminex themes and the Electron shell — reapplied idempotently
-at boot by `src/utils/dsh-upstream-sync.ts`.
+This fork tracks the newest published official tag (`0.2.3-alpha.4`,
+2026-12-05). Since `0.2.2-rc.5` upstream has added desktop settings v1 with
+stable-channel convergence, document-portal hooks and React 18/19
+compatibility for plugins, plugin-recommendation/connector state fixes,
+damaged-session-frame recovery, a keyless mock-model WebWorker preview, plus
+alpha.4's experimental auto-resume plugin, bulk workspace archiving and
+startup/render performance work. The fork keeps its own additions on top —
+the `dsh-harness-community` client plugin, group hub / MCP / SSH APIs, proxy
+gateway, Luminex themes and the Electron shell — reapplied idempotently at
+boot by `src/utils/dsh-upstream-sync.ts`.
 
 ## Desktop shell (Electron)
 
