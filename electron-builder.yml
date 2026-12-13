@@ -1,8 +1,11 @@
-appId: ai.deepseek.harness
-productName: DeepSeek Harness
+# Fork identity — keep it distinct from the official "DeepSeek Harness" desktop
+# client so packaging never overwrites the genuine install (same product name +
+# same per-user install path used to clobber it).
+appId: ai.deepseek.harness.yxx
+productName: DeepSeek Harness YXX
 
 directories:
-  output: dist-desktop
+  output: dist-desktop-YXX
   buildResources: electron/build
 
 # Only the shell itself lives in the asar; the server tree is shipped separately
