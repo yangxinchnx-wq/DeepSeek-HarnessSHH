@@ -92,7 +92,12 @@ var clsx = function () {
 var CSS_EXTRA = [
   String.raw`.wSkVaW_header{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;column-gap:8px!important}`,
   String.raw`.wSkVaW_headerLeading{grid-column:1!important;grid-row:1!important}`,
-  String.raw`.wSkVaW_header>[data-dsh-harness-tabs-anchor]{grid-column:2!important;grid-row:1!important;flex:1 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;height:34px;align-self:center}`,
+  /* Tabs strip must not track the row height: the header's row-1 track is 34px in
+  hero/blank views (headerBlank sets min-height:0) but stretches to 66px in active
+  conversations (header min-height:76px, viewTabs occupy row 2). align-self:center
+  therefore shifted the strip 16px down in active views; start pins it to the same
+  top row in every view so switching normal <-> group conversations never moves it. */
+  String.raw`.wSkVaW_header>[data-dsh-harness-tabs-anchor]{grid-column:2!important;grid-row:1!important;flex:1 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;height:34px;align-self:start}`,
   String.raw`[data-dsh-harness-tabs-anchor]>[data-dsh-harness-portal="tabs-bar"]{display:flex;align-items:center;flex:1 1 auto;min-width:0;height:100%}`,
   String.raw`.wSkVaW_header .wSkVaW_titleRow{grid-column:3!important;grid-row:1!important;flex:none!important;justify-content:flex-end!important;padding-inline-start:0!important;display:flex!important;align-items:center!important}`,
   String.raw`.wSkVaW_header .wSkVaW_titleCluster{display:none!important}`,
