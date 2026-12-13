@@ -3977,6 +3977,91 @@ ${cubeAnchor}`,
       content = content.replace(tip3Old, tip3New);
       renamed = true;
     }
+    // Upgrade: register preset-4 (Lapis Lazuli) on already-patched bundles. The
+    // CUBES rewrite only runs on fresh bundles, so an existing bundle needs its
+    // theme registration, icon, cube entry, tooltip copy and light-mode branch
+    // shimmed here. Every sub-step is guarded so re-running is idempotent.
+    if (!content.includes('id:`preset-4`,colorScheme:`light`')) {
+      const reg4Old = 'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})})]);';
+      const reg4New = 'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})}),Object.freeze({id:`preset-4`,colorScheme:`light`,tokens:Object.freeze({})})]);';
+      if (content.includes(reg4Old)) {
+        content = content.replace(reg4Old, reg4New);
+        renamed = true;
+      }
+    }
+    if (!content.includes('Preset4LapisIcon')) {
+      const cubeAnchor = '\t\tconst CUBES = [';
+      const icon4 =
+        '\t\tfunction Preset4LapisIcon() {\n' +
+        '\t\t\treturn (0, react_jsx_runtime.jsxs)("span", {\n' +
+        '\t\t\t\tclassName: "dsh_preset4_lapis_icon",\n' +
+        '\t\t\t\t"data-testid": "preset4-lapis-icon",\n' +
+        '\t\t\t\tchildren: [\n' +
+        '\t\t\t\t\t(0, react_jsx_runtime.jsx)("span", {\n' +
+        '\t\t\t\t\t\tclassName: "dsh_preset4_lapis_glow",\n' +
+        '\t\t\t\t\t\t"aria-hidden": "true"\n' +
+        '\t\t\t\t\t}),\n' +
+        '\t\t\t\t\t(0, react_jsx_runtime.jsxs)("svg", {\n' +
+        '\t\t\t\t\t\tclassName: "dsh_preset4_lapis_svg",\n' +
+        '\t\t\t\t\t\twidth: "16",\n' +
+        '\t\t\t\t\t\theight: "16",\n' +
+        '\t\t\t\t\t\tviewBox: "0 0 24 24",\n' +
+        '\t\t\t\t\t\tfill: "none",\n' +
+        '\t\t\t\t\t\tchildren: [\n' +
+        '\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("rect", {\n' +
+        '\t\t\t\t\t\t\t\tx: "4",\n' +
+        '\t\t\t\t\t\t\t\ty: "4",\n' +
+        '\t\t\t\t\t\t\t\twidth: "16",\n' +
+        '\t\t\t\t\t\t\t\theight: "16",\n' +
+        '\t\t\t\t\t\t\t\trx: "5",\n' +
+        '\t\t\t\t\t\t\t\tstroke: "currentColor",\n' +
+        '\t\t\t\t\t\t\t\tstrokeWidth: "2",\n' +
+        '\t\t\t\t\t\t\t\tstrokeLinecap: "round",\n' +
+        '\t\t\t\t\t\t\t\tstrokeLinejoin: "round"\n' +
+        '\t\t\t\t\t\t\t}),\n' +
+        '\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("path", {\n' +
+        '\t\t\t\t\t\t\t\td: "M6.5 14.5 10 9l2.6 3.4L15 9l2.5 5.5",\n' +
+        '\t\t\t\t\t\t\t\tstroke: "#3E6D8C",\n' +
+        '\t\t\t\t\t\t\t\tstrokeWidth: "2",\n' +
+        '\t\t\t\t\t\t\t\tstrokeLinecap: "round",\n' +
+        '\t\t\t\t\t\t\t\tstrokeLinejoin: "round"\n' +
+        '\t\t\t\t\t\t\t})\n' +
+        '\t\t\t\t\t\t]\n' +
+        '\t\t\t\t\t})\n' +
+        '\t\t\t\t]\n' +
+        '\t\t\t});\n' +
+        '\t\t}\n';
+      if (content.includes(cubeAnchor)) {
+        content = content.replace(cubeAnchor, icon4 + cubeAnchor);
+        renamed = true;
+      }
+    }
+    if (!content.includes('id: "preset-4"')) {
+      const c4Old = 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon\n\t\t\t}';
+      const c4New = 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon\n\t\t\t},\n\t\t\t{\n\t\t\t\tid: "preset-4",\n\t\t\t\tlabelKey: "appearance.system",\n\t\t\t\tzhLabel: "预设 4",\n\t\t\t\tenLabel: "Preset 4",\n\t\t\t\tIcon: Preset4LapisIcon\n\t\t\t}';
+      if (content.includes(c4Old)) {
+        content = content.replace(c4Old, c4New);
+        renamed = true;
+      }
+    }
+    if (!content.includes('label.includes("预设 4")')) {
+      const tip4Old =
+        '? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+      const tip4New =
+        '? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至预设 4 青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+      if (content.includes(tip4Old)) {
+        content = content.replace(tip4Old, tip4New);
+        renamed = true;
+      }
+    }
+    if (!content.includes('themeId === "preset-4"')) {
+      const th4Old = 'if (themeId === "preset-2" || themeId === "preset-3") {';
+      const th4New = 'if (themeId === "preset-2" || themeId === "preset-3" || themeId === "preset-4") {';
+      if (content.includes(th4Old)) {
+        content = content.replace(th4Old, th4New);
+        renamed = true;
+      }
+    }
     // Upgrade: stale/removed theme ids (e.g. preset-1 removed by the CSS strip)
     // must not crash buildSnapshot — fall back to a registered theme instead of
     // throwing "theme registry lost", which dead-locked every UI plugin behind
@@ -4101,6 +4186,45 @@ ${cubeAnchor}`,
 				]
 			});
 		}
+		function Preset4LapisIcon() {
+			return (0, react_jsx_runtime.jsxs)("span", {
+				className: "dsh_preset4_lapis_icon",
+				"data-testid": "preset4-lapis-icon",
+				children: [
+					(0, react_jsx_runtime.jsx)("span", {
+						className: "dsh_preset4_lapis_glow",
+						"aria-hidden": "true"
+					}),
+					(0, react_jsx_runtime.jsxs)("svg", {
+						className: "dsh_preset4_lapis_svg",
+						width: "16",
+						height: "16",
+						viewBox: "0 0 24 24",
+						fill: "none",
+						children: [
+							(0, react_jsx_runtime.jsx)("rect", {
+								x: "4",
+								y: "4",
+								width: "16",
+								height: "16",
+								rx: "5",
+								stroke: "currentColor",
+								strokeWidth: "2",
+								strokeLinecap: "round",
+								strokeLinejoin: "round"
+							}),
+							(0, react_jsx_runtime.jsx)("path", {
+								d: "M6.5 14.5 10 9l2.6 3.4L15 9l2.5 5.5",
+								stroke: "#3E6D8C",
+								strokeWidth: "2",
+								strokeLinecap: "round",
+								strokeLinejoin: "round"
+							})
+						]
+					})
+				]
+			});
+		}
 		const CUBES = [
 			{
 				id: "light",
@@ -4130,6 +4254,13 @@ ${cubeAnchor}`,
 				zhLabel: "预设 3",
 				enLabel: "Preset 3",
 				Icon: Preset3MetalIcon
+			},
+			{
+				id: "preset-4",
+				labelKey: "appearance.system",
+				zhLabel: "预设 4",
+				enLabel: "Preset 4",
+				Icon: Preset4LapisIcon
 			}
 		];
 		/**
@@ -4161,6 +4292,15 @@ ${cubeAnchor}`,
 		}`,
   );
 
+  // Register preset-4 in BUILTIN_THEMES so setTheme("preset-4") is accepted and
+  // buildSnapshot can resolve it. Without this, clicking the cube throws
+  // `theme "preset-4" is not registered`.
+  content = rep(content,
+    'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})})]);',
+    'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})}),Object.freeze({id:`preset-4`,colorScheme:`light`,tokens:Object.freeze({})})]);',
+    { label: 'register preset-4 in BUILTIN_THEMES' },
+  );
+
   const luminexRuntimeCode = buildLuminexCanvasRuntimeCode();
   content = rep(content,
     /buildSnapshot\(\)\{const resolvedId=this\.preference===`system`\?this\.media\?\.matches===true\?`dark`:`light`:this\.preference;const active=this\.themes\.find\(t=>t\.id===resolvedId\);if\(active===void 0\)throw new Error\(`theme registry lost "\$\{resolvedId\}"`\);return Object\.freeze\(\{preference:this\.preference,fontSizes:this\.fontSizes,fontFamilies:this\.fontFamilies,active:this\.composeActive\(active\),themes:Object\.freeze\(\[\.\.\.this\.themes\]\),revision:this\.revision\}\)\}/,
@@ -4185,6 +4325,8 @@ ${cubeAnchor}`,
   writePatchFile('client-ui-theme', filePath, content, [
     'syncDshLuminexBackground',
     'function AppearanceRow({ t, setTheme, useStore })',
+    'id: "preset-4"',
+    'id:`preset-4`,colorScheme:`light`',
   ], tracker);
 }
 
