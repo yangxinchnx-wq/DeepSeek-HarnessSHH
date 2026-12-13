@@ -579,44 +579,38 @@ const FETCH_PROVIDER_DESCRIPTION = {
 
   // =========================================================================
   // 1c. Luminex presets in the stock theme picker (settings → appearance):
-  // register preset-1/2/3 in BUILTIN_THEMES, append appearance cubes, and add
+  // register preset-2/3 in BUILTIN_THEMES, append appearance cubes, and add
   // the zh/en labels — so the rc.1 theme choices are selectable again.
   // =========================================================================
   const themeClientPath = path.join(nmScopeDir, 'dsh-client-ui-theme/lib/client.js');
   if (fs.existsSync(themeClientPath)) {
     let code = fs.readFileSync(themeClientPath, 'utf8');
     let changed = false;
-    if (!code.includes('id:`preset-1`')) {
+
+    // Registry: preset-2/3 must exist as theme definitions.
+    if (!code.includes('id:`preset-2`')) {
       const builtinAnchor =
         'Object.freeze({id:`dark`,colorScheme:`dark`,tokens:Object.freeze({})})]);';
       if (code.includes(builtinAnchor)) {
         code = code.replace(
           builtinAnchor,
           'Object.freeze({id:`dark`,colorScheme:`dark`,tokens:Object.freeze({})}),' +
-            'Object.freeze({id:`preset-1`,colorScheme:`dark`,tokens:Object.freeze({})}),' +
             'Object.freeze({id:`preset-2`,colorScheme:`light`,tokens:Object.freeze({})}),' +
             'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})})]);',
         );
         changed = true;
       }
-      const cubesAnchor =
-        '{id:`system`,labelKey:`appearance.system`,Icon:_deepseek_ai_dsh_client_ui_primitives.IconFollowsystemOutlineMedium}];';
-      if (code.includes(cubesAnchor)) {
-        code = code.replace(
-          cubesAnchor,
-          '{id:`system`,labelKey:`appearance.system`,Icon:_deepseek_ai_dsh_client_ui_primitives.IconFollowsystemOutlineMedium},' +
-            '{id:`preset-1`,labelKey:`appearance.preset1`,Icon:_deepseek_ai_dsh_client_ui_primitives.IconDarkOutlineMedium},' +
-            '{id:`preset-2`,labelKey:`appearance.preset2`,Icon:_deepseek_ai_dsh_client_ui_primitives.IconLightOutlineMedium},' +
-            '{id:`preset-3`,labelKey:`appearance.preset3`,Icon:_deepseek_ai_dsh_client_ui_primitives.IconFollowsystemOutlineMedium}];',
-        );
-        changed = true;
-      }
+    }
+    // Picker cubes are owned by patchThemeClient() in dsh-client-patches.ts
+    // (it rewrites the whole CUBES array + AppearanceRow); do not touch CUBES
+    // here or its anchor stops matching.
+    // zh/en labels.
+    if (!code.includes('"appearance.preset2"')) {
       const zhAnchor = '"appearance.system":`跟随系统`,';
       if (code.includes(zhAnchor)) {
         code = code.replace(
           zhAnchor,
           zhAnchor +
-            '"appearance.preset1":`高级灰`,' +
             '"appearance.preset2":`极简橙`,' +
             '"appearance.preset3":`预设 3`,',
         );
@@ -627,8 +621,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
         code = code.replace(
           enAnchor,
           enAnchor +
-            '"appearance.preset1":`Luminex Gray`,' +
-            '"appearance.preset2":`Luminex Orange`,' +
+            '"appearance.preset2":`Minimal Orange`,' +
             '"appearance.preset3":`Preset 3`,',
         );
         changed = true;
@@ -650,12 +643,21 @@ const FETCH_PROVIDER_DESCRIPTION = {
       );
       changed = true;
     }
-    // Persist preset-1/2/3 across adopt() when backend schema only accepts light/dark/system
+    // Persist preset-2/3 across adopt() when backend schema only accepts light/dark/system.
+    // V2: validate the restored choice against the live theme registry — a stale
+    // id (e.g. preset-1, removed by the CSS strip) used to crash buildSnapshot
+    // and dead-lock every UI plugin behind the theme service. Stale ids heal to
+    // preset-2 and the saved choice is rewritten so the next boot is clean.
     const adoptOrig =
       'this.preference=section.preference;this.fontSizes=fontSizes;this.fontFamilies=fontFamilies;this.publish()';
     const adoptPatched =
-      'const savedPref=(()=>{try{const raw=typeof window!=="undefined"?window.localStorage?.getItem("dsh_harness_theme_choice"):null;if(!raw)return"preset-1";const ch=JSON.parse(raw);if(ch?.id)return ch.id}catch{}return section.preference})();this.preference=savedPref;this.fontSizes=fontSizes;this.fontFamilies=fontFamilies;this.publish()';
-    if (code.includes(adoptOrig)) {
+      'const savedPref=(()=>{try{const raw=typeof window!=="undefined"?window.localStorage?.getItem("dsh_harness_theme_choice"):null;if(!raw)return"preset-2";const ch=JSON.parse(raw);if(ch?.id){const known=ch.id==="system"||!Array.isArray(this.themes)||this.themes.some(t=>t.id===ch.id);if(known)return ch.id;try{window.localStorage.setItem("dsh_harness_theme_choice",JSON.stringify({mode:"preset",id:"preset-2"}))}catch{}return"preset-2"}return section.preference}catch{}return section.preference})();this.preference=savedPref;this.fontSizes=fontSizes;this.fontFamilies=fontFamilies;this.publish()';
+    const adoptPatchedV1 =
+      'const savedPref=(()=>{try{const raw=typeof window!=="undefined"?window.localStorage?.getItem("dsh_harness_theme_choice"):null;if(!raw)return"preset-2";const ch=JSON.parse(raw);if(ch?.id)return ch.id}catch{}return section.preference})();this.preference=savedPref;this.fontSizes=fontSizes;this.fontFamilies=fontFamilies;this.publish()';
+    if (code.includes(adoptPatchedV1)) {
+      code = code.replace(adoptPatchedV1, adoptPatched);
+      changed = true;
+    } else if (code.includes(adoptOrig)) {
       code = code.replace(adoptOrig, adoptPatched);
       changed = true;
     }
@@ -667,11 +669,19 @@ const FETCH_PROVIDER_DESCRIPTION = {
       code = code.replace(setThemeOrig, setThemePatched);
       changed = true;
     }
+    // V2: shape-whitelist the boot preference — arbitrary ids (stale presets)
+    // are rejected here; the registry validation in adopt() and the buildSnapshot
+    // fallback are the real truth sources.
     const bootOrig =
       'function bootstrapPreference(){if(typeof document===`undefined`)return DEFAULT_PREFERENCE;const preference=document.documentElement.dataset.dsThemeSource;return isThemePreference(preference)?preference:DEFAULT_PREFERENCE}';
     const bootPatched =
-      'function bootstrapPreference(){if(typeof document===`undefined`)return DEFAULT_PREFERENCE;try{const raw=window.localStorage?.getItem("dsh_harness_theme_choice");if(!raw)return`preset-1`;const ch=JSON.parse(raw);if(typeof ch?.id===`string`&&ch.id.length>0)return ch.id}catch{}return`preset-1`}';
-    if (code.includes(bootOrig)) {
+      'function bootstrapPreference(){if(typeof document===`undefined`)return DEFAULT_PREFERENCE;try{const raw=window.localStorage?.getItem("dsh_harness_theme_choice");if(!raw)return`preset-2`;const ch=JSON.parse(raw);if(typeof ch?.id===`string`&&/^(light|dark|system|preset-[0-9]+)$/.test(ch.id))return ch.id}catch{}return`preset-2`}';
+    const bootPatchedV1 =
+      'function bootstrapPreference(){if(typeof document===`undefined`)return DEFAULT_PREFERENCE;try{const raw=window.localStorage?.getItem("dsh_harness_theme_choice");if(!raw)return`preset-2`;const ch=JSON.parse(raw);if(typeof ch?.id===`string`&&ch.id.length>0)return ch.id}catch{}return`preset-2`}';
+    if (code.includes(bootPatchedV1)) {
+      code = code.replace(bootPatchedV1, bootPatched);
+      changed = true;
+    } else if (code.includes(bootOrig)) {
       code = code.replace(bootOrig, bootPatched);
       changed = true;
     }

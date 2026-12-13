@@ -1,64 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LUMINEX_PRESET_ID,
   PRESET2_ID,
-  LUMINEX_THEME_TOKENS,
-  LUMINEX_LIGHT_PULL_TOKENS,
   PRESET2_THEME_TOKENS,
-  EXECUTIVE_CONTRAST_PAIRS,
-  computeContrastRatio,
-  buildLuminexSvgDataUri,
+  PRESET3_ID,
+  PRESET3_THEME_TOKENS,
+  PRESET4_ID,
+  PRESET4_THEME_TOKENS,
   buildPreset2Css,
+  buildPreset3Css,
+  buildPreset4Css,
   buildLuminexPresetCss,
   buildLuminexCanvasRuntimeCode,
 } from './luminex-theme.ts';
-
-test('Designownow Preset 1 color pairs (Dark Apple Liquid Glass & Light Ceramic Glass) all meet or exceed WCAG AA/AAA contrast thresholds', () => {
-  for (const pair of EXECUTIVE_CONTRAST_PAIRS) {
-    const ratio = computeContrastRatio(pair.fg, pair.bg);
-    assert.ok(
-      ratio >= pair.minRatio,
-      `${pair.name} (${pair.fg} on ${pair.bg}) contrast ratio ${ratio.toFixed(2)}:1 must be >= ${pair.minRatio}:1`,
-    );
-  }
-});
-
-test('buildLuminexSvgDataUri and buildLuminexCanvasRuntimeCode generate Apple Liquid Glass backdrop and 1:1 godly.design corner pill toggle', () => {
-  const baseUri = buildLuminexSvgDataUri();
-  const runtimeCode = buildLuminexCanvasRuntimeCode();
-  assert.ok(baseUri.startsWith('data:image/svg+xml;utf8,'));
-  const decodedBase = decodeURIComponent(baseUri.slice('data:image/svg+xml;utf8,'.length));
-  assert.ok(!decodedBase.includes('<text'), 'Background SVG must not contain any embedded text');
-  assert.ok(!decodedBase.includes('<animate'), 'Background SVG must be static with no SMIL animations');
-  assert.ok(decodedBase.includes('#2b3042'), 'Background SVG must include Slate-Indigo studio tone');
-  assert.ok(decodedBase.includes('cornerOrchidAmbient'), 'Background SVG must include subtle corner ambient glow');
-  assert.ok(decodedBase.includes('softMistBlur'), 'Background SVG must include soft Gaussian atmospheric color diffusion');
-  assert.ok(runtimeCode.includes('document.body.setAttribute("data-dsh-theme-id", themeId)'));
-  assert.ok(runtimeCode.includes('dsh-corner-pull-toggle'), 'Runtime code must mount the Designownow curved-corner pull toggle widget');
-  assert.ok(runtimeCode.includes('const duration = 540;'), 'Runtime code must use a snappy 540ms fluid transition animation');
-  assert.ok(runtimeCode.includes('dsh_cpt_core_glow'), 'Runtime code must render the inner diffused color core inside the capsule');
-  assert.ok(runtimeCode.includes('__dshCommitPreset1Submode'), 'Runtime code must expose __dshCommitPreset1Submode for mini slider sync');
-  assert.ok(runtimeCode.includes('document.body.getAttribute("data-dsh-theme-id") === "preset-2"'), 'Runtime code must apply Preset 2 Light Mode Only tokens when preset-2 is selected');
-});
-
-test('buildLuminexPresetCss scopes Apple Liquid Glass stage card, atomic token declarations, and 1:1 godly.design pill slider to preset-1', () => {
-  const css = buildLuminexPresetCss();
-  assert.ok(css.includes(`body[data-dsh-theme-id="${LUMINEX_PRESET_ID}"]`));
-  assert.ok(css.includes('border-radius:24px 96px 24px 24px!important;corner-shape:round!important'));
-  assert.ok(css.includes('backdrop-filter:blur(40px) saturate(185%)!important'));
-  assert.ok(css.includes('filter:url(#cptGrooveInsetDark)'));
-  assert.ok(css.includes('.dsh_cpt_capsule{position:absolute;width:68px;height:48px;margin-left:-34px;margin-top:-24px;border-radius:999px!important;corner-shape:round!important'));
-  assert.ok(css.includes('.dsh_cpt_dimple{width:34px;height:34px;flex:0 0 34px;aspect-ratio:1/1;border-radius:50%!important;corner-shape:round!important'));
-  assert.ok(css.includes('.dsh_cpt_core_glow'));
-  assert.ok(css.includes('.dsh_preset1_mini_slider'));
-  assert.ok(css.includes('.dsh_mini_slider_thumb'));
-  assert.ok(css.includes('.uV2eYG_card'));
-  assert.equal(LUMINEX_THEME_TOKENS['--dsw-alias-bg-base'], '#1f2230');
-  assert.equal(LUMINEX_THEME_TOKENS['--dsw-alias-label-primary'], '#f8fafc');
-  assert.equal(LUMINEX_LIGHT_PULL_TOKENS['--dsw-alias-label-primary'], '#1a1a1a');
-  assert.ok(css.includes('.uV2eYG_primary'));
-});
 
 test('buildPreset2Css implements Soft Neumorphism + Frosted Acrylic Light Mode Only with #FF6A2B Subsurface Warm Glow and concentric geometry', () => {
   const css = buildPreset2Css();
@@ -75,8 +29,6 @@ test('buildPreset2Css implements Soft Neumorphism + Frosted Acrylic Light Mode O
   assert.equal(PRESET2_THEME_TOKENS['--dsw-alias-label-secondary'], '#6E7180');
   assert.equal(PRESET2_THEME_TOKENS['--dsw-alias-label-tertiary'], '#9E9FA8');
   assert.equal(PRESET2_THEME_TOKENS['--dsw-alias-menu-icon'], '#2B2D38');
-  assert.equal(LUMINEX_THEME_TOKENS['--dsw-alias-menu-icon'], '#f8fafc');
-  assert.equal(LUMINEX_LIGHT_PULL_TOKENS['--dsw-alias-menu-icon'], '#1a1a1a');
   assert.ok(
     css.includes('radial-gradient(36% 60% at 50% 50%,rgba(255,112,51,0.58)') &&
       css.includes('radial-gradient(50% 24% at 50% 50%,rgba(255,112,51,0.54)') &&
@@ -86,6 +38,54 @@ test('buildPreset2Css implements Soft Neumorphism + Frosted Acrylic Light Mode O
   );
   assert.ok(!css.includes('transition:all'), 'Preset 2 must not use transition:all on backdrop-filter elements to prevent click lag');
   assert.ok(css.includes('.dsh_preset2_well_svg{width:16px!important;height:16px!important'), 'Preset 2 icon SVG must have explicit non-zero dimensions');
+});
+
+test('buildPreset3Css implements silver-white brushed metal + light sky blue accent (light only, no orange)', () => {
+  const css = buildPreset3Css();
+  assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET3_ID}"]`));
+  assert.ok(
+    css.includes('linear-gradient(135deg,#F5F7FA 0%,#F4F6F8 48%,#EEF1F5 100%)'),
+    'Canvas must use the #F5F7FA → #F4F6F8 → #EEF1F5 cool silver gradient',
+  );
+  assert.ok(css.includes('linear-gradient(180deg,#FFFFFF 0%,#F5F7FA 46%,#E8ECF1 100%)'), 'Metal surfaces need a specular #FFFFFF top highlight');
+  assert.ok(css.includes('rgba(197,204,214,0.78)'), 'Metal edges must use the #C5CCD6 silver tone');
+  assert.ok(css.includes('rgba(154,163,176,'), 'Shadows must use the cool neutral gray #9AA3B0');
+  assert.ok(css.includes('#7EC8E8') && css.includes('#A8D8F0') && css.includes('#5BB8E0'), 'Sky blue accent trio must be present');
+  assert.ok(css.includes('#2A6FA8'), 'Deep blue must back accent text on pale-blue chips');
+  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 3 must not leak the preset-2 warm orange');
+  assert.ok(!css.includes('backdrop-filter:blur'), 'Preset 3 must avoid backdrop-filter to keep painting cheap');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-primary'], '#1A2332');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-secondary'], '#6B7280');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-state-business-primary'], '#7EC8E8');
+  assert.ok(
+    (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
+    'Preset 3 CSS must have balanced braces',
+  );
+});
+
+test('buildPreset4Css implements Lapis Lazuli deep-sea blue gradient (light only, four swatch stops, no orange)', () => {
+  const css = buildPreset4Css();
+  assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]`));
+  assert.ok(
+    css.includes('linear-gradient(135deg,#EFF3F7 0%,#E4E8E4 48%,#D7DFE7 100%)'),
+    'Canvas must flow from the #E4E8E4 pale-mist swatch stop',
+  );
+  assert.ok(
+    css.includes('#19213D') && css.includes('#3E6D8C') && css.includes('#87ADE4') && css.includes('#E4E8E4'),
+    'All four swatch-card stops (deep navy, steel blue, bright azure, pale mist) must be present',
+  );
+  assert.ok(css.includes('linear-gradient(135deg,#87ADE4 0%,#3E6D8C 100%)'), 'Primary send button must use the azure→steel brand gradient');
+  assert.ok(css.includes('rgba(62,109,140,0.34)'), 'Steel-blue hairline edges must be present');
+  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 4 must not leak the preset-2 warm orange');
+  assert.ok(!css.includes('backdrop-filter:blur'), 'Preset 4 must avoid backdrop-filter to keep painting cheap');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-label-primary'], '#19213D');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-label-secondary'], '#3E6D8C');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-state-business-primary'], '#87ADE4');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-bg-base'], '#E4E8E4');
+  assert.ok(
+    (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
+    'Preset 4 CSS must have balanced braces',
+  );
 });
 
 test('buildLuminexPresetCss includes universal theme-switching, menu icon visibility, and interactive transition animations across all themes', () => {
@@ -102,8 +102,6 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     css.includes('.yHnPSG_signedOutMenu [role=menuitem]>span:first-child:not(:last-child)'),
     'Must enforce high-contrast icon visibility inside the 3-option More popup menu',
   );
-  assert.equal(LUMINEX_THEME_TOKENS['--dsw-alias-label-dimmed'], '#9ea9bc');
-  assert.equal(LUMINEX_LIGHT_PULL_TOKENS['--dsw-alias-label-dimmed'], '#595959');
   assert.equal(PRESET2_THEME_TOKENS['--dsw-alias-label-dimmed'], '#6E7180');
   assert.ok(
     css.includes('.zGbnIq_input::placeholder') &&
@@ -120,10 +118,12 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
   );
   assert.ok(
     css.includes('#dsh-themed-tooltip-card') &&
-      css.includes(`body[data-dsh-theme-id="${PRESET2_ID}"] #dsh-themed-tooltip-card`) &&
-      css.includes(`body[data-dsh-theme-id="${LUMINEX_PRESET_ID}"] #dsh-themed-tooltip-card`) &&
-      css.includes(`body[data-dsh-theme-id="${LUMINEX_PRESET_ID}"][data-dsh-preset1-mode="light"] #dsh-themed-tooltip-card`),
-    'Must include per-theme floating explanation tooltip styles for Preset 2, Preset 1 Dark, Preset 1 Light, and default themes',
+      css.includes(`body[data-dsh-theme-id="${PRESET2_ID}"] #dsh-themed-tooltip-card`),
+    'Must include per-theme floating explanation tooltip styles for Preset 2 and default themes',
+  );
+  assert.ok(
+    !css.includes('preset-1') && !css.includes('dsh_preset1') && !css.includes('dsh_cpt_'),
+    'Shared theme CSS must not contain any preset-1 (高级灰) rules',
   );
   const runtimeCode = buildLuminexCanvasRuntimeCode();
   assert.ok(
@@ -161,11 +161,10 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     'Runtime code must enforce tooltip quota config, 5s auto-dismiss, and restrict tag badges to specific Bot/Agent items',
   );
   assert.ok(
-    css.includes('.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_logoRow > .hHd-Xa_toggle{width:36px!important;height:36px!important') &&
-      css.includes('.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_newSessionRow .hHd-Xa_newSession{width:calc(100% - 44px)!important;max-width:calc(100% - 44px)!important;height:36px!important') &&
-      css.includes('.hHd-Xa_root.hHd-Xa_collapsed .hHd-Xa_logoRow > .hHd-Xa_toggle,.hHd-Xa_root.hHd-Xa_collapsed .hHd-Xa_newSessionRow .hHd-Xa_newSession{width:36px!important;height:36px!important') &&
-      css.includes('.hHd-Xa_logoRow > .hHd-Xa_toggle svg,.hHd-Xa_newSession svg,.hHd-Xa_newSession .hHd-Xa_newSessionContent > svg{width:16px!important;height:16px!important'),
-    'Must enforce identical 36px height, alignment, and 16x16 SVG icon sizing for .hHd-Xa_newSession and .hHd-Xa_toggle across all themes and expanded/collapsed states',
+    css.includes('.hHd-Xa_logoRow > .hHd-Xa_toggle svg,.hHd-Xa_newSession svg,.hHd-Xa_newSession .hHd-Xa_newSessionContent > svg{width:16px!important;height:16px!important') &&
+      css.includes('.hHd-Xa_logoRow > .hHd-Xa_toggle .hHd-Xa_panelIcon{display:inline-flex!important;width:16px!important;height:16px!important') &&
+      css.includes('.hHd-Xa_newSession .hHd-Xa_newSessionContent{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:100%!important'),
+    'Must keep 16x16 SVG icon sizing and vertically centred content for .hHd-Xa_newSession and .hHd-Xa_toggle; the old merged 36px logo/new-session row hack was removed to restore upstream row geometry',
   );
   assert.ok(
     css.includes('.wSkVaW_body{container-type:inline-size}') &&
@@ -175,6 +174,31 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
       css.includes('.hHd-Xa_root{transition:width var(--ds-transition-duration-slow,0.3s)'),
     'Must use synchronous CSS container queries (64cqi and <=560px compact toolbar) so toggling sidebars shrinks/expands the center conversation without ResizeObserver bounce or 2-line wrap jump',
   );
+  assert.ok(
+    runtimeCode.includes('document.body.setAttribute("data-dsh-theme-id", themeId)'),
+    'Runtime must still sync the active theme id to document.body',
+  );
+  assert.ok(
+    !runtimeCode.includes('dsh-corner-pull-toggle') && !runtimeCode.includes('__dshCommitPreset1Submode') && !runtimeCode.includes('高级灰'),
+    'Runtime code must not contain preset-1 (高级灰) corner widget or submode logic',
+  );
+  assert.ok(
+    css.includes(`body[data-dsh-theme-id="${PRESET3_ID}"]{`) &&
+      css.includes(`:not([data-dsh-theme-id="${PRESET3_ID}"])`),
+    'Shared CSS must ship the preset-3 ruleset and keep the stock light/dark fallbacks from overriding it',
+  );
+  assert.ok(
+    runtimeCode.includes('label.includes("预设 3") || label.includes("Preset 3")'),
+    'Theme-cube tooltip must describe the preset-3 silver/sky-blue theme',
+  );
+  assert.ok(
+    css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]{`) &&
+      css.includes(`:not([data-dsh-theme-id="${PRESET4_ID}"])`),
+    'Shared CSS must ship the preset-4 ruleset and keep the stock light/dark fallbacks from overriding it',
+  );
+  assert.ok(
+    runtimeCode.includes('label.includes("预设 4") || label.includes("Preset 4")') &&
+      runtimeCode.includes(`themeId === "${PRESET4_ID}"`),
+    'Theme-cube tooltip must describe preset-4 and runtime must force light color scheme for it',
+  );
 });
-
-

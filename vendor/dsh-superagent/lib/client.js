@@ -1081,8 +1081,7 @@ body[data-ds-dark-theme] .dt-mcp-policy-box { background: rgba(255, 255, 255, 0.
 body[data-ds-dark-theme] .dt-mcp-policy-box .dt-switch-row { border-bottom-color: rgba(255, 255, 255, 0.07); }
 .dt-mcp-policy-box .dt-switch-row:last-child { border-bottom: 0; }
 
-body[data-dsh-theme-id="preset-1"] .dt-form.dt-block, body[data-dsh-theme-id="preset-2"] .dt-form.dt-block { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04); border-radius: 16px; }
-body[data-ds-dark-theme][data-dsh-theme-id="preset-1"] .dt-form.dt-block { background: var(--dsw-alias-bg-layer-2); border-color: rgba(255, 255, 255, 0.09); box-shadow: var(--dsw-elevation-soft); }
+body[data-dsh-theme-id="preset-2"] .dt-form.dt-block { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04); border-radius: 16px; }
 `;
 
 // ../../tmp/dsh-superagent-prototype/src/core/reasons.ts

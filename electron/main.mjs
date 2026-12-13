@@ -164,18 +164,16 @@ function cssColorToHex(color, fallback) {
 
 function overlayForReport(report) {
   const themeId = report?.themeId || '';
-  const mode = report?.mode || '';
-  if (themeId === 'preset-1') {
-    return mode === 'light'
-      ? { color: '#d7d7d7', symbolColor: '#1a1a1a' }
-      : { color: '#222534', symbolColor: '#f8fafc' };
-  }
-  if (themeId === 'preset-2') {
-    return { color: '#E4E4E6', symbolColor: '#2B2D38' };
-  }
-  return nativeTheme.shouldUseDarkColors
-    ? { color: '#151517', symbolColor: '#f8fafc' }
-    : { color: '#ffffff', symbolColor: '#1a1a1a' };
+  // Transparent caption: the three native window buttons must NOT paint an opaque
+  // color block over the page (they sat on top of the tab strip / header actions
+  // and read as three solid squares). Only the glyph color follows the theme.
+  const symbolColor =
+    themeId === 'preset-2'
+      ? '#2B2D38'
+      : nativeTheme.shouldUseDarkColors
+        ? '#f8fafc'
+        : '#1a1a1a';
+  return { color: '#00000000', symbolColor };
 }
 
 let lastThemeReport = null;
@@ -183,44 +181,23 @@ let lastThemeReport = null;
 function applyOverlay(win, report) {
   lastThemeReport = report || null;
   if (process.platform !== 'win32' || typeof win?.setTitleBarOverlay !== 'function' || win.isDestroyed()) return;
-  // FIX 2: use the theme's own fixed caption palette. dsh ships its surface as a
-  // background IMAGE with a dual-mode body, so the body's computed bg/fg are a
-  // poor source for caption colors (they produced dark/black caption squares in
-  // the "高级灰" preset). Only the default/system theme follows the system look;
-  // preset-1 / preset-2 use their dedicated, always-light-or-dark captions.
+  // FIX 2: the caption is transparent by design (see overlayForReport), so the page
+  // shows straight through the window buttons. Only the symbol color follows the
+  // active theme; no tint compositing and no caption strip are needed any more.
   const themeId = report?.themeId || '';
-  const knownTheme = themeId === 'preset-1' || themeId === 'preset-2';
+  const knownTheme = themeId === 'preset-2';
   const base = overlayForReport(report);
-  const untintedColor = knownTheme ? base.color : (report?.bg ? cssColorToHex(report.bg, base.color) : base.color);
   const symbolColor = knownTheme ? base.symbolColor : (report?.fg ? cssColorToHex(report.fg, base.symbolColor) : base.symbolColor);
-  // FIX 3: while a portalled mask layer dims the whole page (settings dialog,
-  // sidebar drawer, full-screen pickers), the page reports captionTint = the
-  // caption color composited under that dim. Paint the native WCO corner with
-  // it so the min/max/close block dims in lockstep with the page; without this
-  // the opaque corner stayed bright and read as three stray color squares over
-  // the dimmed surface.
-  const tint = typeof report?.captionTint === 'string' && /^#[0-9a-fA-F]{6}$/.test(report.captionTint) ? report.captionTint : null;
-  const color = tint || untintedColor;
   try {
-    win.setTitleBarOverlay({ ...base, color, symbolColor });
-    console.log(`[electron-shell] overlay: ${color} / ${symbolColor} (theme=${themeId || 'default'}${report?.mode ? ` ${report.mode}` : ''}${tint ? ' masked' : ''})`);
+    win.setTitleBarOverlay({ ...base, color: '#00000000', symbolColor });
+    console.log(`[electron-shell] overlay: transparent / ${symbolColor} (theme=${themeId || 'default'})`);
   } catch (err) {
     console.warn('[electron-shell] setTitleBarOverlay failed:', err?.message);
   }
-  // FIX 2b: paint the web page's top strip with the exact caption color so the
-  // native title bar (above) and the page (below) form one continuous surface.
-  // dsh themes fill the body with a background IMAGE; its top edge colour never
-  // exactly matches the solid caption colour, which read as a "色块" under the
-  // min/max/close buttons. A synchronized solid strip removes that seam.
-  // Uses the UNTINTED color on purpose: the strip sits underneath the page's
-  // modal mask, so mask-over-base equals the tinted corner color exactly. The
-  // resend hook lets the page recompute captionTint once the base color lands.
+  // Remove the legacy opaque caption strip if an older build created one.
   if (!win.isDestroyed()) {
     win.webContents.executeJavaScript(
-      `(() => { var el = document.getElementById('dsh-titlebar-fill');
-         if (!el) { el = document.createElement('div'); el.id = 'dsh-titlebar-fill'; document.body.appendChild(el); }
-         el.style.setProperty('--dsh-caption-color', '${untintedColor}');
-         window.__dshShellResend && window.__dshShellResend(); })()`
+      `(() => { var el = document.getElementById('dsh-titlebar-fill'); if (el && el.parentNode) el.parentNode.removeChild(el); })()`
     ).catch(() => {});
   }
 }
@@ -291,7 +268,6 @@ const SHELL_THEME_OBSERVER_JS = `(() => {
       const cs = getComputedStyle(b);
       const payload = {
         themeId: b.getAttribute('data-dsh-theme-id') || '',
-        mode: b.getAttribute('data-dsh-preset1-mode') || '',
         bg: cs.backgroundColor,
         fg: cs.color,
         captionTint: captionTint(),
@@ -316,7 +292,7 @@ const SHELL_THEME_OBSERVER_JS = `(() => {
   document.documentElement.style.setProperty('--dsh-frame-overlay-top', '${OVERLAY_HEIGHT + 20}px');
   new MutationObserver(send).observe(document.body, {
     attributes: true,
-    attributeFilter: ['data-dsh-theme-id', 'data-dsh-preset1-mode'],
+    attributeFilter: ['data-dsh-theme-id'],
   });
   new MutationObserver(() => requestAnimationFrame(send)).observe(document.body, { childList: true });
   send();

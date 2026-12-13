@@ -138,12 +138,9 @@ var CSS_EXTRA = [
   // Instant, zero-jitter session switches (no slide/fade/opacity dip on the main stage).
   String.raw`.wSkVaW_root[data-phase="settling"] .wSkVaW_composerSeat,.wSkVaW_embeddedBody[data-content-phase="settling"] .wSkVaW_composerSeat{visibility:visible!important;opacity:1!important;margin-top:auto;position:sticky;bottom:0;transition:none!important}`,
   String.raw`.wSkVaW_root[data-phase="settling"] .wSkVaW_scrollBody,.wSkVaW_root[data-phase="settling"] .wSkVaW_scrollBody .wSkVaW_viewArea,.wSkVaW_root[data-phase="active"] .wSkVaW_scrollBody{opacity:1!important;transition:none!important}`,
-  // FIX 2b: solid top strip filled by the Electron shell with the native caption
-  // colour, so the title bar and the page merge seamlessly (no colour block under
-  // min/max/close). MUST use a NEGATIVE z-index: at z-index:0 this fixed strip
-  // painted over the header utility buttons (更多操作 / 打开侧边栏) and hid them.
-  // At -1 it sits above the body background but below all app content + buttons.
-  String.raw`#dsh-titlebar-fill{position:fixed;top:0;left:0;right:0;height:52px;background:var(--dsh-caption-color,transparent);pointer-events:none;z-index:-1}`,
+  // The native window caption is transparent now (electron/main.mjs), so the legacy
+  // opaque #dsh-titlebar-fill strip is gone — it used to paint a solid band across
+  // the top and read as a color block under the min/max/close buttons.
   // FIX 1: Settings dialog is portalled to <body>; make sure Electron's frameless
   // drag region never swallows clicks on its controls (close X in particular).
   String.raw`[data-shortcut-modal="settings"],.VOzbGW_overlay,.VOzbGW_panel,.VOzbGW_panel *{-webkit-app-region:no-drag!important}`,
@@ -151,8 +148,7 @@ var CSS_EXTRA = [
   // themes ("打开侧边栏 Ctrl+Shift+B"). Give it a readable light chip everywhere
   // except the genuinely dark liquid-glass/gray-dark presets.
   String.raw`[role="tooltip"] [class*="_keys_"],[class*="_tooltip_"][class*="_joined_"]{background:rgba(15,23,42,.08)!important;color:#1f2430!important;border:1px solid rgba(15,23,42,.12)!important}`,
-  String.raw`body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) [role="tooltip"] [class*="_keys_"],body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) [class*="_tooltip_"][class*="_joined_"]{background:rgba(255,255,255,.14)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.18)!important}`,
-  String.raw`body[data-dsh-theme-id="preset-1"]:not([data-dsh-preset1-mode="light"]) [role="tooltip"] [class*="_keys_"],body[data-dsh-theme-id="preset-1"]:not([data-dsh-preset1-mode="light"]) [class*="_tooltip_"][class*="_joined_"]{background:rgba(255,255,255,.14)!important;color:#f8fafc!important;border-color:rgba(255,255,255,.18)!important}`,
+  String.raw`body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) [role="tooltip"] [class*="_keys_"],body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) [class*="_tooltip_"][class*="_joined_"]{background:rgba(255,255,255,.14)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.18)!important}`,
   // Global-nav sidebar toggle: the native expand/collapse control lives in the
   // conversation header corner, which the opened right panel itself can cover —
   // once that happens there is no visible way to close the panel. A permanent
@@ -160,12 +156,43 @@ var CSS_EXTRA = [
   String.raw`[data-dsh-nav-sidebar-toggle]{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;border:none;background:transparent;color:var(--dsw-alias-label-secondary,#6E7180);cursor:pointer;flex:0 0 auto;padding:0;margin-left:2px;transition:background .16s ease,color .16s ease,box-shadow .16s ease,border-color .16s ease,transform .16s ease}`,
   String.raw`[data-dsh-nav-sidebar-toggle]:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))!important;color:var(--dsw-alias-label-primary,#2B2D38)}`,
   String.raw`[data-dsh-nav-sidebar-toggle="open"]{background:var(--dsw-alias-state-business-tertiary,rgba(255,106,43,.14))!important;color:var(--dsw-alias-state-business-primary,#FF6A2B)}`,
-  String.raw`body[data-dsh-theme-id="preset-1"] [data-dsh-nav-sidebar-toggle][data-dsh-nav-toggle-dock="corner-slider"]{position:absolute!important;z-index:29!important;width:36px!important;height:36px!important;margin:0!important;border-radius:999px!important;pointer-events:auto!important;background:rgba(56,62,84,0.88)!important;background-image:linear-gradient(135deg,rgba(90,98,128,0.42) 0%,rgba(44,49,68,0.34) 100%)!important;border:1px solid rgba(255,255,255,0.14)!important;box-shadow:0 8px 20px -6px rgba(6,8,18,0.36),inset 1px 1px 2px rgba(255,255,255,0.16)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;color:#eef2ff!important}`,
-  String.raw`body[data-dsh-theme-id="preset-1"] [data-dsh-nav-sidebar-toggle][data-dsh-nav-toggle-dock="corner-slider"]:hover{background:rgba(70,78,104,0.94)!important;border-color:rgba(255,255,255,0.24)!important;color:#ffffff!important;transform:translateY(-0.5px)}`,
-  String.raw`body[data-dsh-theme-id="preset-1"] [data-dsh-nav-sidebar-toggle="open"][data-dsh-nav-toggle-dock="corner-slider"]{background:rgba(92,54,108,0.88)!important;border-color:rgba(232,121,249,0.42)!important;color:#f5d0fe!important}`,
-  String.raw`body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] [data-dsh-nav-sidebar-toggle][data-dsh-nav-toggle-dock="corner-slider"]{background:rgba(232,230,234,0.94)!important;background-image:linear-gradient(135deg,rgba(246,246,248,0.96) 0%,rgba(218,216,220,0.88) 100%)!important;border:1px solid rgba(255,255,255,0.72)!important;border-bottom-color:rgba(0,0,0,0.11)!important;border-right-color:rgba(0,0,0,0.09)!important;box-shadow:0 6px 16px -4px rgba(0,0,0,0.16),inset 1.5px 1.5px 3px #ffffff,inset -1px -1px 2px rgba(0,0,0,0.08)!important;color:#2b2d38!important}`,
-  String.raw`body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] [data-dsh-nav-sidebar-toggle][data-dsh-nav-toggle-dock="corner-slider"]:hover{background:rgba(244,244,246,0.98)!important;color:#111318!important}`,
-  String.raw`body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] [data-dsh-nav-sidebar-toggle="open"][data-dsh-nav-toggle-dock="corner-slider"]{background:rgba(255,244,238,0.96)!important;border-color:rgba(255,106,43,0.34)!important;color:#FF6A2B!important}`
+  // Preset-2 is a neumorphic light theme: a borderless 1.3px outline icon on a
+  // flat canvas reads as a stray empty square. Give the button a soft raised
+  // plate so it reads as a control (and keep the open state accent).
+  String.raw`body[data-dsh-theme-id="preset-2"] [data-dsh-nav-sidebar-toggle]{background:var(--dsw-alias-bg-layer-1,#EFEFF2)!important;border:1px solid var(--dsw-alias-border-l3,rgba(0,0,0,.06))!important;box-shadow:2px 2px 5px rgba(0,0,0,.06),-2px -2px 5px rgba(255,255,255,.9)!important;color:var(--dsw-alias-label-secondary,#6E7180)!important}`,
+  String.raw`body[data-dsh-theme-id="preset-2"] [data-dsh-nav-sidebar-toggle]:hover{background:var(--dsw-alias-interactive-bg-hover,#E6E6EA)!important;color:var(--dsw-alias-label-primary,#2B2D38)!important}`,
+  String.raw`body[data-dsh-theme-id="preset-2"] [data-dsh-nav-sidebar-toggle="open"]{background:var(--dsw-alias-state-business-tertiary,rgba(255,106,43,.14))!important;color:#FF6A2B!important;border-color:rgba(255,106,43,.30)!important}`,
+  String.raw`/* --- Provider picker (Cherry-style, theme-aware) --- */`,
+  String.raw`.dsh-pp-field{position:relative!important}`,
+  String.raw`.dsh-pp-btn{display:flex;align-items:center;gap:10px;width:100%;min-width:0;height:38px;padding:0 10px 0 8px;border-radius:12px;border:1px solid var(--dsw-alias-border-l2,rgba(120,120,130,.22));background:var(--dsw-alias-bg-layer-1,#EFF0F2);color:var(--dsw-alias-label-primary,#2B2D38);font:inherit;font-size:13px;line-height:1;text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.06);transition:box-shadow .16s,border-color .16s,background .16s}`,
+  String.raw`.dsh-pp-btn:hover{border-color:var(--dsw-alias-border-l3,rgba(120,120,130,.35));background:var(--dsw-alias-bg-layer-2,#E9EAED)}`,
+  String.raw`.dsh-pp-btn[data-open="1"]{border-color:var(--dsw-alias-state-business-primary,#FF6A2B);box-shadow:0 0 0 3px rgba(255,106,43,.14)}`,
+  // Provider badges now carry the real vendor mark: a light "app icon" tile
+  // with the brand logo inside, so single-colour marks are tinted by `color`,
+  // multi-colour marks keep their own fills, and unknown ids fall back to the
+  // old coloured-glyph tile.
+  String.raw`.dsh-pp-ico{flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;overflow:hidden;background:#FFFFFF;color:#2B2D38;font:700 9.5px/1 var(--dsw-alias-font-sans,system-ui);letter-spacing:.2px;box-shadow:inset 0 0 0 1px rgba(10,12,20,.10),0 1px 2px rgba(10,12,20,.06)}`,
+  String.raw`.dsh-pp-ico>svg{width:15px;height:15px;display:block;flex:0 0 auto}`,
+  String.raw`.dsh-pp-ico[data-glyph="1"]{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}`,
+  String.raw`.dsh-pp-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`,
+  String.raw`.dsh-pp-chev{flex:0 0 auto;display:inline-flex;color:var(--dsw-alias-label-tertiary,#8A8D99);transition:transform .18s}`,
+  String.raw`.dsh-pp-btn[data-open="1"] .dsh-pp-chev{transform:rotate(180deg)}`,
+  String.raw`.dsh-pp-pop{position:fixed;z-index:2147483000;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2,rgba(120,120,130,.2));background:var(--dsw-alias-bg-layer-1,#F4F4F6);box-shadow:0 18px 42px -14px rgba(0,0,0,.32),0 2px 8px -2px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9);animation:dsh-pp-in .14s ease-out;box-sizing:border-box}`,
+  String.raw`@keyframes dsh-pp-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}`,
+  String.raw`.dsh-pp-search{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,#E7E8EB);box-shadow:inset 1px 1px 3px rgba(0,0,0,.08),inset -1px -1px 2px rgba(255,255,255,.9);color:var(--dsw-alias-label-tertiary,#8A8D99)}`,
+  String.raw`.dsh-pp-search svg{flex:0 0 auto;width:14px;height:14px}`,
+  String.raw`.dsh-pp-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:var(--dsw-alias-label-primary,#2B2D38);font:inherit;font-size:13px}`,
+  String.raw`.dsh-pp-list{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}`,
+  String.raw`.dsh-pp-list::-webkit-scrollbar{width:8px}`,
+  String.raw`.dsh-pp-list::-webkit-scrollbar-thumb{background:rgba(128,128,140,.28);border-radius:8px}`,
+  String.raw`.dsh-pp-group{display:flex;align-items:center;gap:8px;padding:8px 8px 4px;font-size:11px;font-weight:600;letter-spacing:.3px;color:var(--dsw-alias-label-tertiary,#8A8D99)}`,
+  String.raw`.dsh-pp-group::after{content:"";flex:1 1 auto;height:1px;background:var(--dsw-alias-border-l3,rgba(120,120,130,.18))}`,
+  String.raw`.dsh-pp-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--dsw-alias-label-primary,#2B2D38);font:inherit;font-size:13px;text-align:left;cursor:pointer;box-sizing:border-box}`,
+  String.raw`.dsh-pp-item:hover,.dsh-pp-item[data-active="1"]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.055))}`,
+  String.raw`.dsh-pp-item[aria-selected="true"]{background:var(--dsw-alias-state-business-tertiary,rgba(255,106,43,.12));box-shadow:inset 0 0 0 1px rgba(255,106,43,.32)}`,
+  String.raw`.dsh-pp-check{margin-left:auto;flex:0 0 auto;display:inline-flex;color:var(--dsw-alias-state-business-primary,#FF6A2B);opacity:0}`,
+  String.raw`.dsh-pp-item[aria-selected="true"] .dsh-pp-check{opacity:1}`,
+  String.raw`.dsh-pp-empty{padding:18px 10px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary,#8A8D99)}`,
 ].join(String.fromCharCode(10));
 var LUMINEX_CSS = __LUMINEX_CSS__;
 var luminexRuntime = {
@@ -529,7 +556,7 @@ function mountLuminexTheme() {
     style.textContent = LUMINEX_CSS + CSS_EXTRA;
     document.head.appendChild(style);
   }
-  var saved = "preset-1";
+  var saved = "preset-2";
   try {
     var choiceRaw = window.localStorage.getItem("dsh_harness_theme_choice");
     if (choiceRaw) {
@@ -542,16 +569,6 @@ function mountLuminexTheme() {
     luminexRuntime.syncDshLuminexBackground(saved);
   } catch (e) {
     harnessLog("[dsh-harness] kind", e); console.error("[dsh-harness] luminex runtime:", e);
-  }
-  // Keep the saved theme in sync when the submode widget commits.
-  var prev = globalThis.__dshCommitPreset1Submode;
-  if (typeof prev === "function") {
-    globalThis.__dshCommitPreset1Submode = function (mode) {
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, "preset-1");
-      } catch (_e) {}
-      return prev(mode);
-    };
   }
 }
 
@@ -1212,11 +1229,11 @@ function syncThemeAttrs(snapshot) {
   var pref = "";
   try {
     if (snapshot && snapshot.preference) pref = snapshot.preference;
-    else if (svc.theme && typeof svc.theme.getTheme === "function") {
+    if (svc.theme && typeof svc.theme.getTheme === "function") {
       pref = svc.theme.getTheme().preference || "";
     }
   } catch (_e) {}
-  var isPreset = pref === "preset-1" || pref === "preset-2" || pref === "preset-3";
+  var isPreset = pref === "preset-2" || pref === "preset-3";
   if (explicit) {
     // Only an actual user pick in the settings records the choice.
     try {
@@ -1230,7 +1247,7 @@ function syncThemeAttrs(snapshot) {
     } catch (_e) {}
   }
   if (!explicit) {
-    // Boot/inject-time sync: honor the recorded choice, default Luminex.
+    // Boot/inject-time sync: honor the recorded choice, default 预设 1.
     var mode = "";
     try {
       var raw = window.localStorage.getItem("dsh_harness_theme_choice");
@@ -1239,25 +1256,23 @@ function syncThemeAttrs(snapshot) {
     if (mode === "stock") {
       if (document.body) {
         document.body.removeAttribute("data-dsh-theme-id");
-        document.body.removeAttribute("data-dsh-preset1-mode");
       }
       return;
     }
-    pref = mode === "preset" ? "" : "preset-1";
+    pref = mode === "preset" ? "" : "preset-2";
     if (mode === "preset") {
       try {
         var rec = JSON.parse(window.localStorage.getItem("dsh_harness_theme_choice") || "{}");
-        pref = rec.id || "preset-1";
-      } catch (_e) { pref = "preset-1"; }
+        pref = rec.id || "preset-2";
+      } catch (_e) { pref = "preset-2"; }
     }
   }
   if ((isPreset || !explicit) && document.body) {
     try {
-      luminexRuntime.syncDshLuminexBackground(pref || "preset-1");
+      luminexRuntime.syncDshLuminexBackground(pref || "preset-2");
     } catch (_e) {}
   } else if (pref && document.body) {
     document.body.removeAttribute("data-dsh-theme-id");
-    document.body.removeAttribute("data-dsh-preset1-mode");
     var scheme = (snapshot && snapshot.theme && snapshot.theme.colorScheme) || (pref === "dark" ? "dark" : "light");
     var isDark = scheme === "dark";
     document.body.toggleAttribute("data-ds-dark-theme", isDark);

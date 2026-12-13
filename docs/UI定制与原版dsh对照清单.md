@@ -14,8 +14,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| **preset-1「Luminex」** | Apple Liquid Glass 风格暗色钛板（`#1f2230` 系），带**暗/亮 studio 双模式**（右上角拉拽切换胶囊 `dsh_cpt_capsule`、mini slider 开关）、SVG 底图、玻璃拟态模糊、orchid/indigo 辉光 |
-| **preset-2「Soft Neumorphism」** | 仅浅色：`#E4E4E6` 画布、`#EFEFF2` 毛玻璃面板、`#DCDCE0` 凹陷井（engraved inner shadows）、`#FF6A2B` 橙色强调（**当前启用**） |
+| **preset-2「预设 1」**（id 仍为 `preset-2`） | 仅浅色：`#E4E4E6` 画布、`#EFEFF2` 毛玻璃面板、`#DCDCE0` 凹陷井（engraved inner shadows）、`#FF6A2B` 橙色强调（**当前启用**） |
 | 令牌替换 | `--dsw-alias-*` / `--dsw-specific-*` 30+ 个设计变量整体覆盖（输入框、菜单、气泡、侧栏、滚动条、选中态） |
 | 自研 Tooltip | `#dsh-themed-tooltip-card` 多列提示卡片（标题/标签/双列/页脚），替代原生 title 提示；数据源是各组件的 `data-dsh-tip-*` 属性 |
 | 主题运行时 | `buildLuminexCanvasRuntimeCode()` 注入 canvas 动效 + 主题切换广播（body `data-dsh-theme-id`） |
@@ -66,7 +65,7 @@
 | 区域 | 原版 dsh | 现在 |
 |---|---|---|
 | 顶栏 | 官方 logo 行 | 自绘浏览器式会话标签栏 |
-| 主题 | 官方深/浅色 | preset-2 新拟态浅色（可选 preset-1 玻璃拟态暗色） |
+| 主题 | 官方深/浅色 | 极简橙（id `preset-2`）新拟态暖橙浅色 + 预设 3（id `preset-3`）银白拉丝金属 + 天蓝强调浅色 |
 | 侧栏 | 工作区树 + 会话列表 | + 固定入口（插件/Superagent/自动化任务/破甲控制台）+ 群组文件夹（可拖拽）+ 群房间 |
 | 提示 | 原生 tooltip | 定制多列提示卡片 |
 | 新建会话 | 复用空白会话 | 每次新会话并自动开标签 |

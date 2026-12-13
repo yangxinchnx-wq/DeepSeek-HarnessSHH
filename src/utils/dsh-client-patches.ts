@@ -3428,22 +3428,14 @@ function patchAgentPresetClient(rootDir: string): void {
 
   const agentPresetScrollCss =
     'div[role="menu"]:has(.cubgiG_item){position:fixed!important;max-height:min(280px,var(--dsh-anchored-max-height,280px))!important;width:320px!important;max-width:min(320px,calc(100vw - 24px))!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;border-radius:18px!important;padding:6px 4px 6px 6px!important}' +
-    'body[data-dsh-theme-id="preset-1"] div[role="menu"]:has(.cubgiG_item){background-color:#262b3d!important;border:1px solid rgba(255,255,255,0.10)!important;box-shadow:0 16px 36px -8px rgba(6,8,18,0.55),0 4px 12px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.10)!important}' +
-    'body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] div[role="menu"]:has(.cubgiG_item){background-color:#f4f4f4!important;border:1px solid rgba(0,0,0,0.09)!important;box-shadow:0 12px 28px -6px rgba(0,0,0,0.12),0 3px 8px rgba(0,0,0,0.05),inset 0 1px 0 #ffffff!important}' +
     'div[role="menu"]:has(.cubgiG_item) > [role="presentation"]{flex:1 1 auto!important;min-height:0!important;max-height:calc(min(280px,var(--dsh-anchored-max-height,280px)) - 12px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:none!important;-ms-overflow-style:none!important;padding-right:14px!important}' +
     'div[role="menu"]:has(.cubgiG_item) > [role="presentation"]::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}' +
     '.dsh-preset-oval-scrollbar{position:absolute!important;top:10px!important;bottom:10px!important;right:5px!important;width:8px!important;border-radius:9999px!important;background:rgba(255,106,43,0.08)!important;box-shadow:inset 0 1px 2px rgba(255,106,43,0.10),inset 0 0 0 0.5px rgba(255,106,43,0.14)!important;z-index:10!important;cursor:pointer!important;user-select:none!important;transition:background .18s ease,box-shadow .18s ease!important}' +
     '.dsh-preset-oval-thumb{position:absolute!important;top:0!important;left:0!important;width:100%!important;min-height:36px!important;border-radius:9999px!important;background-color:rgba(255,106,43,0.34)!important;background-image:linear-gradient(180deg,rgba(255,158,108,0.48) 0%,rgba(255,106,43,0.68) 50%,rgba(255,158,108,0.48) 100%)!important;border:1px solid rgba(255,255,255,0.72)!important;box-shadow:0 2px 6px rgba(255,106,43,0.24),inset 0 1px 1.5px rgba(255,255,255,0.75)!important;box-sizing:border-box!important;cursor:grab!important;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease!important}' +
     '.dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,.dsh-preset-oval-thumb:hover{background-color:rgba(255,106,43,0.55)!important;background-image:linear-gradient(180deg,rgba(255,150,96,0.65) 0%,rgba(255,106,43,0.85) 50%,rgba(255,150,96,0.65) 100%)!important;box-shadow:0 3px 8px rgba(255,106,43,0.36),inset 0 1px 1.5px rgba(255,255,255,0.85)!important}' +
-    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-scrollbar{background:rgba(255,255,255,0.06)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,0.42),inset 0 0 0 0.5px rgba(255,255,255,0.09)!important}' +
-    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-thumb{background-color:rgba(148,163,184,0.34)!important;background-image:linear-gradient(180deg,rgba(203,213,225,0.42) 0%,rgba(148,163,184,0.28) 100%)!important;border:1px solid rgba(255,255,255,0.18)!important;box-shadow:0 2px 5px rgba(0,0,0,0.38),inset 0 1px 1px rgba(255,255,255,0.24)!important}' +
-    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-1"]):not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-thumb:hover{background-color:rgba(203,213,225,0.48)!important;background-image:linear-gradient(180deg,rgba(226,232,240,0.56) 0%,rgba(148,163,184,0.42) 100%)!important;box-shadow:0 3px 7px rgba(0,0,0,0.45),inset 0 1px 1.5px rgba(255,255,255,0.32)!important}' +
-    'body[data-dsh-theme-id="preset-1"] .dsh-preset-oval-scrollbar{background-color:#1b1f2d!important;background-image:linear-gradient(180deg,#161925 0%,#222738 100%)!important;border:1px solid rgba(255,255,255,0.08)!important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,0.55),0 1px 0 rgba(255,255,255,0.05)!important}' +
-    'body[data-dsh-theme-id="preset-1"] .dsh-preset-oval-thumb{background-color:#525a72!important;background-image:linear-gradient(180deg,rgba(148,158,186,0.75) 0%,rgba(86,95,122,0.88) 50%,rgba(64,72,96,0.94) 100%)!important;border:1px solid rgba(255,255,255,0.26)!important;box-shadow:0 2px 6px rgba(0,0,0,0.48),inset 0 1px 1.5px rgba(255,255,255,0.38),inset 0 -1px 1.5px rgba(15,18,28,0.45)!important}' +
-    'body[data-dsh-theme-id="preset-1"] .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-dsh-theme-id="preset-1"] .dsh-preset-oval-thumb:hover{background-color:#66708e!important;background-image:linear-gradient(180deg,rgba(176,186,214,0.85) 0%,rgba(106,116,146,0.92) 50%,rgba(80,89,116,0.96) 100%)!important;border-color:rgba(255,255,255,0.36)!important;box-shadow:0 3px 8px rgba(0,0,0,0.55),inset 0 1px 2px rgba(255,255,255,0.48)!important}' +
-    'body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] .dsh-preset-oval-scrollbar{background-color:#d8d8d8!important;background-image:linear-gradient(180deg,#cecece 0%,#e0e0e0 100%)!important;border:1px solid rgba(0,0,0,0.10)!important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,0.15),0 1px 0 rgba(255,255,255,0.8)!important}' +
-    'body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] .dsh-preset-oval-thumb{background-color:#8e9198!important;background-image:linear-gradient(180deg,#b8bbc2 0%,#888b94 52%,#70737b 100%)!important;border:1px solid rgba(255,255,255,0.82)!important;box-shadow:0 2px 5px rgba(0,0,0,0.18),inset 0 1px 1.5px rgba(255,255,255,0.9),inset 0 -1px 1px rgba(0,0,0,0.18)!important}' +
-    'body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] .dsh-preset-oval-thumb:hover{background-color:#757880!important;background-image:linear-gradient(180deg,#a0a3ab 0%,#72757e 52%,#5a5d65 100%)!important;border-color:rgba(255,255,255,0.9)!important;box-shadow:0 3px 7px rgba(0,0,0,0.24),inset 0 1px 1.5px #ffffff!important}' +
+    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-scrollbar{background:rgba(255,255,255,0.06)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,0.42),inset 0 0 0 0.5px rgba(255,255,255,0.09)!important}' +
+    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-thumb{background-color:rgba(148,163,184,0.34)!important;background-image:linear-gradient(180deg,rgba(203,213,225,0.42) 0%,rgba(148,163,184,0.28) 100%)!important;border:1px solid rgba(255,255,255,0.18)!important;box-shadow:0 2px 5px rgba(0,0,0,0.38),inset 0 1px 1px rgba(255,255,255,0.24)!important}' +
+    'body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) .dsh-preset-oval-thumb:hover{background-color:rgba(203,213,225,0.48)!important;background-image:linear-gradient(180deg,rgba(226,232,240,0.56) 0%,rgba(148,163,184,0.42) 100%)!important;box-shadow:0 3px 7px rgba(0,0,0,0.45),inset 0 1px 1.5px rgba(255,255,255,0.32)!important}' +
     '.dsh-preset-oval-thumb:active{cursor:grabbing!important}' +
     '.cubgiG_itemDesc{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}';
 
@@ -3562,6 +3554,27 @@ function patchSidebarClient(rootDir: string): void {
   ], tracker);
 }
 
+/**
+ * Rebuild the injected Luminex theme CSS inside the theme package's
+ * AppearanceRow.module.css template. The injected block always sits at the tail
+ * of that template string, anchored by its first rule, so we can strip the old
+ * block and append the current build. Called from BOTH patch paths (fresh bundle
+ * and the upgrade/sentinel branch) — the latter returned early for years and was
+ * the reason theme/layout edits never reached the page.
+ */
+function applyLuminexCssToThemeBundle(content: string): string {
+  const luminexCss = buildLuminexPresetCss();
+  const cssAnchor = 'body{--dsw-alias-label-dimmed:#646a73!important}';
+  const atlasRe = /("src\/client\/AppearanceRow\.module\.css":\{text:context=>`)([^`]*)(`\})/;
+  const m = atlasRe.exec(content);
+  if (!m) return content;
+  const prevIdx = m[2].indexOf(cssAnchor);
+  const upstreamCss = prevIdx >= 0 ? m[2].slice(0, prevIdx) : m[2];
+  const rebuilt = m[1] + upstreamCss + luminexCss + m[3];
+  if (rebuilt === m[0]) return content;
+  return content.slice(0, m.index) + rebuilt + content.slice(m.index + m[0].length);
+}
+
 function patchThemeClient(rootDir: string): void {
   const filePath = path.join(
     rootDir,
@@ -3577,6 +3590,108 @@ function patchThemeClient(rootDir: string): void {
   }
   let content = fs.readFileSync(filePath, 'utf8');
   if (content.includes('syncDshLuminexBackground')) {
+    // Upgrade: rename theme preset 1 to 极简橙 (Minimal Orange) in already-
+    // patched bundles — the CUBES/locale/tooltip rewrites below only run on
+    // fresh bundles, so all four "预设 1" spellings get shimmed here.
+    let renamed = false;
+    const presetLabelOld = 'zhLabel: "预设 1",\n\t\t\t\tenLabel: "Preset 1",';
+    const presetLabelNew = 'zhLabel: "极简橙",\n\t\t\t\tenLabel: "Minimal Orange",';
+    if (content.includes(presetLabelOld)) {
+      content = content.replace(presetLabelOld, presetLabelNew);
+      renamed = true;
+    }
+    const localeOld = '"appearance.preset2":`预设 1`,';
+    if (content.includes(localeOld)) {
+      content = content.replace(localeOld, '"appearance.preset2":`极简橙`,');
+      renamed = true;
+    }
+    const tipOld = 'desc: label.includes("预设 1")\n\t\t\t\t\t\t\t\t? "切换至预设 1 柔和拟物与磨砂亚克力浅色主题，配备暖橙色 (#FF6A2B) 激活描边与微光点缀。"';
+    const tipNew = 'desc: label.includes("极简橙")\n\t\t\t\t\t\t\t\t? "切换至极简橙柔和拟物与磨砂亚克力浅色主题，配备暖橙色 (#FF6A2B) 激活描边与微光点缀。"';
+    if (content.includes(tipOld)) {
+      content = content.replace(tipOld, tipNew);
+      renamed = true;
+    }
+    // Upgrade: give 预设 3 its own brushed-metal cube icon + tooltip copy. The
+    // CUBES rewrite below only runs on fresh bundles, so already-patched bundles
+    // get the icon function injected ahead of `const CUBES = [` and the preset-3
+    // entry's stock follow-system Icon swapped for it.
+    if (!content.includes('Preset3MetalIcon')) {
+      const cubeAnchor = '\t\tconst CUBES = [';
+      const iconOld =
+        'enLabel: "Preset 3",\n\t\t\t\tIcon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium';
+      if (content.includes(cubeAnchor) && content.includes(iconOld)) {
+        content = content.replace(
+          cubeAnchor,
+          `\t\tfunction Preset3MetalIcon() {
+\t\t\treturn (0, react_jsx_runtime.jsxs)("span", {
+\t\t\t\tclassName: "dsh_preset3_metal_icon",
+\t\t\t\t"data-testid": "preset3-metal-icon",
+\t\t\t\tchildren: [
+\t\t\t\t\t(0, react_jsx_runtime.jsx)("span", {
+\t\t\t\t\t\tclassName: "dsh_preset3_metal_glow",
+\t\t\t\t\t\t"aria-hidden": "true"
+\t\t\t\t\t}),
+\t\t\t\t\t(0, react_jsx_runtime.jsxs)("svg", {
+\t\t\t\t\t\tclassName: "dsh_preset3_metal_svg",
+\t\t\t\t\t\twidth: "16",
+\t\t\t\t\t\theight: "16",
+\t\t\t\t\t\tviewBox: "0 0 24 24",
+\t\t\t\t\t\tfill: "none",
+\t\t\t\t\t\tchildren: [
+\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("rect", {
+\t\t\t\t\t\t\t\tx: "4",
+\t\t\t\t\t\t\t\ty: "4",
+\t\t\t\t\t\t\t\twidth: "16",
+\t\t\t\t\t\t\t\theight: "16",
+\t\t\t\t\t\t\t\trx: "5",
+\t\t\t\t\t\t\t\tstroke: "currentColor",
+\t\t\t\t\t\t\t\tstrokeWidth: "2",
+\t\t\t\t\t\t\t\tstrokeLinecap: "round",
+\t\t\t\t\t\t\t\tstrokeLinejoin: "round"
+\t\t\t\t\t\t\t}),
+\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("path", {
+\t\t\t\t\t\t\t\td: "M8 15.5h8",
+\t\t\t\t\t\t\t\tstroke: "#5BB8E0",
+\t\t\t\t\t\t\t\tstrokeWidth: "2",
+\t\t\t\t\t\t\t\tstrokeLinecap: "round"
+\t\t\t\t\t\t\t})
+\t\t\t\t\t\t]
+\t\t\t\t\t})
+\t\t\t\t]
+\t\t\t});
+\t\t}
+${cubeAnchor}`,
+        );
+        content = content.replace(iconOld, 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon');
+        renamed = true;
+      }
+    }
+    const tip3Old = ': `切换当前界面外观为「${label}」主题配色方案。`,';
+    const tip3New =
+      ': label.includes("预设 3") || label.includes("Preset 3")\n\t\t\t\t\t\t\t\t\t? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+    if (content.includes(tip3Old) && !content.includes('label.includes("预设 3")')) {
+      content = content.replace(tip3Old, tip3New);
+      renamed = true;
+    }
+    // Upgrade: stale/removed theme ids (e.g. preset-1 removed by the CSS strip)
+    // must not crash buildSnapshot — fall back to a registered theme instead of
+    // throwing "theme registry lost", which dead-locked every UI plugin behind
+    // the theme service at boot.
+    const snapOld =
+      'const active = this.themes.find((t) => t.id === resolvedId);\n\t\t\t\tif (active === void 0) throw new Error(`theme registry lost "${resolvedId}"`);';
+    const snapNew =
+      'let active = this.themes.find((t) => t.id === resolvedId);\n\t\t\t\tif (active === void 0) active = this.themes.find((t) => t.id === "preset-2") ?? this.themes[0];\n\t\t\t\tif (active === void 0) throw new Error(`theme registry empty`);';
+    if (content.includes(snapOld)) {
+      content = content.replace(snapOld, snapNew);
+      renamed = true;
+    }
+    // Always refresh the injected theme CSS on already-patched bundles too.
+    const cssRefreshed = applyLuminexCssToThemeBundle(content);
+    if (cssRefreshed !== content) {
+      content = cssRefreshed;
+      renamed = true;
+    }
+    if (renamed && !DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     markApplied('client-ui-theme', filePath);
     return;
   }
@@ -3594,289 +3709,17 @@ function patchThemeClient(rootDir: string): void {
     if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
   }
 
-  // Inject Luminex Preset 1 CSS into AppearanceRow stylesheet
-  const luminexCss = buildLuminexPresetCss();
-  if (!content.includes(luminexCss.slice(0, 120))) {
-    content = rep(content,
-      /("src\/client\/AppearanceRow\.module\.css":\{text:context=>`)([^`]*)(`\})/,
-      (_m: string, p1: string, p2: string, p3: string) => p1 + p2 + luminexCss + p3,
-    );
-  }
+  // Inject shared theme CSS into AppearanceRow stylesheet.
+  // NOTE: this used to be append-only behind a "first 120 chars already present"
+  // sentinel, so the bundle kept the FIRST injected version forever — every later
+  // theme/layout edit silently never reached the page (e.g. the -40px sidebar row
+  // merge survived several "removals"). Always rebuild the injected tail instead.
+  content = applyLuminexCssToThemeBundle(content);
 
-  // Add Preset 1 ("极简") interactive mini slider icon (left = light, right = dark) and preset choices in CUBES & AppearanceRow
+  // Add preset choices (Preset 2 id, shown as "预设 1", and Preset 3) in CUBES & AppearanceRow
   content = rep(content,
     /const CUBES=\[\{id:`light`,labelKey:`appearance\.light`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconLightOutlineMedium\},\{id:`dark`,labelKey:`appearance\.dark`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconDarkOutlineMedium\},\{id:`system`,labelKey:`appearance\.system`,Icon:_deepseek_ai_dsh_client_ui_primitives_client\.IconFollowsystemOutlineMedium\}\];function AppearanceRow\(\{t,setTheme,useStore\}\)\{[\s\S]*?\}(?=function isNullable\()/,
-    `function Preset1MiniSliderIcon({ setTheme }) {
-			const readSavedMode = () => {
-				try {
-					const raw = localStorage.getItem("dsh_preset1_submode_v2");
-					if (raw === "light" || raw === "dark") return raw;
-				} catch (_e) {}
-				return "light";
-			};
-			const [submode, setSubmode] = (0, react.useState)(readSavedMode);
-			const submodeRef = (0, react.useRef)(submode);
-			submodeRef.current = submode;
-
-			const sliderRef = (0, react.useRef)(null);
-			const thumbRef = (0, react.useRef)(null);
-			const spokeRef = (0, react.useRef)(null);
-			const curTRef = (0, react.useRef)(submode === "dark" ? 1 : 0);
-			const animFrameRef = (0, react.useRef)(0);
-			const dragRef = (0, react.useRef)({ active: false, moved: false, startX: 0, startT: 0, lastT: 0 });
-
-			const TRAVEL_PX = 38;
-
-			const renderMiniAt = (0, react.useCallback)((tVal, stretch = 0) => {
-				const clamped = Math.max(-0.04, Math.min(1.04, tVal));
-				const normT = Math.max(0, Math.min(1, clamped));
-				const x = normT * TRAVEL_PX;
-				const scaleX = 1 + Math.abs(stretch) * 0.22;
-				const scaleY = 1 - Math.abs(stretch) * 0.08;
-				if (thumbRef.current) {
-					thumbRef.current.style.transform = \`translate3d(\${x.toFixed(2)}px, 0, 0) scale(\${scaleX.toFixed(3)}, \${scaleY.toFixed(3)})\`;
-				}
-				if (spokeRef.current) {
-					spokeRef.current.style.transform = \`rotate(\${(normT * 180).toFixed(1)}deg)\`;
-				}
-			}, []);
-
-			const animateMiniTo = (0, react.useCallback)((targetT, forceFromT = null) => {
-				if (animFrameRef.current) {
-					cancelAnimationFrame(animFrameRef.current);
-					animFrameRef.current = 0;
-				}
-				if (forceFromT !== null) {
-					curTRef.current = forceFromT;
-					renderMiniAt(forceFromT, 0);
-				}
-				const startT = curTRef.current;
-				const dist = Math.abs(targetT - startT);
-				if (dist < 0.005) {
-					curTRef.current = targetT;
-					renderMiniAt(targetT, 0);
-					return;
-				}
-				const duration = Math.max(320, Math.round(480 * Math.max(0.65, dist)));
-				const startTime = performance.now();
-				const step = (now) => {
-					const elapsed = Math.min(1, (now - startTime) / duration);
-					const ease = 0.5 - 0.5 * Math.cos(elapsed * Math.PI);
-					const nextT = startT + (targetT - startT) * ease;
-					curTRef.current = nextT;
-					const swell = Math.sin(elapsed * Math.PI) * Math.max(0.55, dist);
-					renderMiniAt(nextT, swell);
-					if (elapsed < 1) {
-						animFrameRef.current = requestAnimationFrame(step);
-					} else {
-						curTRef.current = targetT;
-						renderMiniAt(targetT, 0);
-						animFrameRef.current = 0;
-					}
-				};
-				animFrameRef.current = requestAnimationFrame(step);
-			}, [renderMiniAt]);
-
-			(0, react.useLayoutEffect)(() => {
-				renderMiniAt(curTRef.current, 0);
-				return () => {
-					if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-				};
-			}, [renderMiniAt]);
-
-			(0, react.useEffect)(() => {
-				const onSync = (e) => {
-					const next = (e?.detail === "light" || e?.detail === "dark") ? e.detail : readSavedMode();
-					submodeRef.current = next;
-					setSubmode(next);
-					if (!dragRef.current.active) {
-						animateMiniTo(next === "dark" ? 1 : 0);
-					}
-				};
-				window.addEventListener("dsh-preset1-submode", onSync);
-				return () => window.removeEventListener("dsh-preset1-submode", onSync);
-			}, [animateMiniTo]);
-
-			const commitSubmode = (nextMode, animate = true, forceFromT = null) => {
-				submodeRef.current = nextMode;
-				setSubmode(nextMode);
-				try {
-					localStorage.setItem("dsh_preset1_submode_v2", nextMode);
-					localStorage.setItem("dsh_preset1_submode", nextMode);
-				} catch (_e) {}
-				if (typeof setTheme === "function") {
-					setTheme("preset-1");
-				}
-				if (typeof globalThis.__dshCommitPreset1Submode === "function") {
-					globalThis.__dshCommitPreset1Submode(nextMode);
-				} else {
-					try {
-						window.dispatchEvent(new CustomEvent("dsh-preset1-submode", { detail: nextMode }));
-					} catch (_e) {}
-				}
-				if (animate) {
-					animateMiniTo(nextMode === "dark" ? 1 : 0, forceFromT);
-				}
-			};
-
-			const pointerToTrackT = (clientX, el) => {
-				const rect = el.getBoundingClientRect();
-				const thumbW = 32;
-				const pad = 4;
-				const travel = Math.max(1, rect.width - pad * 2 - thumbW);
-				return Math.max(0, Math.min(1, (clientX - rect.left - pad - thumbW / 2) / travel));
-			};
-
-			return (0, react_jsx_runtime.jsxs)("span", {
-				ref: sliderRef,
-				className: "dsh_preset1_mini_slider",
-				"data-testid": "preset1-mini-slider",
-				"data-submode": submode,
-				role: "slider",
-				"aria-label": "高级灰主题滑块（左滑浅色，右滑深色）",
-				"aria-valuemin": 0,
-				"aria-valuemax": 1,
-				"aria-valuenow": submode === "dark" ? 1 : 0,
-				title: "点击左侧切换浅色 / 点击右侧切换深色（支持左右滑动）",
-				onPointerDown: (e) => {
-					if (e.button !== 0) return;
-					e.preventDefault();
-					e.stopPropagation();
-					if (animFrameRef.current) {
-						cancelAnimationFrame(animFrameRef.current);
-						animFrameRef.current = 0;
-					}
-					const startT = curTRef.current;
-					dragRef.current = { active: true, moved: false, startX: e.clientX, startT, lastT: startT };
-					try {
-						e.currentTarget.setPointerCapture(e.pointerId);
-					} catch (_err) {}
-				},
-				onPointerMove: (e) => {
-					const st = dragRef.current;
-					if (!st.active) return;
-					const dx = e.clientX - st.startX;
-					if (Math.abs(dx) > 6) st.moved = true;
-					if (!st.moved) return;
-					const nextT = pointerToTrackT(e.clientX, e.currentTarget);
-					st.lastT = nextT;
-					curTRef.current = nextT;
-					renderMiniAt(nextT, 0.35);
-					const liveMode = nextT < 0.5 ? "light" : "dark";
-					if (liveMode !== submodeRef.current) {
-						commitSubmode(liveMode, false);
-					}
-				},
-				onPointerUp: (e) => {
-					const st = dragRef.current;
-					if (!st.active) return;
-					st.active = false;
-					try {
-						e.currentTarget.releasePointerCapture(e.pointerId);
-					} catch (_err) {}
-					if (st.moved) {
-						const finalMode = st.lastT < 0.5 ? "light" : "dark";
-						commitSubmode(finalMode, true);
-					} else {
-						const rect = e.currentTarget.getBoundingClientRect();
-						const clickRatio = (e.clientX - rect.left) / Math.max(1, rect.width);
-						const curMode = submodeRef.current;
-						let nextMode;
-						let fromT;
-						if (clickRatio < 0.5) {
-							// User clicked the left side
-							if (curMode === "dark") {
-								nextMode = "light";
-								fromT = 1;
-							} else {
-								// Already on the left thumb -> toggle to right with animation
-								nextMode = "dark";
-								fromT = 0;
-							}
-						} else {
-							// User clicked the right side
-							if (curMode === "light") {
-								nextMode = "dark";
-								fromT = 0;
-							} else {
-								// Already on the right thumb -> toggle to left with animation
-								nextMode = "light";
-								fromT = 1;
-							}
-						}
-						commitSubmode(nextMode, true, fromT);
-					}
-				},
-				onPointerCancel: () => {
-					const st = dragRef.current;
-					if (!st.active) return;
-					st.active = false;
-					animateMiniTo(submodeRef.current === "dark" ? 1 : 0);
-				},
-				onClick: (e) => {
-					e.stopPropagation();
-				},
-				children: [
-					(0, react_jsx_runtime.jsx)("span", {
-						className: "dsh_mini_slider_cue_light",
-						"aria-hidden": "true",
-						children: (0, react_jsx_runtime.jsxs)("svg", {
-							width: "14",
-							height: "14",
-							viewBox: "0 0 16 16",
-							fill: "none",
-							children: [
-								(0, react_jsx_runtime.jsx)("circle", { cx: "8", cy: "8", r: "3", stroke: "currentColor", strokeWidth: "1.5" }),
-								(0, react_jsx_runtime.jsx)("path", { d: "M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6", stroke: "currentColor", strokeWidth: "1.35", strokeLinecap: "round" })
-							]
-						})
-					}),
-					(0, react_jsx_runtime.jsx)("span", {
-						className: "dsh_mini_slider_cue_dark",
-						"aria-hidden": "true",
-						children: (0, react_jsx_runtime.jsx)("svg", {
-							width: "14",
-							height: "14",
-							viewBox: "0 0 16 16",
-							fill: "none",
-							children: (0, react_jsx_runtime.jsx)("path", {
-								d: "M12.8 9.8A5.2 5.2 0 0 1 6.2 3.2a5.2 5.2 0 1 0 6.6 6.6Z",
-								stroke: "currentColor",
-								strokeWidth: "1.45",
-								strokeLinejoin: "round"
-							})
-						})
-					}),
-					(0, react_jsx_runtime.jsxs)("span", {
-						ref: thumbRef,
-						className: "dsh_mini_slider_thumb",
-						children: [
-							(0, react_jsx_runtime.jsx)("span", {
-								className: "dsh_mini_slider_glow",
-								"aria-hidden": "true"
-							}),
-							(0, react_jsx_runtime.jsxs)("svg", {
-								ref: spokeRef,
-								className: "dsh_mini_slider_spoke",
-								viewBox: "0 0 20 20",
-								fill: "none",
-								children: [
-									(0, react_jsx_runtime.jsx)("line", { x1: "10", y1: "2.2", x2: "10", y2: "5.4", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "10", y1: "14.6", x2: "10", y2: "17.8", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "2.2", y1: "10", x2: "5.4", y2: "10", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "14.6", y1: "10", x2: "17.8", y2: "10", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "4.48", y1: "4.48", x2: "6.75", y2: "6.75", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "13.25", y1: "13.25", x2: "15.52", y2: "15.52", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "15.52", y1: "4.48", x2: "13.25", y2: "6.75", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" }),
-									(0, react_jsx_runtime.jsx)("line", { x1: "6.75", y1: "13.25", x2: "4.48", y2: "15.52", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round" })
-								]
-							})
-						]
-					})
-				]
-			});
-		}
-		function Preset2NeumorphicIcon() {
+    `		function Preset2NeumorphicIcon() {
 			return (0, react_jsx_runtime.jsxs)("span", {
 				className: "dsh_preset2_well_icon",
 				"data-testid": "preset2-neumorphic-icon",
@@ -3916,6 +3759,44 @@ function patchThemeClient(rootDir: string): void {
 				]
 			});
 		}
+		function Preset3MetalIcon() {
+			return (0, react_jsx_runtime.jsxs)("span", {
+				className: "dsh_preset3_metal_icon",
+				"data-testid": "preset3-metal-icon",
+				children: [
+					(0, react_jsx_runtime.jsx)("span", {
+						className: "dsh_preset3_metal_glow",
+						"aria-hidden": "true"
+					}),
+					(0, react_jsx_runtime.jsxs)("svg", {
+						className: "dsh_preset3_metal_svg",
+						width: "16",
+						height: "16",
+						viewBox: "0 0 24 24",
+						fill: "none",
+						children: [
+							(0, react_jsx_runtime.jsx)("rect", {
+								x: "4",
+								y: "4",
+								width: "16",
+								height: "16",
+								rx: "5",
+								stroke: "currentColor",
+								strokeWidth: "2",
+								strokeLinecap: "round",
+								strokeLinejoin: "round"
+							}),
+							(0, react_jsx_runtime.jsx)("path", {
+								d: "M8 15.5h8",
+								stroke: "#5BB8E0",
+								strokeWidth: "2",
+								strokeLinecap: "round"
+							})
+						]
+					})
+				]
+			});
+		}
 		const CUBES = [
 			{
 				id: "light",
@@ -3933,17 +3814,10 @@ function patchThemeClient(rootDir: string): void {
 				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium
 			},
 			{
-				id: "preset-1",
-				labelKey: "appearance.light",
-				zhLabel: "高级灰",
-				enLabel: "高级灰",
-				Icon: Preset1MiniSliderIcon
-			},
-			{
 				id: "preset-2",
 				labelKey: "appearance.light",
 				zhLabel: "极简橙",
-				enLabel: "极简橙",
+				enLabel: "Minimal Orange",
 				Icon: Preset2NeumorphicIcon
 			},
 			{
@@ -3951,7 +3825,7 @@ function patchThemeClient(rootDir: string): void {
 				labelKey: "appearance.system",
 				zhLabel: "预设 3",
 				enLabel: "Preset 3",
-				Icon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium
+				Icon: Preset3MetalIcon
 			}
 		];
 		/**
@@ -3989,8 +3863,9 @@ function patchThemeClient(rootDir: string): void {
     `${luminexRuntimeCode}
 			buildSnapshot() {
 				const resolvedId = this.preference === "system" ? this.media?.matches === true ? "dark" : "light" : this.preference;
-				const active = this.themes.find((t) => t.id === resolvedId);
-				if (active === void 0) throw new Error(\`theme registry lost "\${resolvedId}"\`);
+				let active = this.themes.find((t) => t.id === resolvedId);
+				if (active === void 0) active = this.themes.find((t) => t.id === "preset-2") ?? this.themes[0];
+				if (active === void 0) throw new Error(\`theme registry empty\`);
 				this.syncDshLuminexBackground(active.id);
 				return Object.freeze({
 					preference: this.preference,
