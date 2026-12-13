@@ -2298,7 +2298,7 @@ function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): void {
     .replaceAll('/*__BLOCK_HUB__*/', () => hubBlock)
     .replaceAll('/*__BLOCK_GROUP_BAR__*/', () => groupBarBlock)
     .replaceAll('/*__BLOCK_THEME_RUNTIME__*/', () => buildLuminexCanvasRuntimeCode())
-    .replaceAll('__LUMINEX_CSS__', () => JSON.stringify(buildLuminexPresetCss() + '\n' + browserTabCss));
+    .replaceAll('__LUMINEX_CSS__', () => JSON.stringify(buildLuminexPresetCss() + '\n' + browserTabCss + '\n' + sshCss));
 
   // Syntax gate: fail loudly at boot instead of shipping a broken bundle.
   void new vm.Script(assembled, { filename: 'dsh-harness-community.client.js' });

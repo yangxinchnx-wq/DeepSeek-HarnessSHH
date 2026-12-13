@@ -54,6 +54,17 @@ export const SSH_CLIENT_CSS_APPEND =
   '.dsh_ssh_drawer_toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}';
 
 export const SSH_CLIENT_RUNTIME_COMPONENTS = `
+		// Primitives alias differs per bundle build: depending on which module scope
+		// this block is injected into, the bundle may declare the bare alias
+		// (_deepseek_ai_dsh_client_ui_primitives) or the /client alias
+		// (_deepseek_ai_dsh_client_ui_primitives_client). Resolve defensively once.
+		// A stale alias here used to throw inside SshComposerControl and take the
+		// whole conversation.composer.bar slot down with it (composer vanished).
+		var _dshSshPrimitives = (function () {
+			try { return _deepseek_ai_dsh_client_ui_primitives_client; } catch (_e) {}
+			try { return _deepseek_ai_dsh_client_ui_primitives; } catch (_e) {}
+			return {};
+		})();
 		function getDshSshStore() {
 			if (!globalThis.__dshSshStore) {
 				const listeners = new Set();
@@ -312,7 +323,7 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 			const isConnecting = sshState?.status === "connecting";
 			const isErrorAfterSuccess = sshState?.tabBadgeState === "failed_after_success" || sshState?.status === "error";
 			const errorText = localHint || (sshState?.status === "error" ? (sshState?.errorMessage || "连接失败") : "");
-			const SurfaceComp = _deepseek_ai_dsh_client_ui_primitives.MenuSurface || "div";
+			const SurfaceComp = _dshSshPrimitives.MenuSurface || "div";
 
 			return (0, react_jsx_runtime.jsxs)("span", {
 				ref: wrapRef,
@@ -336,8 +347,8 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 							(0, react_jsx_runtime.jsx)("span", {
 								className: "dsh_ssh_trigger_icon",
 								"aria-hidden": true,
-								children: _deepseek_ai_dsh_client_ui_primitives.IconDatabaseOutlineRegular
-									? (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconDatabaseOutlineRegular, {})
+								children: _dshSshPrimitives.IconDatabaseOutlineRegular
+									? (0, react_jsx_runtime.jsx)(_dshSshPrimitives.IconDatabaseOutlineRegular, {})
 									: (0, react_jsx_runtime.jsxs)("svg", {
 										viewBox: "0 0 16 16",
 										width: "14",
@@ -365,7 +376,7 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 							(0, react_jsx_runtime.jsx)("span", {
 								className: "dsh_ssh_chevron" + (open ? " dsh_ssh_chevron_open" : ""),
 								"aria-hidden": true,
-								children: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconChevronDownOutlineRegular, {})
+								children: (0, react_jsx_runtime.jsx)(_dshSshPrimitives.IconChevronDownOutlineRegular, {})
 							})
 						]
 					}),
@@ -460,8 +471,8 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 											(0, react_jsx_runtime.jsx)("span", {
 												className: "dsh_ssh_connect_btn_icon",
 												"aria-hidden": true,
-												children: _deepseek_ai_dsh_client_ui_primitives.IconLinkOutlineRegular
-													? (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutlineRegular, {})
+												children: _dshSshPrimitives.IconLinkOutlineRegular
+													? (0, react_jsx_runtime.jsx)(_dshSshPrimitives.IconLinkOutlineRegular, {})
 													: null
 											}),
 											(0, react_jsx_runtime.jsx)("span", {
@@ -469,8 +480,8 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 											})
 										]
 									}),
-									isConnected && _deepseek_ai_dsh_client_ui_primitives.IconCheckOutlineRegular
-										? (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconCheckOutlineRegular, {
+									isConnected && _dshSshPrimitives.IconCheckOutlineRegular
+										? (0, react_jsx_runtime.jsx)(_dshSshPrimitives.IconCheckOutlineRegular, {
 											style: { width: 14, height: 14, color: "#10b981", flex: "none" }
 										})
 										: null
@@ -693,5 +704,32 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 					})
 				]
 			});
+		}
+
+		// The composer bar is a single slot entry: if this control throws, the whole
+		// conversation.composer.bar entry is replaced by an error anchor and the user
+		// loses the input row entirely (observed once as a blank composer). Contain the
+		// blast radius here — worst case only the SSH chip disappears.
+		var DshSshComposerBoundary = (function () {
+			if (typeof react === "undefined" || typeof react.Component !== "function") return null;
+			var B = (function (Base) {
+				function Boundary(props) { Base.call(this, props); this.state = { failed: false }; }
+				Boundary.prototype = Object.create(Base.prototype);
+				Boundary.prototype.constructor = Boundary;
+				Boundary.getDerivedStateFromError = function () { return { failed: true }; };
+				Boundary.prototype.componentDidCatch = function (error) {
+					if (globalThis.__dshSshComposerWarned !== true) {
+						globalThis.__dshSshComposerWarned = true;
+						console.warn("[ssh] 输入框 SSH 控件渲染失败，已隐藏该控件：", error && error.message ? error.message : error);
+					}
+				};
+				Boundary.prototype.render = function () { return this.state.failed ? null : this.props.children; };
+				return Boundary;
+			})(react.Component);
+			return B;
+		})();
+		function SshComposerControlSafe(props) {
+			if (DshSshComposerBoundary === null) return null;
+			return (0, react.createElement)(DshSshComposerBoundary, null, (0, react.createElement)(SshComposerControl, props));
 		}
 `;
