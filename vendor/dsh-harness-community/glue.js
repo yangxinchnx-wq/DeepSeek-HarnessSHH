@@ -984,10 +984,17 @@ function mountPresetSeatDock() {
 function registerGroupHubPanel(ctx) {
   if (typeof ctx.slots.inject !== "function") return;
   ctx.slots.inject("main", function () {
+    // This key is also registered by patchScheduleGroupHubClient() in
+    // src/utils/dsh-client-patches.ts, which injects the same entry into
+    // dsh-client-ui-schedule at priority 0. A keyed slot rejects two entries
+    // sharing (key, priority) and that throw fails the whole page-plugin sync
+    // ("本页面的插件未能完成同步"). Register ours one notch lower so it
+    // shadows the patched entry instead of colliding; the lowest priority renders.
     return ctx.slots.register(
       {
         name: "main",
         key: "dsh-group-hub",
+        priority: -1,
         inject: function () { return {}; },
       },
       DshMultiAgentGroupHub,

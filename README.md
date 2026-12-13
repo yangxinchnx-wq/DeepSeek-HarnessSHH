@@ -54,6 +54,25 @@ boot by `src/utils/dsh-upstream-sync.ts`.
 | `ssh/` | SSH drawer client components + manager |
 | `workspaces/` | Runtime workspace state |
 
+## Performance diagnostics
+
+A slow click can be localised from logs and DevTools without guesswork:
+
+1. **Proxy hop** — any request through :3000 taking ≥1.5s logs a
+   `[proxy-slow] <method> <url> <status> ttfb=<ms> total=<ms>` line.
+   `ttfb` isolates the wait on the dsh web hop; `total` adds body transfer.
+   Set `DSH_SLOW_PROXY_MS=0` to mute, or a lower value to catch less severe cases.
+2. **Render vs script** — DevTools → Performance → record one click → inspect
+   Rasterize/Paint vs Scripting. A long Paint/Rasterize frame points at the
+   software-rendered backdrop-filter mask, not at data fetching.
+3. **RPC** — Network → WS → `/api/remote.mux` → frames. `pluginInventory/list`
+   is a single in-memory RPC; a >1s roundtrip means host-side stalling, not the
+   proxy. Frame-level timing is not logged yet (see T7 in the diagnostic report).
+4. **Startup race** — Console → `modules.entries.state.syncing`; if true while
+   clicking, wait for the `dsh web:` log line before opening the panel.
+5. **Isolation switches** — `DSH_DISABLE_HARNESS_PLUGIN=1` boots without the UI
+   plugin; `DSH_ALLOW_GPU=1` re-enables hardware compositing for A/B comparison.
+
 ## Architecture notes
 
 - **No string-patching of client bundles.** Since dsh alpha ships minified client

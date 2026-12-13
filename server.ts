@@ -39,6 +39,15 @@ const GATEWAY_PORT = 3082;
 const GATEWAY_BASE_URL = `http://127.0.0.1:${GATEWAY_PORT}`;
 const LOCAL_GATEWAY_KEY = 'dsh-local-gateway-key';
 
+/**
+ * Proxy slow-request threshold (T7 observability, see
+ * docs/内置插件点击延迟-诊断报告与任务清单.md). Any 3000-proxy request whose
+ * time-to-first-byte or total time exceeds this is logged as `[proxy-slow]`,
+ * so a slow click can be traced to the proxy hop (or ruled out) from the log
+ * alone. Default 1500ms; override with DSH_SLOW_PROXY_MS=0 to disable.
+ */
+const SLOW_PROXY_MS = Number(process.env.DSH_SLOW_PROXY_MS ?? 1500);
+
 const WORKSPACE_ROOT = process.env.DSH_WORKSPACE_ROOT
   ? path.resolve(process.env.DSH_WORKSPACE_ROOT)
   : path.join(os.homedir(), '.dsh', 'workspaces');
@@ -863,6 +872,10 @@ async function main(): Promise<void> {
     }
     await dshReadyPromise;
 
+    // T7: measure the proxied hop. Time-to-first-byte isolates the upstream
+    // wait; total time includes body transfer. Both are compared against
+    // SLOW_PROXY_MS and logged without touching the response itself.
+    const proxyT0 = Date.now();
     const headers = rewriteProxyHeaders(req.headers, DSH_HOST, sessionCookie);
 
     const proxyReq = http.request(
@@ -874,6 +887,15 @@ async function main(): Promise<void> {
         headers,
       },
       (proxyRes) => {
+        const ttfbMs = Date.now() - proxyT0;
+        proxyRes.on('end', () => {
+          const totalMs = Date.now() - proxyT0;
+          if (SLOW_PROXY_MS > 0 && (ttfbMs >= SLOW_PROXY_MS || totalMs >= SLOW_PROXY_MS)) {
+            console.warn(
+              `[proxy-slow] ${req.method || 'GET'} ${req.url || '/'} ${proxyRes.statusCode || 0} ttfb=${ttfbMs}ms total=${totalMs}ms`,
+            );
+          }
+        });
         const resHeaders: http.OutgoingHttpHeaders = { ...proxyRes.headers };
         delete resHeaders['x-frame-options'];
         const contentType = String(resHeaders['content-type'] || '');
@@ -896,6 +918,7 @@ async function main(): Promise<void> {
     );
 
     proxyReq.on('error', (err) => {
+      console.warn(`[proxy-error] ${req.method || 'GET'} ${req.url || '/'} after ${Date.now() - proxyT0}ms: ${err.message}`);
       if (!res.headersSent) {
         res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
       }

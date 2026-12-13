@@ -4753,7 +4753,11 @@ function patchScheduleGroupHubClient(rootDir: string): void {
     );
   }
 
-  // 2. Register DshMultiAgentGroupHub as its own main panel ("dsh-group-hub")
+  // 2. Register DshMultiAgentGroupHub as its own main panel ("dsh-group-hub").
+  //    dsh 0.2.3-alpha.4 already registers this key itself at priority 0, and a
+  //    keyed slot rejects a second entry with the same (key, priority), failing
+  //    the whole page-plugin sync. Register at -1 so we shadow upstream instead
+  //    of colliding (the lowest priority renders).
   if (!content.includes('key: "dsh-group-hub"')) {
     content = rep(content,
       '},TaskManagerPage));',
@@ -4761,6 +4765,7 @@ function patchScheduleGroupHubClient(rootDir: string): void {
 				yield ctx.slots.inject("main", () => ctx.slots.register({
 					name: "main",
 					key: "dsh-group-hub",
+					priority: -1,
 					locale: MANAGER_NS
 				}, DshMultiAgentGroupHub));`,
     );
