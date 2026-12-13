@@ -4525,7 +4525,9 @@ var ROUTES = [
     return text(read, body);
   }],
   ["models", async (read) => {
-    const host = main(read), catalog = await host.context.sessionController.modelCatalog(), settings = host.store.settings();
+    const host = main(read), settings = host.store.settings();
+    const modelsCtl = host.context.modelController;
+    const catalog = await (modelsCtl && typeof modelsCtl.catalog === "function" ? modelsCtl.catalog() : host.context.sessionController.modelCatalog());
     const roles = { orchestrator: settings.eval.model, worker: settings.executor.model };
     return {
       default: catalog.default,
@@ -4535,7 +4537,10 @@ var ROUTES = [
     };
   }],
   ["models/", async (read) => {
-    const models = (await main(read).context.sessionController.modelCatalog()).groups.find((group) => group.id === read.rest)?.models;
+    const host = main(read);
+    const modelsCtl = host.context.modelController;
+    const catalog = await (modelsCtl && typeof modelsCtl.catalog === "function" ? modelsCtl.catalog() : host.context.sessionController.modelCatalog());
+    const models = catalog.groups.find((group) => group.id === read.rest)?.models;
     if (!models) throw new Error("Unknown model provider");
     return list(read, (offset2, count2) => models.slice(offset2, offset2 + count2));
   }],
@@ -9144,7 +9149,12 @@ var Runtime = class extends Service {
       requestPass: () => {
         passes.request();
       },
-      models: () => this.ctx.sessionController.modelCatalog()
+      models: () => {
+        const c = this.ctx;
+        return c.modelController && typeof c.modelController.catalog === "function"
+          ? c.modelController.catalog()
+          : c.sessionController.modelCatalog();
+      }
     };
   }
   /** Idempotent stop; concurrent or repeated calls share the same shutdown promise. */
@@ -9185,7 +9195,7 @@ var Runtime = class extends Service {
 
 // ../../tmp/dsh-superagent-prototype/src/index.ts
 var name = "dsh-superagent";
-var inject = ["agents", "sessionController", "sessionPersistence", "workspaceRegistry", "permissionPresets", "tools", "systemPrompt", "skills", "webServer", "llm", "subprocess"];
+var inject = ["agents", "sessionController", "sessionPersistence", "workspaceRegistry", "permissionPresets", "tools", "systemPrompt", "skills", "webServer", "llm", "modelController", "subprocess"];
 async function apply(ctx, config) {
   const machine = machineOf(config);
   ctx.inject(["settings"], (child) => {

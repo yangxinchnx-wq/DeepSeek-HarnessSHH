@@ -66,8 +66,8 @@ export function rewriteProxyHeaders(
   return headers;
 }
 
-export const DEFAULT_MODEL_PROVIDER = 'deepseek-account';
-export const DEFAULT_MODEL_ID = 'deepseek-v4-pro';
+export const DEFAULT_MODEL_PROVIDER = 'yy';
+export const DEFAULT_MODEL_ID = 'sensenova-6.8-flash-lite';
 
 /**
  * Generates the Cordis profile patch YAML (`cordis.patch.yml`) so that:
@@ -91,6 +91,23 @@ export function buildCordisPatchYaml(
     '- id: llm-deepseek',
     '  config:',
     `    baseURL: ${gatewayBaseUrl}`,
+    // SensenNova (SensenNova) provider from the user's desktop profile
+    // (~/.dsh/profiles/desktop/cordis.patch.yml): the model picker and the
+    // default conversation model must surface it in the web profile too.
+    // The API key comes from the YY_API_KEY environment variable.
+    '- id: llm-pi-ai',
+    '  name: "@deepseek-ai/dsh-llm-pi-ai"',
+    '  config:',
+    '    providers:',
+    '      yy:',
+    '        displayName: sensenova-6.8-flash-lite',
+    '        apiKeyEnv: YY_API_KEY',
+    '        api: openai-responses',
+    '        baseURL: https://token.sensenova.cn/v1',
+    '        models:',
+    '          - id: sensenova-6.8-flash-lite',
+    '            maxTokens: 65536',
+    '            contextWindow: 65536',
     // Same override as the official desktop profile (~/.dsh/profiles/desktop):
     // the account provider's catalog is the account /models listing gated by the
     // built-in ids (`deepseek-flash`, `deepseek-v4-pro`).
