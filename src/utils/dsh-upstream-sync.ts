@@ -3,6 +3,84 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { buildLuminexCanvasRuntimeCode, buildLuminexPresetCss } from './luminex-theme.ts';
 
+// --- no-op write guard -------------------------------------------------------
+// Boot sync rewrites a lot of files under node_modules. Writing byte-identical
+// content still bumps mtime, and the running dsh web watches those files
+// (dsh-hmr), so a re-run — `npm test`, a regen script, a second boot — hot
+// reloads plugins mid-session and drops Cordis services. The composer bar then
+// dies with "ui-conversation: conversation service unavailable" and stays dead
+// until the page is reloaded. Skipping writes whose content is already
+// identical keeps re-runs side-effect free.
+{
+  const fsAny = fs as unknown as {
+    writeFileSync: (...args: unknown[]) => void;
+    copyFileSync: (...args: unknown[]) => void;
+    cpSync: (...args: unknown[]) => void;
+  };
+  const origWrite = fsAny.writeFileSync;
+  const origCopy = fsAny.copyFileSync;
+  const origCp = fsAny.cpSync;
+  const sameContent = (dest: string, next: Buffer): boolean => {
+    try {
+      return fs.readFileSync(dest).equals(next);
+    } catch {
+      return false;
+    }
+  };
+  const treeIdentical = (src: string, dest: string): boolean => {
+    try {
+      const st = fs.statSync(src);
+      const dt = fs.statSync(dest);
+      if (st.isDirectory() !== dt.isDirectory()) return false;
+      if (!st.isDirectory()) return sameContent(dest, fs.readFileSync(src));
+      const a = fs.readdirSync(src).sort();
+      const b = fs.readdirSync(dest).sort();
+      if (a.length !== b.length || a.some((n, i) => n !== b[i])) return false;
+      return a.every((n) => treeIdentical(path.join(src, n), path.join(dest, n)));
+    } catch {
+      return false;
+    }
+  };
+  fsAny.writeFileSync = (p: unknown, data: unknown, opts?: unknown) => {
+    try {
+      const flag =
+        typeof opts === 'object' && opts !== null ? (opts as { flag?: string }).flag : undefined;
+      if (typeof p === 'string' && !flag && fs.existsSync(p)) {
+        const next =
+          typeof data === 'string'
+            ? Buffer.from(data, 'utf8')
+            : Buffer.isBuffer(data)
+              ? data
+              : null;
+        if (next && sameContent(p, next)) return;
+      }
+    } catch {
+      /* fall through to the real write */
+    }
+    return origWrite(p, data, opts);
+  };
+  fsAny.copyFileSync = (src: unknown, dest: unknown, ...rest: unknown[]) => {
+    try {
+      if (typeof src === 'string' && typeof dest === 'string' && fs.existsSync(dest)) {
+        if (sameContent(dest, fs.readFileSync(src))) return;
+      }
+    } catch {
+      /* fall through to the real copy */
+    }
+    return origCopy(src, dest, ...rest);
+  };
+  fsAny.cpSync = (src: unknown, dest: unknown, ...rest: unknown[]) => {
+    try {
+      if (typeof src === 'string' && typeof dest === 'string' && fs.existsSync(dest)) {
+        if (treeIdentical(src, dest)) return;
+      }
+    } catch {
+      /* fall through to the real copy */
+    }
+    return origCp(src, dest, ...rest);
+  };
+}
+
 const WEB_SEARCH_LOCALES: Record<string, { meta: { title: string; description?: string } }> = {
   'de.json': {
     meta: {
