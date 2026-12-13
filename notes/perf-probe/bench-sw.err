@@ -1,4 +1,0 @@
-(node:2940) electron: Failed to load URL: http://127.0.0.1:3000/ with error: ERR_CONNECTION_REFUSED
-(Use `electron --trace-warnings ...` to show where the warning was created)
-(node:2940) UnhandledPromiseRejectionWarning: Error: ERR_CONNECTION_REFUSED (-102) loading 'http://127.0.0.1:3000/'
-(node:2940) UnhandledPromiseRejectionWarning: Unhandled promise rejection. This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). To terminate the node process on unhandled promise rejection, use the CLI flag `--unhandled-rejections=strict` (see https://nodejs.org/api/cli.html#cli_unhandled_rejections_mode). (rejection id: 1)

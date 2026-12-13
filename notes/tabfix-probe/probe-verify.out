@@ -1,0 +1,108 @@
+[A home] {
+ "label": "A",
+ "phase": "hero",
+ "header": {
+  "x": 280,
+  "y": 0,
+  "w": 1320,
+  "h": 44
+ },
+ "anchor": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "bar": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "tabs": [],
+ "roomBar": null,
+ "roomMode": {
+  "mode": false
+ },
+ "active": "session-c96682a3-2651-40e6-8a23-2faa615f9b34",
+ "title": "DeepSeek Harness"
+}
+[B normal-active] {
+ "label": "B",
+ "phase": "active",
+ "header": {
+  "x": 280,
+  "y": 0,
+  "w": 1320,
+  "h": 76
+ },
+ "anchor": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "bar": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "tabs": [],
+ "roomBar": null,
+ "roomMode": {
+  "mode": false
+ },
+ "active": "session-00e3dc07-58af-47c4-8724-cc218e7b537d",
+ "title": "询问人工智能身份 — DeepSeek Harness"
+}
+[C room] {
+ "label": "C",
+ "phase": "hero",
+ "header": {
+  "x": 280,
+  "y": 0,
+  "w": 1320,
+  "h": 44
+ },
+ "anchor": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "bar": {
+  "x": 308,
+  "y": 10,
+  "w": 1256,
+  "h": 34
+ },
+ "tabs": [],
+ "roomBar": {
+  "x": 311,
+  "y": 77,
+  "w": 1250,
+  "h": 54
+ },
+ "roomMode": {
+  "mode": true
+ },
+ "active": "session-c4b22da0-92d9-40f5-a44e-7c4f388df70b",
+ "title": "DeepSeek Harness"
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 8000ms exceeded.
+Call log:
+[2m  - waiting for locator('aside').locator('text=询问人工智能身份').first()[22m
+
+    at D:\D\deepseek-harness-2026-11-14-21-23-03\notes\tabfix-probe\probe-sidebar.mjs:60:54 {
+  log: [
+    "  - waiting for locator('aside').locator('text=询问人工智能身份').first()"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.20.0

@@ -1,4 +1,0 @@
-{
-  "subscribe_error": "TypeError: ClientConfig.__init__() missing 2 required positional arguments: 'app_id' and 'app_key'",
-  "member_error": "TypeError: ClientConfig.__init__() missing 2 required positional arguments: 'app_id' and 'app_key'"
-}
