@@ -160,7 +160,10 @@ function commandExists(cmd: string): boolean {
     return fs.existsSync(clean);
   }
   try {
-    execFileSync('which', [clean], { stdio: 'ignore', timeout: 1500 });
+    // `which` is a PowerShell alias, not an executable on Windows — use where.exe
+    // there, otherwise every stdio server probes as "待安装本地命令".
+    const locator = process.platform === 'win32' ? 'where' : 'which';
+    execFileSync(locator, [clean], { stdio: 'ignore', timeout: 1500 });
     return true;
   } catch {
     return false;
