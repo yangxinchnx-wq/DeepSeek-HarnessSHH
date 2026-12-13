@@ -115,15 +115,15 @@ var CSS_EXTRA = [
   // Hide the top-right session name (conversation header crumbs) — the tabs
   // already name every conversation.
   String.raw`.wSkVaW_crumbs{display:none!important}`,
-  // The header preset label (标准模式…) moves down to the composer status row;
-  // hide the header original, the dock portal mirrors it live.
-  String.raw`.wSkVaW_headerActions [data-slot="conversation.session.header.actions"]{display:none!important}`,
-  String.raw`[data-dsh-harness-portal="preset-seat-dock"]{display:inline-flex!important;align-items:center!important;height:100%!important;flex:0 0 auto!important;margin-right:8px}`,
+  // Upstream alignment: the Agent preset label (标准模式…) lives in the header
+  // actions exactly where upstream renders it; no composer-mirror dock.
   // Keep right-side header utility controls cleanly inside the clip edge.
   String.raw`.wSkVaW_headerUtilities{margin-right:0!important}`,
   String.raw`.wSkVaW_headerCorner{margin-right:0!important}`,
-  // Lock header vertical geometry across blank (hero) and active sessions so switching never jumps the whole page up/down.
-  String.raw`.wSkVaW_header,.wSkVaW_header.wSkVaW_headerBlank,.wSkVaW_header:where(:not(:has(.wSkVaW_tabs))){min-height:54px!important;padding-top:10px!important;padding-bottom:10px!important;border-bottom-width:.5px!important;border-bottom-style:solid!important;transition:border-bottom-color .24s ease}`,
+  // Upstream header geometry: 76px when the session view tabs are present, otherwise
+  // auto with a 10px bottom pad — exactly what the official .wSkVaW_header rules do.
+  // The old fixed 54px band (a fork hack) is gone; only the border/transition stay.
+  String.raw`.wSkVaW_header,.wSkVaW_header.wSkVaW_headerBlank,.wSkVaW_header:where(:not(:has(.wSkVaW_tabs))){border-bottom-width:.5px!important;border-bottom-style:solid!important;transition:border-bottom-color .24s ease}`,
   String.raw`.wSkVaW_header.wSkVaW_headerBlank{border-bottom-color:transparent!important}`,
   // Prevent horizontal scrollbar flicker / jitter during session transitions.
   String.raw`.wSkVaW_scrollBody{overflow-x:clip!important}`,
@@ -651,46 +651,14 @@ function portalMount(options) {
 }
 
 // ---------------------------------------------------------------------------
-// Sidebar groups section portal.
+// Sidebar groups section is rendered by the workspace SessionTree patch
+// (src/utils/dsh-client-patches.ts, workspaceGroupsSectionCode) so it lands inside
+// the AnimatedRows list with proper rowKeys/animation. An earlier portal copy in
+// this glue was a duplicate that also crashed on the primitives alias
+// (`_dsh…_primitives_client` is not declared in this bundle scope), leaving an empty
+// host behind. Rendering stays with the patch; this glue keeps only the shared
+// store factory, the folder drag hook and the tabs/hub parts.
 // ---------------------------------------------------------------------------
-function mountSidebarGroups(ctx) {
-  var ROWS = Rows_module_css_default;
-  getDshGroupHubStore();
-  function SidebarGroupsHost() {
-    var helpers = resolveWorkspaceHelpers(ctx);
-    var liveList = {
-      get byId() {
-        var snap = getSessionListSnapshot();
-        return (snap && snap.byId) || resolveWorkspaceHelpers(ctx).list.byId || {};
-      },
-    };
-    return react.createElement(DshWorkspaceGroupsAndScheduleSection, {
-      usePanelInfo: usePanelInfo,
-      workspaces: helpers.workspaces,
-      startSession: function (wsId, options) { return resolveWorkspaceHelpers(ctx).startSession(wsId, options); },
-      open: function (sid) { return resolveWorkspaceHelpers(ctx).open(sid); },
-      list: liveList,
-    });
-  }
-  portalMount({
-    name: "sidebar-groups",
-    hostTag: "div",
-    anchorIndex: "append",
-    render: function () {
-      return react.createElement(SidebarGroupsHost);
-    },
-    findAnchor: function () {
-      var listArea = document.querySelector('[class*="_listArea"]');
-      if (listArea) return listArea;
-      var treeBody = document.querySelector('[class*="_treeBody"]');
-      if (treeBody) return treeBody;
-      var rows = document.querySelectorAll("." + ROWS.projectRow + ", ." + (ROWS.sessionRow || ""));
-      if (!rows.length) return null;
-      var el = rows[rows.length - 1];
-      return el.closest(String('[class*="_listArea"]')) || el.closest(String('[class*="_treeBody"]')) || null;
-    },
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Browser task tabs bar portal (above the conversation header).
@@ -1057,18 +1025,9 @@ function GroupRoomBarHost() {
   react.useEffect(function () {
     if (typeof globalThis.__dshRequestInsetSync === 'function') globalThis.__dshRequestInsetSync(700);
   }, [sessionId]);
-  var gStore = typeof getDshGroupHubStore === "function" ? getDshGroupHubStore() : globalThis.__dshGroupHubStore;
-  var gRev = react.useSyncExternalStore(
-    function (cb) { try { return gStore.subscribe(cb); } catch (_e) { return function () {}; } },
-    function () { try { return gStore.getSnapshot(); } catch (_e) { return 0; } }
-  );
-  var tabStore = typeof getDshBrowserTabsStore === "function" ? getDshBrowserTabsStore() : globalThis.__dshBrowserTabsStore;
-  var tRev = react.useSyncExternalStore(
-    function (cb) { try { return tabStore.subscribe(cb); } catch (_e) { return function () {}; } },
-    function () { try { return tabStore.getSnapshot(); } catch (_e) { return 0; } }
-  );
-  void gRev;
-  void tRev;
+  // NOTE: no store subscriptions here on purpose — DshGroupRoomNativeBar
+  // subscribes to the group-hub store itself, and a full bar re-render per
+  // tab/hub emit (values were voided anyway) was pure jank on session switch.
   return react.createElement(DshGroupRoomNativeBar, { sessionId: sessionId || void 0 });
 }
 
@@ -1139,26 +1098,6 @@ function mountConversationInsets(ctx) {
           var nl = Math.round(r.left) + leftInset;
           var maxRight = Math.round(r.right) - rightInset;
           var nt = Math.round(r.top) + topInset;
-          if (document.body && document.body.getAttribute('data-dsh-theme-id') === 'preset-1') {
-            var toggleEl = document.getElementById('dsh-corner-pull-toggle');
-            var dockedNavBtn = document.querySelector('[data-dsh-nav-sidebar-toggle][data-dsh-nav-toggle-dock="corner-slider"]');
-            if (toggleEl) {
-              var tr = toggleEl.getBoundingClientRect();
-              if (tr.width > 0 && tr.height > 0) {
-                var obstacleLeft = tr.left;
-                if (dockedNavBtn) {
-                  var dbr = dockedNavBtn.getBoundingClientRect();
-                  if (dbr.width > 0) obstacleLeft = Math.min(obstacleLeft, dbr.left);
-                }
-                var besideRight = Math.floor(obstacleLeft) - 12;
-                if (besideRight - nl >= 420) {
-                  maxRight = Math.min(maxRight, besideRight);
-                } else {
-                  nt = Math.max(nt, Math.ceil(tr.bottom) + 8);
-                }
-              }
-            }
-          }
           var nw = Math.max(240, maxRight - nl);
           if (!lastVisible) {
             barHost.style.display = 'block';
@@ -1207,7 +1146,6 @@ function mountConversationInsets(ctx) {
     }
     globalThis.__dshRequestInsetSync = settle;
     window.addEventListener('resize', function () { settle(250); });
-    window.addEventListener('dsh-preset1-submode', function () { settle(700); });
     setInterval(scheduleSync, 1500);
     settle(900);
   }
@@ -1402,23 +1340,6 @@ function mountNavSidebarToggle() {
     if (btn.style.left) btn.style.left = "";
   }
   function ensure() {
-    var isPreset1 = document.body && document.body.getAttribute("data-dsh-theme-id") === "preset-1";
-    var cornerToggle = isPreset1 ? document.getElementById("dsh-corner-pull-toggle") : null;
-    var cornerHost = cornerToggle ? (cornerToggle.parentElement || document.querySelector(".wSkVaW_body")) : null;
-
-    if (isPreset1 && cornerToggle && cornerHost) {
-      if (!btn) btn = createButton();
-      if (btn.parentElement !== cornerHost) {
-        cornerHost.appendChild(btn);
-      }
-      if (btn.getAttribute("data-dsh-nav-toggle-dock") !== "corner-slider") {
-        btn.setAttribute("data-dsh-nav-toggle-dock", "corner-slider");
-      }
-      positionBesideCornerSlider(cornerHost, cornerToggle);
-      sync();
-      return;
-    }
-
     var nav = findNav();
     var more = findMoreButton(nav);
     if (!more) return;
@@ -1442,9 +1363,6 @@ function mountNavSidebarToggle() {
     try { ensure(); } catch (_e) {}
   }, 350);
   window.addEventListener("resize", function () {
-    requestAnimationFrame(function () { try { ensure(); } catch (_e) {} });
-  });
-  window.addEventListener("dsh-preset1-submode", function () {
     requestAnimationFrame(function () { try { ensure(); } catch (_e) {} });
   });
   if (document.body) ensure();
@@ -1971,7 +1889,8 @@ function apply(ctx) {
   } catch (e) {
     harnessLog("theme", e);
   }
-  if (FLAGS.brand !== false) try {
+  // Upstream alignment: keep the official brand mark / name in the sidebar logo row.
+  if (FLAGS.brand === true) try {
     mountBrandPolicy();
   } catch (e) {
     harnessLog("brand", e);
@@ -1982,7 +1901,6 @@ function apply(ctx) {
     harnessLog("hub-panel", e);
   }
   if (FLAGS.sidebar !== false) try {
-    mountSidebarGroups(ctx);
     mountSidebarFolderDrag();
   } catch (e) {
     harnessLog("sidebar-groups", e);
@@ -1992,12 +1910,11 @@ function apply(ctx) {
   } catch (e) {
     harnessLog("tabs-bar", e);
   }
-  if (FLAGS.seatdock !== false) try {
-    mountPresetSeatDock();
-  } catch (e) {
-    harnessLog("preset-seat-dock", e);
-  }
-  if (FLAGS.navToggle !== false) try {
+  // Upstream alignment: preset selector stays in the header (no composer dock), and
+  // the right-panel toggle is NOT injected into the left nav any more — upstream's
+  // own toggle renders in the header utilities row (verified visible), so the
+  // injected copy was a duplicate control in the wrong place.
+  if (FLAGS.navToggle === true) try {
     mountNavSidebarToggle();
   } catch (e) {
     harnessLog("nav-sidebar-toggle", e);

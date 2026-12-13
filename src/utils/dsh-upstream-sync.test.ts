@@ -395,7 +395,8 @@ test('17. [Left Sidebar Conversations <-> Top BrowserTaskTabsBar Two-Way Sync] P
   );
   // 1. Blank sessions ("新会话") are not hidden when not current; all open tab sessions stay visible in left sidebar
   assert.equal(wsClientCode.includes('if(session.blank&&session.id!==current)return false'), false);
-  assert.ok(wsClientCode.includes('if(tabStore.closedIds.has(session.id))'));
+  // Closing a tab only removes blank placeholders; real sessions stay listed so they can be reopened.
+  assert.ok(wsClientCode.includes('if(tabStore.closedIds.has(session.id) && session.blank)'));
   // 2. New session creation from left sidebar or top tabs always mints a new session (reuseBlank: false) and notifies tab store
   assert.ok(wsClientCode.includes('options?.reuseBlank===false?void 0:sessions.ids.find'));
   assert.ok(wsClientCode.includes('globalThis.__dshBrowserTabsStore?.resolveOptimisticTab?.(sessionId)'));
@@ -415,6 +416,12 @@ test('17. [Left Sidebar Conversations <-> Top BrowserTaskTabsBar Two-Way Sync] P
   assert.ok(harnessClientCode.includes('const isSidebarVisible = (summary) =>'));
   assert.ok(harnessClientCode.includes('!explicitWsIds.has(id)'));
   assert.ok(harnessClientCode.includes('if (k === "session.new") return "新会话";'));
+  // Blank placeholders are open sessions: no "only the current blank" filter, so
+  // switching to another session or a group room never hides the row just left.
+  assert.equal(harnessClientCode.includes('__dshCurrentTabSession'), false);
+  assert.ok(harnessClientCode.includes('store.bootBlanksClosed'));
+  // Orphan tabs (sessions outside every registered workspace) are gone.
+  assert.equal(harnessClientCode.includes('wsPaths.has(summary.cwd)'), false);
 });
 
 test('18. [No-Flash Persistent Shell & Smooth Switch Transitions] Keeps conversation shell/header/tabs/preset/composer mounted across session switches and wires smooth non-flashing transitions', () => {
@@ -454,7 +461,10 @@ test('18. [No-Flash Persistent Shell & Smooth Switch Transitions] Keeps conversa
   assert.equal(harnessClientCode.includes('dshGentleSwitch'), false);
   assert.equal(harnessClientCode.includes('dsh-soft-in'), false);
   assert.equal(harnessClientCode.includes('data-phase="settling"] .wSkVaW_scrollBody{opacity:.5'), false);
-  assert.ok(harnessClientCode.includes('min-height:54px!important'));
+  // Upstream header geometry: no fixed 54px band (that fork hack shifted the whole
+  // stage); only the hairline border + transition stay.
+  assert.equal(harnessClientCode.includes('min-height:54px!important'), false);
+  assert.ok(harnessClientCode.includes('border-bottom-width:.5px!important'));
   assert.ok(harnessClientCode.includes('overflow-x:clip!important'));
   assert.ok(harnessClientCode.includes('visibility:visible!important'));
   assert.ok(harnessClientCode.includes('opacity:1!important'));
@@ -477,7 +487,7 @@ test('20. [Collapsible Group Bar & Zero Ghost Placeholder on Empty Default Works
     path.join(rootDir, 'node_modules/dsh-harness-community/client.js'),
     'utf8',
   );
-  // Default-collapsed floating DshGroupRoomNativeBar with constant width/padding, borderless avatar, and corner slider avoidance
+  // Default-collapsed floating DshGroupRoomNativeBar with constant width/padding and borderless avatar
   assert.ok(harnessClientCode.includes('const [barCollapsed, setBarCollapsed] = (0, react.useState)(true);'));
   assert.ok(harnessClientCode.includes('width: "100%"'));
   assert.ok(harnessClientCode.includes('padding: "10px 16px"'));
@@ -491,22 +501,25 @@ test('20. [Collapsible Group Bar & Zero Ghost Placeholder on Empty Default Works
   assert.ok(harnessClientCode.includes('"data-testid": "group-room-members-row"'));
   assert.ok(harnessClientCode.includes('"data-testid": "group-room-actions-row"'));
   assert.ok(harnessClientCode.includes('borderRadius: 14'));
-  assert.ok(harnessClientCode.includes("document.getElementById('dsh-corner-pull-toggle')"));
-  assert.ok(harnessClientCode.includes('besideRight - nl >= 420'));
   assert.ok(harnessClientCode.includes("if (sb.style.paddingTop) sb.style.paddingTop = '';"));
   // Zero-ghost-space empty Default workspace sidebar CSS (unified flex column with display:contents wrappers)
   assert.ok(harnessClientCode.includes('display:contents!important'));
+  // SSH composer popover CSS must actually reach the page (extracted but once dropped).
+  assert.ok(harnessClientCode.includes('.dsh_ssh_popover{'));
   assert.ok(harnessClientCode.includes('.bhn1Oq_emptyState{display:none!important;height:0!important;margin:0!important;padding:0!important}'));
   // Clean tab close archive, sidebar anchor, and inset cleanup
   assert.ok(harnessClientCode.includes('uw.workspaces.archiveSession(id)'));
   assert.ok(harnessClientCode.includes("lastSb.style.paddingTop = ''"));
-  assert.ok(harnessClientCode.includes('anchorIndex: "append"'));
+  // The sidebar groups section is owned by the workspace SessionTree patch, not a
+  // harness portal (the portal duplicate crashed on a bundle-scoped primitives alias).
+  assert.equal(harnessClientCode.includes('name: "sidebar-groups"'), false);
 
   const wsClientCode = fs.readFileSync(
     path.join(nmScopeDir, 'dsh-client-ui-workspace/lib/client.js'),
     'utf8',
   );
   assert.ok(wsClientCode.includes('!gStore?.getRoomForSession?.(id)'));
+  assert.ok(wsClientCode.includes('jsx)(DshWorkspaceGroupsAndScheduleSection'));
   assert.equal(wsClientCode.includes('this.startSession(wsSnap.items[0]?.workspaceId,{reuseBlank:false})'), false);
 });
 
@@ -528,17 +541,113 @@ test('21. [1-to-1 Bidirectional Sidebar/Top-Tab Sync & Workspace Subfolder Verti
   assert.ok(harnessClientCode.includes('animateRoomFlip'));
 });
 
-test('22. [Preset 1 Corner-Slider Left-Docked Nav Sidebar Toggle] Aligns [data-dsh-nav-sidebar-toggle] horizontally to the left of #dsh-corner-pull-toggle in Preset 1 and restores nav docking in other themes', () => {
+test('23. [Group room chrome parity & alpha.4 model catalog API] Room header collapses to the session header height, the group bar lifts with it, and dsh-superagent reads the new modelController catalog', () => {
   const harnessClientCode = fs.readFileSync(
     path.join(rootDir, 'node_modules/dsh-harness-community/client.js'),
     'utf8',
   );
-  assert.ok(harnessClientCode.includes('data-dsh-nav-toggle-dock="corner-slider"'));
-  assert.ok(harnessClientCode.includes('positionBesideCornerSlider'));
-  assert.ok(harnessClientCode.includes('txt === "更多" || txt === "More"'));
+  assert.ok(harnessClientCode.includes('group-room-bar'));
+  // Upstream header geometry: the old fixed 54px band and the "top:87px" bar dock
+  // are gone. The room bar now floats out of layout (fixed host positioned from the
+  // sidebar/message column) and only an active-phase content inset is applied.
+  assert.equal(harnessClientCode.includes('height:54px!important'), false);
+  assert.equal(harnessClientCode.includes('top:87px!important'), false);
+  assert.ok(harnessClientCode.includes('dsh-group-room-native-bar'));
+  assert.ok(harnessClientCode.includes("barHost.style.position = 'fixed';"));
+  assert.ok(harnessClientCode.includes('padding-top:68px'));
+
+  const superagentCode = fs.readFileSync(
+    path.join(rootDir, 'node_modules/dsh-superagent/lib/index.js'),
+    'utf8',
+  );
+  assert.ok(superagentCode.includes('modelController'));
+  assert.ok(superagentCode.includes('"modelController"'));
+  assert.ok(superagentCode.includes('modelsCtl.catalog()'));
+
+  // A group room with no human message reuses the welcome hero.
+  const conversationCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-conversation/lib/client.js'),
+    'utf8',
+  );
+  assert.ok(conversationCode.includes('__dshIsBlankGroupRoom'));
+  assert.ok(conversationCode.includes('gStoreForHero'));
+  assert.ok(harnessClientCode.includes('data-phase'));
 });
 
+test('24. [Session panel on demand] The session panel starts collapsed so it never overlays the chat, and the header toggle still reveals it', () => {
+  const panelCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-session-panel/lib/client.js'),
+    'utf8',
+  );
+  // Pinned store defaults to collapsed; the toggle + persisted choice stay intact.
+  assert.ok(panelCode.includes('createSnapshotStore)(false,{persist:{name:PINNED_STORAGE_KEY}})'));
+  assert.equal(panelCode.includes('createSnapshotStore)(true,{persist:{name:PINNED_STORAGE_KEY}})'), false);
+  assert.ok(panelCode.includes('data-session-panel-toggle'));
 
+  // The header utilities row is covered by our tab strip, so the toggle is pinned
+  // as a floating pill above the composer.
+  const harnessClientCode = fs.readFileSync(
+    path.join(rootDir, 'node_modules/dsh-harness-community/client.js'),
+    'utf8',
+  );
+  // The header utilities row keeps the toggle at its upstream position; the old
+  // floating fixed pill above the composer (fork hack) is gone. Only hover /
+  // expanded state coloring remains.
+  assert.equal(harnessClientCode.includes('[data-session-panel-toggle]{position:fixed!important'), false);
+  assert.equal(harnessClientCode.includes('calc(var(--dsh-composer-height, 152px) + 16px)'), false);
+  assert.ok(harnessClientCode.includes('[data-session-panel-toggle]:hover{background:'));
+  assert.ok(harnessClientCode.includes('[data-session-panel-toggle][aria-expanded='));
+});
 
+test('25. [Boot race -> white screen] The root slot outlet and ctx-level renderSlot wait for ui-layout instead of throwing, so a slow boot self-heals', () => {
+  const rendererCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-renderer/lib/client.js'),
+    'utf8',
+  );
+  // RootOutlet: no registration -> render null and keep the subscription alive.
+  assert.ok(rendererCode.includes('globalThis.__dshRootWait'));
+  assert.ok(rendererCode.includes('waiting for ui-layout (self-healing)'));
+  assert.equal(rendererCode.includes("throw new SlotAssemblyError(`renderSlot('root') before any 'root' registration (boot order)`)"), false);
+  // The synchronous shell gate must not throw before React mounts either.
+  assert.equal(rendererCode.includes("'root' has no registration — a layout entry must register into 'root' before the shell renders it"), false);
+});
+test('26. [Provider picker] Settings > Models swaps the native provider select for a Cherry-style searchable picker clamped to the dialog', () => {
+  const harnessClientCode = fs.readFileSync(
+    path.join(rootDir, 'node_modules/dsh-harness-community/client.js'),
+    'utf8',
+  );
+  // data table + mount + apply hook
+  assert.ok(harnessClientCode.includes('var PROVIDER_META'));
+  assert.ok(harnessClientCode.includes('function mountProviderPicker()'));
+  assert.ok(harnessClientCode.includes('provider-picker-mount'));
+  const mapped = (harnessClientCode.match(/glyph: "/g) || []).length;
+  assert.ok(mapped >= 40, 'expected at least 40 provider metas, got ' + mapped);
 
+  // fixed popover + internal scroll (never clipped by the card's overflow:clip)
+  assert.ok(harnessClientCode.includes('.dsh-pp-pop{position:fixed'));
+  assert.ok(harnessClientCode.includes('.dsh-pp-list{flex:1 1 auto;min-height:0;overflow:auto'));
+  assert.ok(harnessClientCode.includes('.dsh-pp-item'));
 
+  // clamped to the settings dialog, not just the viewport
+  assert.ok(harnessClientCode.includes(`document.querySelector('[role="dialog"]')`));
+  assert.ok(harnessClientCode.includes('box.right - width'));
+
+  // Escape belongs to the popover (closing it must not close the dialog)
+  assert.ok(harnessClientCode.includes('Keys belong to the popover while it is open'));
+});
+test('27. [Composer boot race] Slot entries retry while a service is still booting, so the composer bar self-heals instead of vanishing', () => {
+  const rendererCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-renderer/lib/client.js'),
+    'utf8',
+  );
+  assert.ok(rendererCode.includes('__dshRetry'));
+  assert.ok(rendererCode.includes('service unavailable|not ready|unavailable through'));
+  assert.ok(rendererCode.includes('self.setState({failed:false})'));
+  // Time budget (5 min, dense then sparse) instead of a fixed 60×250ms window,
+  // so a slow cold boot cannot leave the composer permanently missing.
+  assert.ok(rendererCode.includes('__dshRetryT0'));
+  assert.ok(rendererCode.includes('el<300000'));
+  assert.ok(rendererCode.includes('el<10000?250:1000'));
+  // A missing closing brace here once broke the whole renderer bundle; keep the guard.
+  assert.ok(rendererCode.includes('catch(_e){}}}render(){'));
+});

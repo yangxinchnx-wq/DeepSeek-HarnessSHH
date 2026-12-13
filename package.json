@@ -10,7 +10,7 @@
     "desktop": "electron .",
     "desktop:build": "electron-builder --win --config electron-builder.yml",
     "build": "tsc --noEmit",
-    "test": "tsx --test src/utils/proxy-helpers.test.ts",
+    "test": "tsx --test src/utils/dsh-upstream-sync.test.ts src/utils/luminex-theme.test.ts src/utils/mcp-desktop-store.test.ts src/utils/proxy-helpers.test.ts src/utils/superagent-connectors.test.ts src/utils/superagent-group-hub.test.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

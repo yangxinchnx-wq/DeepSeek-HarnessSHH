@@ -50,16 +50,11 @@ const BROWSER_TAB_CSS_APPEND =
   '[data-dsh-harness-portal="tabs-bar"]{-webkit-app-region:drag}' +
   '.wSkVaW_browserTab,.wSkVaW_browserTabAdd,.wSkVaW_browserTabClose{-webkit-app-region:no-drag}' +
   'body[data-dsh-desktop="1"] .wSkVaW_header{padding-right:172px!important}' +
-  // Top-strip alignment: the sidebar brand/new-session row sits 2px lower than
-  // the 52px header band — pull it up so both centers coincide (y=26).
-  '.hHd-Xa_logoRow{margin-top:-2px!important}' +
   // Session switches remount the workspace root; a toggling scrollbar shifts
   // the layout horizontally ("global jitter"). Reserve the gutter instead.
   '.wSkVaW_scrollBody{scrollbar-gutter:stable!important}' +
-  // View pills (对话/轨迹/更多) drop to a second header row, level with the
-  // sidebar's 插件 nav row (cy=82 below the shared 52px brand band).
-  '.wSkVaW_viewTabs{transform:translateY(-5.3px)!important}' +
-  '.wSkVaW_header:has(.wSkVaW_viewTabs){height:110px!important;min-height:110px!important}' +
+  // Upstream alignment: view pills (对话/轨迹/更多) keep their native header
+  // row-2 position — no vertical nudge, no header height override.
   // Prevent ghost placeholder spacing in the left sidebar when all sessions in
   // Default workspace are closed/archived while sidebar-groups is mounted, and
   // unify all workspace subfolders into a single vertically reorderable flex column.
@@ -80,12 +75,70 @@ const BROWSER_TAB_CSS_APPEND =
   '.bhn1Oq_list:not(:has(.YDXeBa_sessionRow)) + [class*="_exits_"],.bhn1Oq_groupSection:not(:has(.YDXeBa_sessionRow)) [class*="_exits_"],.bhn1Oq_groupSection:not(:has(.YDXeBa_sessionRow)) > :empty{display:none!important;height:0!important;margin:0!important;padding:0!important}' +
   '.bhn1Oq_listArea:has([data-testid^="workspace-group-room-"]) .bhn1Oq_emptyState{display:none!important;height:0!important;margin:0!important;padding:0!important}' +
   '.bhn1Oq_listArea:has([data-testid^="workspace-group-room-"]) .bhn1Oq_treeBody:has(.bhn1Oq_emptyState){display:none!important;height:0!important}' +
-  // Cohesive floating card styling for the group room bar inside Luminex Light/Dark stage cards
-  'body[data-dsh-theme-id="preset-1"] [data-testid="dsh-group-room-native-bar"]{background:rgba(43,49,70,0.92)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;border-color:rgba(255,255,255,0.11)!important;box-shadow:0 8px 24px -8px rgba(0,0,0,0.38)!important}' +
-  'body[data-dsh-theme-id="preset-1"][data-dsh-preset1-mode="light"] [data-testid="dsh-group-room-native-bar"]{background:rgba(248,248,248,0.94)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;border-color:rgba(0,0,0,0.085)!important;box-shadow:0 6px 20px -6px rgba(0,0,0,0.09)!important}' +
+  // Upstream alignment: the session-panel end column is a native dsh feature, so the
+  // --dsh-chat-end-inset* variables are left untouched (the fork used to force them
+  // to 0, which widened/shifted the composer away from the upstream geometry).
+  // Upstream alignment: the composer keeps its native phase geometry —
+  // hero phase centres the hero stack and keeps upstream's 32px bottom padding
+  // (upstream: align-self:center; padding-bottom:32px). Width is intentionally NOT
+  // forced: upstream sizes the hero from
+  // min(calc(--dsh-composer-card-max-width + 2*--dsh-composer-side-clearance),100%)
+  // (≈784px here), so the workspace / preset chips line up with the input card.
+  // A previous width:100% here stretched the hero to the full body width and pushed
+  // those chips ~185px to the left of the card.
+  '.wSkVaW_root[data-phase="hero"] .wSkVaW_composerHero{align-self:center!important;padding-bottom:32px!important}' +
+  'body:has([data-testid="dsh-group-room-native-bar"]) [data-session-panel="docked"]{top:76px!important;bottom:auto!important;height:auto!important;max-height:420px!important;overflow:auto!important;right:12px!important;border-radius:14px!important;box-shadow:0 8px 22px -8px rgba(0,0,0,0.18)!important}' +
+  // Group room: the room bar is a floating overlay pinned inside the top of the stage
+  // card (glue positions it at scrollBody.top + 14, height 54). It no longer reserves
+  // a header row or extra body margin, so entering/leaving a room does NOT move the
+  // tab strip, the stage card or the composer — only the message list gets top padding
+  // (14 + 54 = 68px) so its first row does not sit under the bar.
+  // In a blank group room the welcome hero replaces the chat: hide the views wrapper
+  // (first child of the scroll body) but keep the composer seat in place.
+  'body:has([data-testid="dsh-group-room-native-bar"]) [data-phase="hero"] .wSkVaW_scrollBody > div:first-child{display:none!important}' +
+  'body:has([data-testid="dsh-group-room-native-bar"]) [data-phase="active"] .wSkVaW_scrollBody{padding-top:68px!important}' +
+  // Session panel environment row: show the folder path in real order (dir + sep + name)
+  // instead of "name · parent", and drop the middle-dot separator that came with it.
+  '[data-session-panel-project] .xePv6W_folder{flex-wrap:nowrap!important}' +
+  '[data-session-panel-project] .xePv6W_parent{flex:1 1 0!important}' +
+  '[data-session-panel-project] .xePv6W_parent:before{content:none!important;padding:0!important}' +
+  '[data-session-panel-project] .xePv6W_name{flex:0 0 auto!important}' +
+  '[data-session-panel-project] .xePv6W_name:before{content:"\\\\";padding:0 1px;color:var(--dsw-alias-label-tertiary)}' +
+  // Upstream alignment: the session-panel toggle renders inside the header's
+  // utilities row like every other header action (the tab strip lives in its own
+  // grid column, so the utilities row has room again). The earlier "pin it as a
+  // floating pill above the composer" workaround moved the control out of the
+  // original header position, so only a hover tint is kept here.
+  '[data-session-panel-toggle]:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,0.06))!important}' +
+  '[data-session-panel-toggle][aria-expanded="true"]{color:var(--dsw-alias-state-business-primary,#FF6A2B)!important}' +
   SSH_CLIENT_CSS_APPEND;
 
-const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
+const BROWSER_TASK_TABS_COMPONENT = `
+		// A group room with no human message is still an empty chat: let it use the same
+		// welcome hero (workspace/mode chips + centred composer) as a fresh session.
+		if (typeof globalThis.__dshIsBlankGroupRoom !== "function") {
+			globalThis.__dshIsBlankGroupRoom = function (sessionId) {
+				try {
+					var g = globalThis.__dshGroupHubStore;
+					if (!g || !sessionId || typeof g.getRoomForSession !== "function") return false;
+					var roomId = g.getRoomForSession(sessionId);
+					if (!roomId) return false;
+					var room = null;
+					var list = g.rooms || [];
+					for (var i = 0; i < list.length; i++) {
+						if (list[i] && list[i].id === roomId) { room = list[i]; break; }
+					}
+					if (!room) return false;
+					var msgs = room.messages || [];
+					for (var j = 0; j < msgs.length; j++) {
+						var m = msgs[j];
+						if (m && (m.senderType === "human" || m.fromUser === true)) return false;
+					}
+					return true;
+				} catch (_e) { return false; }
+			};
+		}
+		function getDshBrowserTabsStore() {
 			if (!globalThis.__dshBrowserTabsStore) {
 				const listeners = new Set();
 				const store = {
@@ -252,18 +305,45 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 				}
 			}, [storeRev, sessionId, sessionsState]);
 
+			// Boot cleanup: empty drafts left over from earlier runs must not come back
+			// as dozens of "新会话" tabs/rows (closedIds lives in memory only). Run once
+			// per load and keep whichever session the app restored.
+			(0, react.useEffect)(() => {
+				if (store.bootBlanksClosed) return;
+				const ids = sessionsState?.ids ?? [];
+				if (!ids.length) return;
+				const hub = gHub || globalThis.__dshGroupHubStore;
+				const curId = globalThis.__dshMainRetainedSessionId ?? store.activeSessionId ?? globalThis.__dshActiveSessionId;
+				if (!curId) return;
+				store.bootBlanksClosed = true;
+				for (const id of ids) {
+					const s = sessionsState.byId?.[id];
+					if (!s || !s.blank || s.running || s.promptAttempted) continue;
+					if (id === curId || hub?.getRoomForSession?.(id)) continue;
+					store.closedIds.add(id);
+				}
+				store.emit();
+			}, [sessionsState]);
 			const tabIds = (0, react.useMemo)(() => {
 				const archivedSet = new Set(workspacesState?.archivedSessionIds ?? []);
 				const wsItems = workspacesState?.items ?? [];
 				const explicitWsIds = new Set(wsItems.flatMap((w) => w.sessionIds ?? []));
-				const wsPaths = new Set(wsItems.map((w) => w.path).filter(Boolean));
 				const allSessionIds = sessionsState?.ids ?? [];
 				const byId = sessionsState?.byId ?? {};
 				const liveGroupHub = gHub || globalThis.__dshGroupHubStore;
 				const isSidebarVisible = (summary) => {
 					if (!summary || !summary.id || summary.origin === "subagent") return false;
-					if (archivedSet.has(summary.id) || store.closedIds.has(summary.id) || liveGroupHub?.getRoomForSession?.(summary.id)) return false;
+					if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;
+					// A session that belongs to a group room is represented by the room's
+					// own __room__ tab. Letting its bound session through (the old
+					// "blank group room" exception) produced TWO tabs for one room — and
+					// deleting the room left the session tab behind in the strip.
+					if (liveGroupHub?.getRoomForSession?.(summary.id)) return false;
 					if (store.noTabsHomeMode && (summary.id === store.homeStandbySessionId || summary.blank)) return false;
+					// Blank ("新会话") placeholders behave like any other open session: one
+					// tab each, kept until their tab is closed (createNewTab closes the
+					// previous unused placeholder). Hiding non-current blanks made a row
+					// vanish whenever the user switched to another session or a room.
 					return true;
 				};
 				const validSet = new Set();
@@ -303,13 +383,11 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 						validCandidates.push(id);
 					}
 				}
-				for (const id of allSessionIds) {
-					if (!id || validSet.has(id)) continue;
-					const summary = byId[id];
-					if (!summary || summary.blank || wsPaths.has(summary.cwd) || !isSidebarVisible(summary)) continue;
-					validSet.add(id);
-					validCandidates.push(id);
-				}
+				// NOTE: sessions whose cwd matches no registered workspace used to get a
+				// tab from here even though the sidebar tree never renders them (an old
+				// workspace of theirs is gone). That is exactly "a tab with no sidebar
+				// row". The strip is now a strict subset of the sidebar: workspace
+				// sessions + group rooms only.
 				const groupRooms = Array.isArray(liveGroupHub?.rooms) ? liveGroupHub.rooms : [];
 				for (const rm of groupRooms) {
 					if (!rm || !rm.id) continue;
@@ -720,7 +798,7 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 			const session = useSession((s) => s);
 			const conversation = useConversation((s) => s);
 			const forceHero = store.noTabsHomeMode || (sessionId !== void 0 && store.closedIds.has(sessionId));
-			const blank = forceHero || session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank";
+			const blank = forceHero || session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank" || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId));
 			void storeRev;
 			return (0, react_jsx_runtime.jsxs)("header", {
 				className: clsx(ConversationRoot_module_css_default.header, blank && ConversationRoot_module_css_default.headerBlank),
@@ -731,16 +809,11 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 					children: renderSlot("conversation.header.leading", {})
 				}), (0, react_jsx_runtime.jsxs)("div", {
 					className: ConversationRoot_module_css_default.titleRow,
-					children: [(0, react_jsx_runtime.jsx)(BrowserTaskTabsBar, {
-						sessionId,
-						useSessions,
-						useWorkspaces,
-						open,
-						createNewTab,
-						closeTab,
-						renameTab,
-						tWorkspace
-					}), sessionId !== void 0 && renderSlot("conversation.session.header", { hideChrome: blank })]
+					// Upstream alignment: the tab strip is portal-mounted by the harness
+					// plugin into [data-dsh-harness-tabs-anchor] (grid column 2). Rendering
+					// BrowserTaskTabsBar here as well mounted a SECOND bar inside titleRow
+					// (0-width, 11 duplicate tab nodes) — one bar is enough.
+					children: [sessionId !== void 0 && renderSlot("conversation.session.header", { hideChrome: blank })]
 				})]
 			});
 		}
@@ -769,6 +842,121 @@ function patchConversationClient(rootDir: string): void {
   }
   let content = fs.readFileSync(filePath, 'utf8');
   if (content.includes('function getDshBrowserTabsStore(')) {
+    // Upgrade: drop the redundant inline BrowserTaskTabsBar inside titleRow. The
+    // harness plugin already portal-mounts the strip into the header's tabs anchor;
+    // rendering it here too produced a second (0-width) bar with duplicate tab nodes.
+    const inlineBarRe = /children: \[\(0, react_jsx_runtime\.jsx\)\(BrowserTaskTabsBar, \{[\s\S]{0,220}?tWorkspace\s*\}\), /;
+    if (inlineBarRe.test(content)) {
+      content = content.replace(inlineBarRe, 'children: [');
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: a room-bound session must never get its own tab (it duplicated the
+    // room tab and survived room deletion). Applies to already-patched bundles.
+    const roomDupOld = 'if (liveGroupHub?.getRoomForSession?.(summary.id) && !(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id))) return false;';
+    const roomDupNew = 'if (liveGroupHub?.getRoomForSession?.(summary.id)) return false;';
+    if (content.includes(roomDupOld)) {
+      content = content.replace(roomDupOld, roomDupNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: the tab strip used to hide room-bound sessions unconditionally,
+    // matching the old workspace rule. Blank group rooms do not surface their
+    // bound session, so such sessions must be able to hold a tab again.
+    const stripOld = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id) || liveGroupHub?.getRoomForSession?.(summary.id)) return false;';
+    const stripNew = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;\n\t\t\t\t\tif (liveGroupHub?.getRoomForSession?.(summary.id) && !(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id))) return false;';
+    if (content.includes(stripOld)) {
+      content = content.replace(stripOld, stripNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const heroFishStub = 'function HeroFish() {\n\t\t\treturn null;\n\t\t}';
+    const heroFishUpstream = 'function HeroFish({hovering}){return(0,react_jsx_runtime.jsx)(`svg`,{className:HeroShell_module_css_default.fish,width:34,height:34*_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_VIEWBOX.height/_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_VIEWBOX.width,viewBox:`0 0 ${_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_VIEWBOX.width} ${_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_VIEWBOX.height}`,fill:`none`,"aria-hidden":`true`,children:(0,react_jsx_runtime.jsx)(`path`,{d:_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_PATH,fill:`currentColor`,children:hovering&&(0,react_jsx_runtime.jsx)(`animate`,{attributeName:`d`,values:`${_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_PATH};${HERO_SWIM_UP_PATH};${_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_PATH};${HERO_SWIM_DOWN_PATH};${_deepseek_ai_dsh_client_ui_primitives_client.FISH_LOGO_PATH}`,keyTimes:`0;0.35;0.55;0.75;1`,calcMode:`spline`,keySplines:`0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1`,dur:`1.6s`,repeatCount:`indefinite`})})})}';
+    if (content.includes(heroFishStub)) {
+      // Upgrade: restore the upstream HeroFish whale icon. An earlier
+      // "Focus Mode" pass stubbed the icon out; the user wants it back.
+      content = content.replace(heroFishStub, heroFishUpstream);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const closeTabLastOld = 'workspaceNavigation.startSession();\n\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });';
+    const closeTabLastNew = 'workspaceNavigation.startSession();\n\t\t\t\t\t// Only blank tabs are archived on close (registry cleanup); closing a\n\t\t\t\t\t// real session must not archive it — archived real sessions vanish\n\t\t\t\t\t// from the sidebar permanently once closedIds reset on restart.\n\t\t\t\t\tif (summary?.blank) {\n\t\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t\t\t}';
+    if (content.includes(closeTabLastOld)) {
+      content = content.replace(closeTabLastOld, closeTabLastNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const closeTabRestOld = 'store.emit(true);\n\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t};';
+    const closeTabRestNew = 'store.emit(true);\n\t\t\t\tif (summary?.blank) {\n\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t\t}\n\t\t\t};';
+    if (content.includes(closeTabRestOld)) {
+      content = content.replace(closeTabRestOld, closeTabRestNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const tabRevDead = 'const tabRev = (0, react.useSyncExternalStore)(tabStore.subscribe, tabStore.getSnapshot);\n\t\t\tvoid gRev;\n\t\t\tvoid tabRev;';
+    if (content.includes(tabRevDead)) {
+      // Upgrade: drop the voided tab-store subscription in HeroShell and
+      // DshGroupRoomNativeBar — selection.set (session switch) and the hub
+      // store emit (room switch / blank-state change) already re-render them;
+      // the dead subscription re-rendered both on every tab emit (jank).
+      content = content.split(tabRevDead).join('void gRev;');
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: the injected tab store called `typeof react_dom?.flushSync`, but
+    // react_dom is not declared in this upstream module scope — every sync emit
+    // threw `ReferenceError: react_dom is not defined` (page-level exception on
+    // room enter/delete). Resolve the helper the plugin glue publishes instead.
+    if (/typeof react_dom\?\.flushSync/.test(content)) {
+      content = content.replace(FLUSH_SYNC_OLD_RE, FLUSH_SYNC_NEW);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: revert the "blank tab only for the current session" rule. Hiding
+    // non-current blank tabs (and rows) made a session vanish from the sidebar
+    // whenever the user switched to another session or a group room. Blank
+    // placeholders are open sessions now — createNewTab closes the previous one.
+    const blankTabOld = 'if (store.noTabsHomeMode && (summary.id === store.homeStandbySessionId || summary.blank)) return false;\n\t\t\t\t\tconst __dshCurrentTabSession = globalThis.__dshMainRetainedSessionId ?? store.activeSessionId ?? store.homeStandbySessionId ?? sessionId ?? globalThis.__dshActiveSessionId;\n\t\t\t\t\tif (summary.blank && summary.id !== __dshCurrentTabSession) return false;';
+    if (content.includes('__dshCurrentTabSession')) {
+      content = content.replace(blankTabOld, 'if (store.noTabsHomeMode && (summary.id === store.homeStandbySessionId || summary.blank)) return false;');
+      content = content.replace(/if \(summary\.blank && summary\.id !== __dshCurrentTabSession\) return false;\n\t*/, '');
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: drop the "session outside every workspace" tab source. Such a
+    // session never renders a sidebar row, so its tab was an orphan (user: "顶部
+    // 多，侧栏找不到对应会话"). The strip must stay a strict subset of the sidebar.
+    const orphanTabRe = /for \(const id of allSessionIds\) \{\s*if \(!id \|\| validSet\.has\(id\)\) continue;\s*const summary = byId\[id\];\s*if \(!summary \|\| summary\.blank \|\| wsPaths\.has\(summary\.cwd\) \|\| !isSidebarVisible\(summary\)\) continue;\s*validSet\.add\(id\);\s*validCandidates\.push\(id\);\s*\}\s*const groupRooms/;
+    if (orphanTabRe.test(content)) {
+      content = content.replace(orphanTabRe, 'const groupRooms');
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: 新建会话 must not pile up blank placeholders. The old loop kept the
+    // blank the user was standing on (it is already in store.order), so every
+    // click added another "新会话" tab/row. Close every unused blank instead.
+    const blankPileNew = 'for (const id of sessSnap.ids ?? []) {\n\t\t\t\t\t\tconst blankSummary = sessSnap.byId[id];\n\t\t\t\t\t\tif (!blankSummary || !blankSummary.blank || blankSummary.running || blankSummary.promptAttempted) continue;\n\t\t\t\t\t\tif (gStore?.getRoomForSession?.(id)) continue;\n\t\t\t\t\t\tstore.closedIds.add(id);\n\t\t\t\t\t}';
+    const blankPileOldA = /for \(const id of sessSnap\.ids \?\? \[\]\) \{\s*if \(!store\.order\.includes\(id\) && !store\.stableKeys\.has\(id\) && sessSnap\.byId\[id\]\?\.blank && !sessSnap\.byId\[id\]\?\.running && !sessSnap\.byId\[id\]\?\.promptAttempted\) \{\s*store\.closedIds\.add\(id\);\s*\}\s*\}/;
+    const blankPileOldB = /for \(const id of sessSnap\.ids \?\? \[\]\) \{\s*const blankSummary = sessSnap\.byId\[id\];\s*if \(!blankSummary \|\| !blankSummary\.blank \|\| blankSummary\.running \|\| blankSummary\.promptAttempted\) continue;\s*if \(id === currentSessionId\) \{\s*store\.closedIds\.add\(id\);\s*continue;\s*\}\s*if \(!store\.order\.includes\(id\) && !store\.stableKeys\.has\(id\)\) store\.closedIds\.add\(id\);\s*\}/;
+    if (blankPileOldA.test(content) || blankPileOldB.test(content)) {
+      content = content.replace(blankPileOldA, blankPileNew).replace(blankPileOldB, blankPileNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade: hide empty drafts left over from earlier runs (closedIds resets on
+    // load), otherwise dozens of "新会话" tabs/rows come back at boot. Injected once.
+    if (!content.includes('store.bootBlanksClosed')) {
+      const bootEffect = `(0, react.useEffect)(() => {
+				if (store.bootBlanksClosed) return;
+				const ids = sessionsState?.ids ?? [];
+				if (!ids.length) return;
+				const hub = gHub || globalThis.__dshGroupHubStore;
+				const curId = globalThis.__dshMainRetainedSessionId ?? store.activeSessionId ?? globalThis.__dshActiveSessionId;
+				if (!curId) return;
+				store.bootBlanksClosed = true;
+				for (const id of ids) {
+					const s = sessionsState.byId?.[id];
+					if (!s || !s.blank || s.running || s.promptAttempted) continue;
+					if (id === curId || hub?.getRoomForSession?.(id)) continue;
+					store.closedIds.add(id);
+				}
+				store.emit();
+			}, [sessionsState]);
+			const tabIds = (0, react.useMemo)(() => {`;
+      if (content.includes('const tabIds = (0, react.useMemo)(() => {')) {
+        content = content.replace('const tabIds = (0, react.useMemo)(() => {', bootEffect);
+        if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+      }
+    }
     markApplied(PATCH_NAME, filePath);
     return;
   }
@@ -786,11 +974,12 @@ function patchConversationClient(rootDir: string): void {
     if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
   }
 
-  // 0. Remove HeroFish whale icon and Preview badge per user Focus Mode instructions
-  content = rep(content,
-    /function HeroFish\([^)]*\)\{[\s\S]*?\}(?=function HeroShell\()/,
-    'function HeroFish() {\n\t\t\treturn null;\n\t\t}',
-  );
+  // 0. HeroFish whale icon: an earlier "Focus Mode" pass stubbed the whale
+  // icon out and removed the Preview badge. The user wants the app icon back,
+  // so the HeroFish stub rep was removed. Already-patched bundles are handled
+  // by the upgrade shim inside the marker gate below, which swaps the null
+  // stub back for the upstream HeroFish implementation. The Preview badge
+  // stays removed per the original instruction.
   content = rep(content,
     'headline===void 0&&(0,react_jsx_runtime.jsx)(`span`,{className:HeroShell_module_css_default.previewBadge,children:t(`hero.preview`)})',
     '',
@@ -813,7 +1002,14 @@ function patchConversationClient(rootDir: string): void {
 			const storeRev = (0, react.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
 			const session = useSession((s) => s);
 			const conversation = useConversation((s) => s);
-			const shellPhase = session === void 0 || conversation === void 0 ? "blank" : conversationPhase(session, conversation);
+			const gStoreForHero = globalThis.__dshGroupHubStore;
+			const gRev = (0, react.useSyncExternalStore)(
+				gStoreForHero && typeof gStoreForHero.subscribe === "function" ? gStoreForHero.subscribe : (cb) => () => {},
+				gStoreForHero && typeof gStoreForHero.getSnapshot === "function" ? gStoreForHero.getSnapshot : () => 0,
+				gStoreForHero && typeof gStoreForHero.getSnapshot === "function" ? gStoreForHero.getSnapshot : () => 0
+			);
+			const groupBlank = typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId);
+			const shellPhase = session === void 0 || conversation === void 0 ? "blank" : groupBlank ? "blank" : conversationPhase(session, conversation);
 			const openState = session?.openState;
 			const summaryBlank = useSessions((s) => sessionId === void 0 ? void 0 : s.byId[sessionId]?.blank);
 			const isKnownNonBlank = session?.blank === false || summaryBlank === false;
@@ -823,6 +1019,7 @@ function patchConversationClient(rootDir: string): void {
 			const hero = forceHero || sessionId === void 0 || (shellPhase === "blank" && !settling);
 			const phase = settling ? "settling" : hero ? "hero" : "active";
 			void storeRev;
+			void gRev;
 			return (0, react_jsx_runtime.jsxs)("div", {
 				className: ConversationRoot_module_css_default.root,
 				"data-phase": phase,
@@ -837,7 +1034,7 @@ function patchConversationClient(rootDir: string): void {
 
   content = rep(content,
     'if(session.blank&&conversationPhase(session,conversation)===`blank`)return null;',
-    'if (getDshBrowserTabsStore().noTabsHomeMode || getDshBrowserTabsStore().closedIds.has(session.id) || (session.blank && conversationPhase(session, conversation) === "blank")) return null;',
+    'if (getDshBrowserTabsStore().noTabsHomeMode || getDshBrowserTabsStore().closedIds.has(session.id) || (session.blank && conversationPhase(session, conversation) === "blank") || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id))) return null;',
   );
 
   // 2. Replace BrowserTaskTabsBar and ConversationHeader
@@ -916,9 +1113,12 @@ function patchConversationClient(rootDir: string): void {
 					}
 				}
 				for (const id of sessSnap.ids ?? []) {
-					if (!store.order.includes(id) && !store.stableKeys.has(id) && sessSnap.byId[id]?.blank && !sessSnap.byId[id]?.running && !sessSnap.byId[id]?.promptAttempted) {
-						store.closedIds.add(id);
-					}
+					const blankSummary = sessSnap.byId[id];
+					if (!blankSummary || !blankSummary.blank || blankSummary.running || blankSummary.promptAttempted) continue;
+					// A new tab replaces every unused placeholder (including the one the user
+					// is standing on), so the strip never accumulates "新会话" tabs/rows.
+					if (gStore?.getRoomForSession?.(id)) continue;
+					store.closedIds.add(id);
 				}
 				store.noTabsHomeMode = false;
 				store.homeStandbySessionId = void 0;
@@ -941,7 +1141,16 @@ function patchConversationClient(rootDir: string): void {
 				store.optimisticActiveId = tempId;
 				store.emit(true);
 				const fallbackWsId = options?.workspaceId || wsSnap?.items?.[0]?.workspaceId;
-				workspaceNavigation.startSession(fallbackWsId, { reuseBlank: false });
+				// __fromCreateNewTab marks the hop so the patched navigation.startSession
+				// (which otherwise redirects into createNewTab) does not call us back:
+				// without it createNewTab -> startSession -> createNewTab recursed until
+				// "Maximum call stack size exceeded" and killed the tab bar.
+				globalThis.__dshCreatingNewTab = true;
+				try {
+					workspaceNavigation.startSession(fallbackWsId, { reuseBlank: false, __fromCreateNewTab: true });
+				} finally {
+					globalThis.__dshCreatingNewTab = false;
+				}
 				return tempId;
 			};
 			globalThis.__dshCreateNewTab = createNewTab;
@@ -1017,7 +1226,12 @@ function patchConversationClient(rootDir: string): void {
 					store.awaitingStandbySession = true;
 					store.emit(true);
 					workspaceNavigation.startSession();
-					workspaceNavigation.archiveSession(targetId, { stopActivity: true });
+					// Only blank tabs are archived on close (registry cleanup); closing a
+					// real session must not archive it — archived real sessions vanish from
+					// the sidebar permanently once the in-memory closedIds reset on restart.
+					if (summary?.blank) {
+						workspaceNavigation.archiveSession(targetId, { stopActivity: true });
+					}
 					return;
 				}
 
@@ -1031,7 +1245,9 @@ function patchConversationClient(rootDir: string): void {
 					}
 				}
 				store.emit(true);
-				workspaceNavigation.archiveSession(targetId, { stopActivity: true });
+				if (summary?.blank) {
+					workspaceNavigation.archiveSession(targetId, { stopActivity: true });
+				}
 			};
 			const renameTab = (targetId, newTitle) => {
 				const trimmed = (newTitle ?? "").trim();
@@ -1176,9 +1392,10 @@ function patchConversationClient(rootDir: string): void {
 				() => gStore?.getSnapshot ? gStore.getSnapshot() : 0
 			);
 			const tabStore = getDshBrowserTabsStore();
-			const tabRev = (0, react.useSyncExternalStore)(tabStore.subscribe, tabStore.getSnapshot);
+			// No tab-store subscription: selection.set (session switch) and gStore emit
+			// (room switch / blank-state change) already re-render this component; the
+			// voided tabRev re-rendered the hero on every tab emit for nothing.
 			void gRev;
-			void tabRev;
 			const effectiveSid = tabStore.optimisticActiveId || sessionId;
 			const boundRoomId = effectiveSid && gStore?.getRoomForSession
 				? gStore.getRoomForSession(effectiveSid)
@@ -1186,7 +1403,7 @@ function patchConversationClient(rootDir: string): void {
 			const isGroupMode = Boolean(boundRoomId);
 			return (0, react_jsx_runtime.jsxs)("div", {
 				className: HeroShell_module_css_default.root,
-				children: [!isGroupMode && (0, react_jsx_runtime.jsxs)("div", {
+				children: [(!isGroupMode || (isGroupMode && typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(effectiveSid))) && (0, react_jsx_runtime.jsxs)("div", {
 					className: HeroShell_module_css_default.stack,
 					children: [
 						(0, react_jsx_runtime.jsx)(SshHeroConnectedLine, { sessionId }),
@@ -1226,14 +1443,15 @@ function patchConversationClient(rootDir: string): void {
   // 8. Inject DshGroupRoomNativeBar pinned at the top of the message area (directly below browser tabs) and SshServerTelemetryDrawer inside ConversationContent body
   const groupRoomNativeBarCode = `		function DshGroupRoomNativeBar({ sessionId }) {
 			const gStore = globalThis.__dshGroupHubStore;
+			// gStore subscription drives the bar (rooms/agents/activeRoom changes);
+			// the voided tabRev was redundant — session switches re-render via
+			// selection props, room-tab switches via gStore emit.
 			const gRev = (0, react.useSyncExternalStore)(
 				(cb) => gStore?.subscribe ? gStore.subscribe(cb) : () => {},
 				() => gStore?.getSnapshot ? gStore.getSnapshot() : 0
 			);
 			const tabStore = getDshBrowserTabsStore();
-			const tabRev = (0, react.useSyncExternalStore)(tabStore.subscribe, tabStore.getSnapshot);
 			void gRev;
-			void tabRev;
 			const [editingName, setEditingName] = (0, react.useState)(false);
 			const [nameDraft, setNameDraft] = (0, react.useState)("");
 			const [barCollapsed, setBarCollapsed] = (0, react.useState)(true);
@@ -1831,13 +2049,16 @@ function patchConversationClient(rootDir: string): void {
 
   content = rep(content,
     /children:\[renderSlot\(`conversation\.hero\.frame`,\{hero:hero&&props\.variant!==`embedded`\},\{children:\(0,react_jsx_runtime\.jsxs\)\(`div`,\{className:ConversationRoot_module_css_default\.scrollBody,"data-conversation-scroll":``,children:\[sessionId===void 0\?null:\(0,react_jsx_runtime\.jsx\)\(Views,\{\}\),composerSeat\]\}\)\}\),\(0,react_jsx_runtime\.jsx\)\(WidthControls,\{/,
-    `children: [(0, react_jsx_runtime.jsx)(DshGroupRoomNativeBar, { sessionId }), renderSlot("conversation.hero.frame", { hero: hero && props.variant !== "embedded" }, { children: (0, react_jsx_runtime.jsxs)("div", { className: ConversationRoot_module_css_default.scrollBody, "data-conversation-scroll": "", children: [sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(Views, {}), composerSeat] }) }), (0, react_jsx_runtime.jsx)(SshServerTelemetryDrawer, { sessionId }), (0, react_jsx_runtime.jsx)(WidthControls, {`,
+    // Group room bar is mounted once by the harness plugin overlay portal
+    // (mountConversationInsets -> GroupRoomBarHost, pinned to the scroll body).
+    // An inline copy here used to render a second, offset bar on top of it.
+    `children: [renderSlot("conversation.hero.frame", { hero: hero && props.variant !== "embedded" }, { children: (0, react_jsx_runtime.jsxs)("div", { className: ConversationRoot_module_css_default.scrollBody, "data-conversation-scroll": "", children: [sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(Views, {}), composerSeat] }) }), (0, react_jsx_runtime.jsx)(SshServerTelemetryDrawer, { sessionId }), (0, react_jsx_runtime.jsx)(WidthControls, {`,
   );
 
   // 9. Inject SshComposerControl right after permission & plan in InputBar modes
   content = rep(content,
     /className:InputBar_module_css_default\.modes,children:\[sessionId===void 0\?null:renderSlot\(`conversation\.input\.permission`,\{locked\}\),sessionId===void 0\?null:renderSlot\(`conversation\.input\.plan`,\{locked\}\)\]/,
-    `className: InputBar_module_css_default.modes,\n\t\t\t\t\t\t\t\t\t\t\tchildren: [sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }), sessionId === void 0 ? null : renderSlot("conversation.input.plan", { locked }), sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(SshComposerControl, { sessionId, locked })]`,
+    `className: InputBar_module_css_default.modes,\n\t\t\t\t\t\t\t\t\t\t\tchildren: [sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }), sessionId === void 0 ? null : renderSlot("conversation.input.plan", { locked }), sessionId === void 0 ? null : (0, react_jsx_runtime.jsx)(SshComposerControlSafe, { sessionId, locked })]`,
   );
 
   // 10. Guard InputHub passive queries against transient sessions service unavailability
@@ -1881,6 +2102,66 @@ function patchWorkspaceClient(rootDir: string): void {
   }
   let content = fs.readFileSync(filePath, 'utf8');
   if (content.includes('function __dshMainSessionId(')) {
+    let upgraded = false;
+    if (content.includes('if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";')) {
+      // Upgrade: bundles patched before the fix hid tab-closed non-blank
+      // sessions from the workspace sidebar entirely, leaving them
+      // unrecoverable from the UI. Only blank placeholder sessions should
+      // disappear once their tab is closed; real sessions stay listed so
+      // clicking them re-opens the tab.
+      content = content.replace(
+        'if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";',
+        'if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";',
+      );
+      upgraded = true;
+    }
+    if (content.includes('if (session.origin === "subagent" || session.origin === "side") return false;')) {
+      // Upgrade: bundles patched before the fix hid side-panel-origin sessions
+      // from the workspace sidebar unconditionally. When the pinned session
+      // panel is collapsed or fails to restore, such sessions become
+      // unreachable from every visible surface (sidebar, tabs, search) while
+      // still holding the window title. The sidebar is the session inventory:
+      // keep side-origin sessions listed so they can be re-opened.
+      content = content.replace(
+        'if (session.origin === "subagent" || session.origin === "side") return false;',
+        'if (session.origin === "subagent") return false;',
+      );
+      upgraded = true;
+    }
+    const roomBoundWithBlank = 'if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id) && !(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id))) return false;';
+    const roomBoundPlain = 'if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id)) return false;';
+    if (content.includes(roomBoundWithBlank)) {
+      // Upgrade: a blank group room used to release its carrier session back to
+      // the sidebar while the tab strip kept suppressing it — the sidebar then
+      // listed one row more than there were tabs (the "新会话" row duplicated
+      // the room row). The room row already represents that session.
+      content = content.replace(roomBoundWithBlank, roomBoundPlain);
+      upgraded = true;
+    }
+    if (/if \(session\.blank && session\.id !== _current\) return false;\s*\n\t*/.test(content)) {
+      // Upgrade: stop hiding non-current blank sessions. That rule made the row
+      // the user just left disappear on every session / group-room switch; blank
+      // placeholders are now closed through closedIds when their tab closes.
+      content = content.replace(/if \(session\.blank && session\.id !== _current\) return false;\s*\n\t*/, '');
+      upgraded = true;
+    }
+    if (content.includes('const selected=node.id===currentId;')) {
+      // Upgrade: sidebar selection exclusivity. While a group room is active the
+      // session row acting as the room carrier must not render selected — the
+      // room row owns the highlight; without this both rows light up at once.
+      content = content.replace(
+        'const selected=node.id===currentId;',
+        'const selected=node.id===currentId&&!(typeof globalThis.__dshGroupHubStore==="object"&&globalThis.__dshGroupHubStore?.activeRoomMode);',
+      );
+      upgraded = true;
+    }
+    if (/typeof react_dom\?\.flushSync/.test(content)) {
+      // Upgrade: same undeclared react_dom guard as the conversation bundle —
+      // this injected store must use the helper published on globalThis.
+      content = content.replace(FLUSH_SYNC_OLD_RE, FLUSH_SYNC_NEW);
+      upgraded = true;
+    }
+    if (upgraded) fs.writeFileSync(filePath, content);
     markApplied('client-ui-workspace', filePath);
     return;
   }
@@ -1895,11 +2176,14 @@ function patchWorkspaceClient(rootDir: string): void {
   content = rep(content,
     /function sessionVisible\(session,current,archived,archivedFilter\)\{[\s\S]*?\}(?=function sectionMembers\()/,
     `function sessionVisible(session, _current, archived, archivedFilter) {
-				if (session.origin === "subagent" || session.origin === "side") return false;
+				if (session.origin === "subagent") return false;
 				if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id)) return false;
+				// Blank placeholders stay listed while their tab is open (closedIds
+				// handles closing them); hiding non-current blanks made the row the
+				// user just left vanish on every session / room switch.
 				const tabStore = globalThis.__dshBrowserTabsStore;
 				if (tabStore) {
-					if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";
+					if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";
 					if (tabStore.noTabsHomeMode && (session.id === tabStore.homeStandbySessionId || session.blank)) {
 						return false;
 					}
@@ -1949,6 +2233,14 @@ function patchWorkspaceClient(rootDir: string): void {
   content = rep(content,
     'ready:list.phase===`ready`&&workspaceReady&&drag===null,',
     'ready: false,',
+  );
+
+  // 2b. Sidebar selection exclusivity: while a group room is active, the session
+  //     row acting as the room carrier must NOT render selected — the room row
+  //     owns the highlight. syncActiveTabSession keeps activeRoomMode in sync.
+  content = rep(content,
+    'const selected=node.id===currentId;',
+    `const selected=node.id===currentId&&!(typeof globalThis.__dshGroupHubStore==="object"&&globalThis.__dshGroupHubStore?.activeRoomMode);`,
   );
 
   // 3. Update connectBlank, createInWorkspace, startSession, archiveSession, clearArchivedCurrent,
@@ -2017,6 +2309,7 @@ function patchWorkspaceClient(rootDir: string): void {
 
   // 3b. Guard openSession against empty targets and drive it through the layout
   //     navigation signal so switches stay smooth (no-flash transition hook).
+  //     createNewTab redirect must not re-enter itself: honour __fromCreateNewTab.
   content = rep(content,
     'openSession(target){this.replaceMain(target,this.lifetime.signal,`reveal`)}',
     'openSession(target){if(!target)return;const nav=AbortSignal.any([this.ctx.layout.beginNavigation(),this.lifetime.signal]);this.replaceMain(target,nav,`reveal`)}',
@@ -2026,7 +2319,8 @@ function patchWorkspaceClient(rootDir: string): void {
     /startSession:\(workspaceId,options\)=>\{uiWorkspace\.startSession\(workspaceId,options\)\}/,
     `startSession: (workspaceId, options) => {
 					globalThis.__dshGroupHubStore?.leaveGroupRoom?.();
-					if (globalThis.__dshCreateNewTab && (!options || (!options.draft && !options.agentPreset))) {
+					const fromCreateTab = !!(options && options.__fromCreateNewTab);
+					if (!fromCreateTab && !globalThis.__dshCreatingNewTab && globalThis.__dshCreateNewTab && (!options || (!options.draft && !options.agentPreset))) {
 						globalThis.__dshCreateNewTab(void 0, { workspaceId });
 						return;
 					}
@@ -3506,7 +3800,17 @@ function patchSidebarClient(rootDir: string): void {
     '.hHd-Xa_collapsed .hHd-Xa_panelRow .hHd-Xa_panelSlot,.hHd-Xa_collapsed .hHd-Xa_panelRow .hHd-Xa_panelGlyph{margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}' +
     '.hHd-Xa_collapsed .bhn1Oq_rail{width:36px!important;padding:6px 0!important;align-items:center!important}' +
     '.hHd-Xa_wide,.hHd-Xa_railIn .hHd-Xa_logoRow,.hHd-Xa_railIn .hHd-Xa_iconButton,.hHd-Xa_railIn .hHd-Xa_newSession,.hHd-Xa_railIn .hHd-Xa_panelList,.hHd-Xa_railIn .hHd-Xa_regionArea,.hHd-Xa_railIn .hHd-Xa_footArea{animation:none!important;transform:none!important}' +
-    '.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns .24s cubic-bezier(.22,1,.36,1),background-color .26s cubic-bezier(.22,1,.36,1)!important}';
+    '.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns .24s cubic-bezier(.22,1,.36,1),background-color .26s cubic-bezier(.22,1,.36,1)!important}' +
+    // AB_SIDEBAR_NS_MOVE: alpha.4 moved .hHd-Xa_newSession into its own second row
+    // (.hHd-Xa_newSessionRow); the old .logoRow > .newSession rules no longer match.
+    // Lift the button (pure CSS, DOM/events untouched) into the top logoRow so it
+    // sits on the same baseline as the sidebar-collapse toggle, with unified gaps.
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed){position:relative!important}' +
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_logoRow .hHd-Xa_brand{display:none!important}' +
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_logoRow{gap:8px!important;padding-left:calc(var(--dsh-sidebar-paint-inset,3px) + 1px)!important}' +
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_newSessionRow{height:0!important;min-height:0!important;margin:0!important;padding:0!important}' +
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_newSessionRow [data-slot="sidebar.session.action"]{display:contents!important}' +
+    '.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_newSession{position:absolute!important;top:9px!important;left:calc(8px + var(--dsh-sidebar-paint-inset,3px) + 1px)!important;width:calc(100% - 53px - var(--dsh-sidebar-paint-inset,3px))!important;height:34px!important;margin:0!important;z-index:20!important;-webkit-app-region:no-drag!important}';
 
   if (!content.includes('.pI_x6G_frame:not([data-dragging]){transition:grid-template-columns')) {
     content = rep(content,
@@ -4672,6 +4976,105 @@ function patchScheduleGroupHubClient(rootDir: string): void {
   ], tracker);
 }
 
+// Session panel (conversation.chat.aside): upstream docks it by default, which
+// parks a floating card over the chat in every session and, in a group room,
+// overlays the first message / group bar. Default the pinned store to false so
+// the panel starts collapsed; the header's session-panel toggle
+// ([data-session-panel-toggle]) reveals it on demand and the choice persists.
+function patchSessionPanelClient(rootDir: string): void {
+  const filePath = path.join(
+    rootDir,
+    'node_modules',
+    '@deepseek-ai',
+    'dsh-client-ui-session-panel',
+    'lib',
+    'client.js',
+  );
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-session-panel', filePath);
+    return;
+  }
+  let content = fs.readFileSync(filePath, 'utf8');
+  const dockedByDefault = 'createSnapshotStore)(true,{persist:{name:PINNED_STORAGE_KEY}})';
+  const collapsedByDefault = 'createSnapshotStore)(false,{persist:{name:PINNED_STORAGE_KEY}})';
+  if (content.includes(collapsedByDefault) && content.includes('children:parent')) {
+    markApplied('client-ui-session-panel', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
+  content = rep(content, dockedByDefault, collapsedByDefault, {
+    label: 'default the session panel pinned store to collapsed',
+  });
+  content = rep(content, 'children:[(0,react_jsx_runtime.jsx)(`span`,{className:ProjectRow_module_css_default.name,children:name}),parent!==``&&(0,react_jsx_runtime.jsx)(`span`,{className:ProjectRow_module_css_default.parent,children:parent})]', 'children:[parent!==``&&(0,react_jsx_runtime.jsx)(`span`,{className:ProjectRow_module_css_default.parent,children:parent}),(0,react_jsx_runtime.jsx)(`span`,{className:ProjectRow_module_css_default.name,children:name})]', {
+    label: 'environment row: render the folder path as dir + separator + name',
+  });
+  writePatchFile('client-ui-session-panel', filePath, content, [
+    collapsedByDefault,
+    'data-session-panel-toggle',
+    'PINNED_STORAGE_KEY',
+    'children:parent',
+  ], tracker);
+}
+
+// The web shell renders the `root` slot as soon as the module loader reports
+// ready. `ui-layout` registers that slot inside a ctx.effect, so on a slow boot
+// (big plugin bundles, cold disk) the outlet can render first — upstream then
+// throws SlotAssemblyError, which unmounts the whole React tree and leaves a
+// permanently white `#root` with no retry. RootOutlet already subscribes to the
+// `root` slice, so returning null while waiting makes it self-heal the moment
+// ui-layout registers, instead of killing the app.
+function patchRendererClient(rootDir: string): void {
+  const filePath = path.join(
+    rootDir,
+    'node_modules',
+    '@deepseek-ai',
+    'dsh-client-ui-renderer',
+    'lib',
+    'client.js',
+  );
+  if (!fs.existsSync(filePath)) {
+    markMissing('client-ui-renderer', filePath);
+    return;
+  }
+  let content = fs.readFileSync(filePath, 'utf8');
+  const GUARD = 'globalThis.__dshRootWait';
+  if (content.includes(GUARD)) {
+    markApplied('client-ui-renderer', filePath);
+    return;
+  }
+  const { rep, tracker } = makeDshRep();
+  content = rep(
+    content,
+    "throw new SlotAssemblyError(`renderSlot('root') before any 'root' registration (boot order)`)",
+    "if(!globalThis.__dshRootWait){globalThis.__dshRootWait=true;console.warn(`[dsh-boot] root slot not registered yet; waiting for ui-layout (self-healing)`)}return null",
+    { label: 'root outlet waits for ui-layout instead of throwing (boot race -> white screen)' },
+  );
+  // Second gate on the same race: the shell builds the app with a synchronous
+  // ctx.slots.renderSlot('root'), which also refuses to render while the root
+  // slot is empty. Since the returned tree now tolerates a missing registration
+  // and subscribes to it, let it render instead of throwing before React mounts.
+  content = rep(
+    content,
+    "if(this._core.entries(`root`).length===0)throw new Error(`'root' has no registration — a layout entry must register into 'root' before the shell renders it`);",
+    "",
+    { label: 'renderSlot(root) renders a waiting tree instead of throwing' },
+  );
+  // Boot race #2: a slot entry can render before the Cordis service it reads is
+  // registered (e.g. "ui-conversation: conversation service unavailable" while
+  // the composer bar mounts). Upstream replaces the whole entry with an error
+  // anchor, so the input box stays gone until reload. Retry such entries on a
+  // time budget (5 min, 250ms for the first 10s then 1s) so a slow cold boot
+  // cannot leave the composer permanently missing; log only the first few
+  // attempts so a long boot does not flood the console.
+  content = rep(
+    content,
+    "componentDidCatch(error){console.error(`slot entry crashed in '${this.props.slotKey}':`,error);this.props.onEntryError(error)}",
+    "componentDidCatch(error){var msg=String(error&&error.message||error||'');var boot=/service unavailable|not ready|unavailable through|尚未就绪/i.test(msg);if(!boot||this.__dshRetry===void 0||this.__dshRetry<3)console.error(`slot entry crashed in '${this.props.slotKey}':`,error);this.props.onEntryError(error);if(boot){try{if(this.__dshRetry===void 0){this.__dshRetry=0;this.__dshRetryT0=Date.now()}var el=Date.now()-this.__dshRetryT0;if(el<300000){this.__dshRetry+=1;var self=this;setTimeout(function(){try{self.setState({failed:false})}catch(_e){}},el<10000?250:1000)}}catch(_e){}}}",
+    { label: 'slot entries retry on a 5-minute time budget while a service is still booting (keeps the composer alive)' },
+  );
+  writePatchFile('client-ui-renderer', filePath, content, [GUARD, '__dshRetry'], tracker);
+}
+
 // --- Controlled-patch guard ---------------------------------------------------
 // Each client patch rewrites an official @deepseek-ai bundle with regex
 // replacements tuned to one upstream build. When upstream updates, applying a
@@ -4820,6 +5223,8 @@ export function applyDshClientPatches(rootDir = process.cwd()): void {
   patchWorkspaceClient(rootDir);
   patchAgentPresetClient(rootDir);
   patchScheduleGroupHubClient(rootDir);
+  patchSessionPanelClient(rootDir);
+  patchRendererClient(rootDir);
   reportPatchSummary();
 }
 
