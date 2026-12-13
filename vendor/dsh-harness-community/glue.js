@@ -12,8 +12,18 @@ var react = require("react");
 // React 19 exposes createRoot from react-dom/client, not the react-dom root
 // entry. Fall back to the legacy entry for older bundles.
 var react_dom = (() => { try { const c = require("react-dom/client"); if (c && typeof c.createRoot === "function") return c; } catch (_e) {} return require("react-dom"); })();
+// Injected store blocks inside the upstream bundles cannot see this module scope.
+// Publish flushSync so their emit() can flush synchronously without a ReferenceError.
+try {
+  globalThis.__dshFlushSync = typeof react_dom.flushSync === "function" ? react_dom.flushSync.bind(react_dom) : undefined;
+} catch (_e) {}
 var react_jsx_runtime = require("react/jsx-runtime");
 var _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+// Some injected blocks are written against the `/client` entry alias; bind it too so
+// they cannot throw ReferenceError inside this bundle scope.
+var _deepseek_ai_dsh_client_ui_primitives_client = (() => {
+  try { return require("@deepseek-ai/dsh-client-ui-primitives/client"); } catch (_e) { return _deepseek_ai_dsh_client_ui_primitives; }
+})();
 var workspaceDisplayTitle = function (title, localizedDefault) {
   return title === "default-workspace" ? (localizedDefault || "Default workspace") : title;
 };

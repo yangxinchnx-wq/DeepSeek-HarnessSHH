@@ -6,9 +6,19 @@ import {
   buildLuminexCanvasRuntimeCode,
 } from './luminex-theme.ts';
 
+// Injected store emits used to call `typeof react_dom?.flushSync`, but the
+// injected snippets live inside the upstream bundles, where `react_dom` is not
+// declared → `ReferenceError: react_dom is not defined` on every sync emit.
+// The plugin glue publishes `globalThis.__dshFlushSync`; upgrade shims rewrite
+// already-patched bundles to use it.
+const FLUSH_SYNC_OLD_RE =
+  /if \(sync && typeof react_dom\?\.flushSync === "function"\) \{\s*try \{\s*react_dom\.flushSync\(notifyAll\);\s*return;\s*\} catch \(_e\) \{\}\s*\}/g;
+const FLUSH_SYNC_NEW =
+  'if (sync) {\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\tvar flushSyncFn = globalThis.__dshFlushSync;\n\t\t\t\t\t\t\t\tif (typeof flushSyncFn === "function") {\n\t\t\t\t\t\t\t\t\tflushSyncFn(notifyAll);\n\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t} catch (_e) {}\n\t\t\t\t\t\t}';
+
 const BROWSER_TAB_CSS_APPEND =
-  '.wSkVaW_header{height:52px!important;min-height:52px!important;padding:0 20px 0 16px!important;align-items:center;box-sizing:border-box;background:var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base))}' +
-  '.wSkVaW_headerBlank{border-bottom:.5px solid var(--dsw-alias-border-l3)!important;height:52px!important;min-height:52px!important;padding:0 20px 0 16px!important;box-sizing:border-box}' +
+  '.wSkVaW_header{box-sizing:border-box;align-items:center;background:var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base))}' +
+  '.wSkVaW_headerBlank{border-bottom:.5px solid var(--dsw-alias-border-l3)!important;box-sizing:border-box}' +
   '.wSkVaW_titleRow{height:34px!important;min-height:34px!important;align-items:center;gap:8px!important;min-width:0;overflow:hidden;flex:1}' +
   '.wSkVaW_titleRow .wSkVaW_titleRow{flex:0 1 auto!important;padding-inline-start:0!important}' +
   '.wSkVaW_browserTabsBar{display:flex;align-items:center;gap:6px;min-width:0;flex:1;height:34px;overflow-x:hidden;scrollbar-width:none;padding:0;-webkit-app-region:drag;position:relative;scroll-behavior:auto}' +
@@ -108,10 +118,15 @@ const BROWSER_TASK_TABS_COMPONENT = `		function getDshBrowserTabsStore() {
 								} catch (_e) {}
 							}
 						};
-						if (sync && typeof react_dom?.flushSync === "function") {
+						if (sync) {
 							try {
-								react_dom.flushSync(notifyAll);
-								return;
+								// react_dom is not declared in this injected scope — resolve the
+								// shared flushSync helper the plugin glue exports on globalThis.
+								var flushSyncFn = globalThis.__dshFlushSync;
+								if (typeof flushSyncFn === "function") {
+									flushSyncFn(notifyAll);
+									return;
+								}
 							} catch (_e) {}
 						}
 						notifyAll();
@@ -2347,10 +2362,15 @@ function patchWorkspaceClient(rootDir: string): void {
 								} catch (_e) {}
 							});
 						};
-						if (sync && typeof react_dom?.flushSync === "function") {
+						if (sync) {
 							try {
-								react_dom.flushSync(notifyAll);
-								return;
+								// react_dom is not declared in this injected scope — resolve the
+								// shared flushSync helper the plugin glue exports on globalThis.
+								var flushSyncFn = globalThis.__dshFlushSync;
+								if (typeof flushSyncFn === "function") {
+									flushSyncFn(notifyAll);
+									return;
+								}
 							} catch (_e) {}
 						}
 						notifyAll();
