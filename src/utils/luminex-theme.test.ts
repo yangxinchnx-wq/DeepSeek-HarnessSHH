@@ -1,10 +1,12 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   PRESET2_ID,
   PRESET2_THEME_TOKENS,
   PRESET3_ID,
   PRESET3_THEME_TOKENS,
+  PRESET3_GLASS_TOKENS,
   PRESET4_ID,
   PRESET4_THEME_TOKENS,
   buildPreset2Css,
@@ -40,48 +42,146 @@ test('buildPreset2Css implements Soft Neumorphism + Frosted Acrylic Light Mode O
   assert.ok(css.includes('.dsh_preset2_well_svg{width:16px!important;height:16px!important'), 'Preset 2 icon SVG must have explicit non-zero dimensions');
 });
 
-test('buildPreset3Css implements silver-white brushed metal + light sky blue accent (light only, no orange)', () => {
+test('buildPreset3Css implements 液态玻璃 (Liquid Glass): Aurora tokens plus a controlled glass material on the navigation layer and one floating card', () => {
   const css = buildPreset3Css();
   assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET3_ID}"]`));
+
+  // Aurora palette — the single source of truth for this theme.
   assert.ok(
-    css.includes('linear-gradient(135deg,#F5F7FA 0%,#F4F6F8 48%,#EEF1F5 100%)'),
-    'Canvas must use the #F5F7FA → #F4F6F8 → #EEF1F5 cool silver gradient',
+    css.includes('#FAF9F6') && css.includes('#FFFFFF') && css.includes('#1A1A1A') && css.includes('#6B7280') && css.includes('#4F46E5'),
+    'Aurora surface, content and accent colours must all be present',
   );
-  assert.ok(css.includes('linear-gradient(180deg,#FFFFFF 0%,#F5F7FA 46%,#E8ECF1 100%)'), 'Metal surfaces need a specular #FFFFFF top highlight');
-  assert.ok(css.includes('rgba(197,204,214,0.78)'), 'Metal edges must use the #C5CCD6 silver tone');
-  assert.ok(css.includes('rgba(154,163,176,'), 'Shadows must use the cool neutral gray #9AA3B0');
-  assert.ok(css.includes('#7EC8E8') && css.includes('#A8D8F0') && css.includes('#5BB8E0'), 'Sky blue accent trio must be present');
-  assert.ok(css.includes('#2A6FA8'), 'Deep blue must back accent text on pale-blue chips');
-  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 3 must not leak the preset-2 warm orange');
-  assert.ok(!css.includes('backdrop-filter:blur'), 'Preset 3 must avoid backdrop-filter to keep painting cheap');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-primary'], '#1A2332');
+  assert.ok(
+    Object.keys(PRESET3_THEME_TOKENS).length > 80,
+    'Preset 3 must override the full default-light token set so the whole UI follows the palette',
+  );
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-bg-base'], '#FAF9F6');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-primary'], '#1A1A1A');
   assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-secondary'], '#6B7280');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-state-business-primary'], '#7EC8E8');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-state-business-primary'], '#4F46E5');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-brand-primary'], '#4F46E5');
+
+  // The glass block from DESIGN.md — one set of numbers, used everywhere.
+  assert.equal(PRESET3_GLASS_TOKENS['--glass-blur'], '16px');
+  assert.equal(PRESET3_GLASS_TOKENS['--glass-alpha'], '0.14');
+  assert.equal(PRESET3_GLASS_TOKENS['--glass-border'], '0.28');
+  assert.equal(PRESET3_GLASS_TOKENS['--glass-shadow'], '0.22');
+  assert.equal(PRESET3_GLASS_TOKENS['--glass-saturate'], '1.6');
+  assert.ok(css.includes('--glass-blur:16px'), 'Glass tokens must be published on the theme root');
+  assert.ok(css.includes('backdrop-filter:blur(16px) saturate(1.6)'), 'Glass must use the documented blur + saturate');
+  assert.ok(
+    css.indexOf('-webkit-backdrop-filter:blur(16px) saturate(1.6)') <
+      css.indexOf('backdrop-filter:blur(16px) saturate(1.6)'),
+    'The -webkit-backdrop-filter prefix must be written before the unprefixed property',
+  );
+
+  // The glass has to be VISIBLE: a white overlay on a light canvas is
+  // invisible, so the fill is the cool neutral of the palette at the glass
+  // alpha, and a specular rim gives the panel a lit edge.
+  assert.ok(
+    css.includes('rgba(107, 114, 128, 0.14)'),
+    'The glass fill must be the cool neutral tint at the glass alpha, not a white overlay',
+  );
+  assert.ok(
+    !css.includes('background-color:rgba(255,255,255,0.14)'),
+    'A white glass overlay on a light canvas reads as nothing at all',
+  );
+  assert.ok(
+    !css.includes("'+'"),
+    'The ruleset must not contain string-concat artifacts — an invalid box-shadow is silently dropped by the browser',
+  );
+  assert.ok(
+    css.includes('box-shadow:0 12px 40px rgba(26, 26, 26, 0.22)'),
+    'The glass must keep its contact shadow',
+  );
+  assert.ok(
+    css.includes('inset 0 1px 0 rgba(255, 255, 255, 0.95)'),
+    'Glass needs a specular rim so the panel reads as glass, not as a grey rectangle',
+  );
+
+  // Glass is a controlled exception: the navigation layer + one floating card.
+  assert.ok(css.includes('.pI_x6G_sidebarCol{'), 'The sidebar column is the glass navigation layer');
+  assert.ok(css.includes('.wSkVaW_header,'), 'The header is the second glass navigation edge');
+  assert.ok(css.includes('.uV2eYG_card{'), 'The composer is the one glass floating card');
+  const glassRules = css.split('backdrop-filter:blur(16px) saturate(1.6)').length - 1;
+  assert.ok(glassRules <= 8, 'Glass must stay a controlled exception, not a house style');
+
+  // No glass on glass, and no body copy on glass.
+  const wellRule = css.slice(css.indexOf('.uV2eYG_scroll{'));
+  assert.ok(
+    !wellRule.slice(0, wellRule.indexOf('}')).includes('backdrop-filter'),
+    'The composer input well must stay a solid plate — glass never nests inside glass',
+  );
+  const tipRule = css.slice(css.indexOf('#dsh-themed-tooltip-card,body[data-dsh-theme-id'));
+  assert.ok(
+    tipRule.length > 0 && !tipRule.slice(0, tipRule.indexOf('}')).includes('backdrop-filter'),
+    'The hover explanation card carries body copy, so it must stay a solid surface',
+  );
+
+  // Degradation: no backdrop-filter support, reduced transparency, reduced motion.
+  assert.ok(
+    css.includes('@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)))'),
+    'Glass needs an @supports fallback',
+  );
+  assert.ok(css.includes('@media (prefers-reduced-transparency:reduce)'), 'Glass needs a reduced-transparency fallback');
+  assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'Glass must respect reduced motion');
+
+  // Nothing from the retired Akane palette may survive.
+  assert.ok(!/#F44F62|#D23B4F|#302442|#111327|#DCD7D8/.test(css), 'The retired Akane palette must be gone');
+  assert.ok(
+    css.includes('--dsw-alias-bg-base:#FAF9F6!important'),
+    'The Aurora palette must reach the page through the token declarations',
+  );
+  // Source-level gate: the ruleset itself carries no raw hex — every colour is
+  // pulled from the token map, so the palette has exactly one home.
+  const source = readFileSync(new URL('./luminex-theme.ts', import.meta.url), 'utf8');
+  const regionStart = source.indexOf('export function buildPreset3Css');
+  const region = source.slice(regionStart, source.indexOf("].join('');", regionStart));
+
+  assert.ok(
+    !/#[0-9a-fA-F]{3,8}\b/.test(region),
+    'The preset-3 ruleset must not carry raw hex — colours come from the token map',
+  );
+  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 3 must not leak the preset-2 warm orange');
+  assert.ok(!css.includes('margin:18px 20px 18px 14px'), 'Preset 3 must not re-impose the stage card margins');
   assert.ok(
     (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
     'Preset 3 CSS must have balanced braces',
   );
 });
 
-test('buildPreset4Css implements Lapis Lazuli deep-sea blue gradient (light only, four swatch stops, no orange)', () => {
+test('buildPreset4Css implements Lapis Lazuli as a full LIGHT UI with a 5-role color system', () => {
   const css = buildPreset4Css();
   assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]`));
   assert.ok(
-    css.includes('linear-gradient(135deg,#EFF3F7 0%,#E4E8E4 48%,#D7DFE7 100%)'),
-    'Canvas must flow from the #E4E8E4 pale-mist swatch stop',
+    css.includes('linear-gradient(135deg,#EEF3F8 0%,#E4E8E4 48%,#D7E1EC 100%)'),
+    'Canvas must be a pale-mist light gradient faithful to the swatch card',
   );
   assert.ok(
     css.includes('#19213D') && css.includes('#3E6D8C') && css.includes('#87ADE4') && css.includes('#E4E8E4'),
     'All four swatch-card stops (deep navy, steel blue, bright azure, pale mist) must be present',
   );
-  assert.ok(css.includes('linear-gradient(135deg,#87ADE4 0%,#3E6D8C 100%)'), 'Primary send button must use the azure→steel brand gradient');
-  assert.ok(css.includes('rgba(62,109,140,0.34)'), 'Steel-blue hairline edges must be present');
+  assert.ok(css.includes('linear-gradient(135deg,#3E6D8C 0%,#46759B 55%,#4A7799 100%)'), 'Primary button must use the steel brand gradient with AA white ink');
+  assert.ok(css.includes('rgba(62,109,140,0.42)'), 'Steel-blue structural hairlines must be present');
   assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 4 must not leak the preset-2 warm orange');
   assert.ok(!css.includes('backdrop-filter:blur'), 'Preset 4 must avoid backdrop-filter to keep painting cheap');
+  // 5-role system: navy ink on pale neutral canvas, steel primary, azure accent.
   assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-label-primary'], '#19213D');
   assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-label-secondary'], '#3E6D8C');
   assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-state-business-primary'], '#87ADE4');
   assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-bg-base'], '#E4E8E4');
+  // Status role — cool-leaning success/warning/danger tokens present.
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-state-success'], '#2E7D6B');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-state-warning'], '#8A5E28');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-state-danger'], '#B05252');
+  // Full-surface coverage: containers, form controls, cards, tabs, menus, tooltip.
+  for (const sel of [
+    '.wSkVaW_body', '.pI_x6G_sidebarCol', '.uV2eYG_card', '.uV2eYG_scroll',
+    '._8HJdBW_themeCube', '.dt-page', '.dsh-ghub-main', 'input',
+    '#dsh-themed-tooltip-card', '.dsh-preset-oval-thumb', '.wSkVaW_browserTabActive',
+  ]) {
+    assert.ok(css.includes(sel), `Full restyle must cover ${sel}`);
+  }
   assert.ok(
     (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
     'Preset 4 CSS must have balanced braces',
@@ -188,8 +288,9 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     'Shared CSS must ship the preset-3 ruleset and keep the stock light/dark fallbacks from overriding it',
   );
   assert.ok(
-    runtimeCode.includes('label.includes("预设 3") || label.includes("Preset 3")'),
-    'Theme-cube tooltip must describe the preset-3 silver/sky-blue theme',
+    runtimeCode.includes('label.includes("液态玻璃") || label.includes("Liquid Glass")') &&
+      runtimeCode.includes('液态玻璃'),
+    'Theme-cube tooltip must describe the preset-3 液态玻璃 theme',
   );
   assert.ok(
     css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]{`) &&
@@ -197,8 +298,12 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     'Shared CSS must ship the preset-4 ruleset and keep the stock light/dark fallbacks from overriding it',
   );
   assert.ok(
-    runtimeCode.includes('label.includes("预设 4") || label.includes("Preset 4")') &&
+    runtimeCode.includes('label.includes("青金石") || label.includes("Lapis Lazuli")') &&
       runtimeCode.includes(`themeId === "${PRESET4_ID}"`),
-    'Theme-cube tooltip must describe preset-4 and runtime must force light color scheme for it',
+    'Theme-cube tooltip must describe the 青金石 theme and runtime must handle it',
+  );
+  assert.ok(
+    runtimeCode.includes(`themeId === "${PRESET4_ID}"`) && runtimeCode.includes(`colorScheme = "light"`),
+    'Runtime must keep 青金石 as a light theme with light native controls',
   );
 });

@@ -4,6 +4,11 @@
 appId: ai.deepseek.harness.yxx
 productName: DeepSeek Harness YXX
 
+# Package the Electron runtime already installed in node_modules (the same
+# 45.3.3 build). Otherwise electron-builder downloads its own Electron zip and
+# hangs in networks where GitHub release assets are unreachable.
+electronDist: node_modules/electron/dist
+
 directories:
   output: dist-desktop-YXX
   buildResources: electron/build

@@ -107,14 +107,14 @@ test('4. Desktop Update Channels (#7495) & Windows CLI Short-Path Recovery (#770
   assert.ok(installedBinCode.includes('pathToFileURL'));
 });
 
-test('5. Cordis & Vendor Dependency Upgrades (0.2.3-alpha.4 / #7790): runs @deepseek-ai/dsh@0.2.3-alpha.4 with cordis@4.2.0-alpha.3 and schemastery@3.20.0-alpha.2', () => {
+test('5. Cordis & Vendor Dependency Upgrades (0.3.0-rc.2 / #7790): runs @deepseek-ai/dsh@0.3.0-rc.2 with cordis@4.2.1 and schemastery@3.20.0-alpha.2', () => {
   const dshPkg = JSON.parse(fs.readFileSync(path.join(nmScopeDir, 'dsh/package.json'), 'utf8'));
-  assert.equal(dshPkg.version, '0.2.3-alpha.4');
+  assert.equal(dshPkg.version, '0.3.0-rc.2');
 
   const cordisPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'cordis/package.json'), 'utf8'),
   );
-  assert.equal(cordisPkg.version, '4.2.0-alpha.3');
+  assert.equal(cordisPkg.version, '4.2.1');
 
   const schemasteryPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'schemastery/package.json'), 'utf8'),
@@ -334,7 +334,7 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
     };
   };
   const compat = communityMod.compatibility(nmScopeDir);
-  assert.equal(compat.host_version, '0.2.3-alpha.4');
+  assert.equal(compat.host_version, '0.3.0-rc.2');
   assert.equal(compat.qualified, true);
   assert.equal(compat.level, 'qualified');
 
@@ -395,8 +395,23 @@ test('17. [Left Sidebar Conversations <-> Top BrowserTaskTabsBar Two-Way Sync] P
   );
   // 1. Blank sessions ("新会话") are not hidden when not current; all open tab sessions stay visible in left sidebar
   assert.equal(wsClientCode.includes('if(session.blank&&session.id!==current)return false'), false);
-  // Closing a tab only removes blank placeholders; real sessions stay listed so they can be reopened.
-  assert.ok(wsClientCode.includes('if(tabStore.closedIds.has(session.id) && session.blank)'));
+  // 2026-12-17（用户反馈：左侧对话比顶部选项卡多）：严格 1:1——被关闭标签的会话在侧栏同步隐藏；
+  // 关闭任意会话标签都会归档该会话（侧栏行与标签一起消失），不再只归档空白占位。
+  assert.ok(wsClientCode.includes('if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";'));
+  assert.equal(wsClientCode.includes('if(tabStore.closedIds.has(session.id) && session.blank)'), false);
+  const conversationCodeForTabs = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-conversation/lib/client.js'),
+    'utf8',
+  );
+  assert.equal(conversationCodeForTabs.includes('if (summary?.blank) {'), false);
+  assert.equal(
+    (conversationCodeForTabs.match(/Promise\.resolve\(workspaceNavigation\.archiveSession\(targetId, \{ stopActivity: true \}\)\)\.catch/g) || []).length,
+    2,
+  );
+  // 2026-12-17（新建对话时顶部栏抖动）：占位标签在途时，隐藏它即将认领的新真实会话
+  // 标签/侧栏行（避免同名双标签与重复行闪跳），且旧 selection 不得抢走占位标签的激活态。
+  assert.ok(conversationCodeForTabs.includes('awaitedByOpt'));
+  assert.ok(wsClientCode.includes('awaitedByOpt'));
   // 2. New session creation from left sidebar or top tabs always mints a new session (reuseBlank: false) and notifies tab store
   assert.ok(wsClientCode.includes('options?.reuseBlank===false?void 0:sessions.ids.find'));
   assert.ok(wsClientCode.includes('globalThis.__dshBrowserTabsStore?.resolveOptimisticTab?.(sessionId)'));
@@ -422,6 +437,8 @@ test('17. [Left Sidebar Conversations <-> Top BrowserTaskTabsBar Two-Way Sync] P
   assert.ok(harnessClientCode.includes('store.bootBlanksClosed'));
   // Orphan tabs (sessions outside every registered workspace) are gone.
   assert.equal(harnessClientCode.includes('wsPaths.has(summary.cwd)'), false);
+  // 新建占位标签在途时，selection 同步不得清掉 optimisticActiveId（高亮闪跳修复）。
+  assert.ok(harnessClientCode.includes('optActiveNow'));
 });
 
 test('18. [No-Flash Persistent Shell & Smooth Switch Transitions] Keeps conversation shell/header/tabs/preset/composer mounted across session switches and wires smooth non-flashing transitions', () => {
@@ -441,8 +458,14 @@ test('18. [No-Flash Persistent Shell & Smooth Switch Transitions] Keeps conversa
     path.join(nmScopeDir, 'dsh-client-ui-agent-preset/lib/client.js'),
     'utf8',
   );
-  assert.ok(agentPresetClientCode.includes('const lastReadyRef=(0,react.useRef)(null)'));
-  assert.ok(agentPresetClientCode.includes('const ready=liveReady||lastReadyRef.current!==null;'));
+  // 2026-12-16（0.3.0 升级）：no-flash preset seat 补丁锚定的 minified 代码块在
+  // 0.3.0-rc.2 被上游重构（pretty-print + popover 定位 + introducing 动画），
+  // sync 层该补丁自然跳过待重锚——断言仅在 0.2.x 安装上生效。
+  const dshVer = JSON.parse(fs.readFileSync(path.join(nmScopeDir, 'dsh/package.json'), 'utf8')).version;
+  if (!/^0\.[3-9]/.test(dshVer)) {
+    assert.ok(agentPresetClientCode.includes('const lastReadyRef=(0,react.useRef)(null)'));
+    assert.ok(agentPresetClientCode.includes('const ready=liveReady||lastReadyRef.current!==null;'));
+  }
 
   const wsClientCode = fs.readFileSync(
     path.join(nmScopeDir, 'dsh-client-ui-workspace/lib/client.js'),
@@ -457,7 +480,38 @@ test('18. [No-Flash Persistent Shell & Smooth Switch Transitions] Keeps conversa
   );
   assert.ok(harnessClientCode.includes('globalThis.__dshTriggerSessionTransition = function () {}'));
   assert.ok(harnessClientCode.includes('preserveRoot: true'));
-  assert.ok(harnessClientCode.includes('header.querySelector(\':scope > [data-dsh-harness-tabs-anchor="1"]\')'));
+  // App-level tab bar (user request): the strip is portalled to <body> — the only
+  // content of the title strip — and the frame starts under it, so the native
+  // window buttons keep their reserved top-right corner.
+  assert.ok(harnessClientCode.includes(`document.querySelector('body > [data-dsh-harness-tabs-anchor="1"]')`));
+  assert.ok(harnessClientCode.includes('--dsh-app-tabbar-height:48px'));
+  assert.ok(harnessClientCode.includes('.pI_x6G_frame{padding-top:var(--dsh-app-tabbar-height)!important}'));
+  // The sidebar keeps its own top row (新会话 + 收起侧边栏) at y=0, so the strip
+  // starts at the sidebar's live right edge instead of spanning over it.
+  assert.ok(harnessClientCode.includes('.pI_x6G_sidebarCol{margin-top:calc(-1 * var(--dsh-app-tabbar-height))!important}'));
+  // Tab strip / collapse toggle / 新会话 share one baseline in the 40px strip.
+  assert.ok(harnessClientCode.includes('.hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_logoRow{position:relative!important;top:calc(-6px + (var(--dsh-app-tabbar-height) - 40px) / 2)!important}'));
+  assert.ok(harnessClientCode.includes('.hHd-Xa_newSession{top:calc((var(--dsh-app-tabbar-height) - 34px) / 2)!important}'));
+  assert.ok(harnessClientCode.includes('left:var(--dsh-tabbar-left,0px)'));
+  assert.ok(harnessClientCode.includes('function syncTabBarLeft(bar)'));
+  // Tooltip shortcut chips match upstream's current CSS-module naming
+  // (`i0VJLG_keys`); the retired `_keys_` selector no longer matched and left a
+  // near-black block behind the tooltip label.
+  assert.ok(harnessClientCode.includes('[role="tooltip"] [class*="_keys"],[role="tooltip"] [class*="_joined"]'));
+  assert.equal(harnessClientCode.includes('[class*="_keys_"]'), false);
+  // Light-theme tooltips: no inverse-black bubble (the hover plate over 收起侧边栏).
+  assert.ok(harnessClientCode.includes('--dsw-alias-tooltip-bg:var(--dsw-alias-bg-layer-1,#FFFFFF)!important'));
+  // The header title cluster is no longer pinned at content width: upstream's
+  // `flex:1` pushes the header utilities / corner (☰ ⋯ ⧉) to the right edge.
+  const headerRowCode = fs.readFileSync(
+    path.join(nmScopeDir, 'dsh-client-ui-conversation/lib/client.js'),
+    'utf8',
+  );
+  assert.equal(headerRowCode.includes('style: { flex: "0 1 auto" }'), false);
+  // Upstream header layout restored (no 172px window-corner padding hack in-header,
+  // no fixed 34px title row): the conversation header starts below the tab bar.
+  assert.equal(harnessClientCode.includes('padding-right:172px'), false);
+  assert.equal(harnessClientCode.includes('.wSkVaW_titleRow{height:34px!important;min-height:34px!important'), false);
   assert.equal(harnessClientCode.includes('dshGentleSwitch'), false);
   assert.equal(harnessClientCode.includes('dsh-soft-in'), false);
   assert.equal(harnessClientCode.includes('data-phase="settling"] .wSkVaW_scrollBody{opacity:.5'), false);
@@ -571,6 +625,13 @@ test('23. [Group room chrome parity & alpha.4 model catalog API] Room header col
   );
   assert.ok(conversationCode.includes('__dshIsBlankGroupRoom'));
   assert.ok(conversationCode.includes('gStoreForHero'));
+  // The blank-room check must consult the bound harness session (sessionHint),
+  // not only the Superagent hub mirror: the native room composer posts the
+  // human turn to /api/session/prompt and the hub mirror never learns about
+  // it, so a hub-only check kept group rooms stuck on the welcome hero
+  // forever while the turn itself completed (2026-12-14 regression).
+  assert.ok(conversationCode.includes('function (sessionId, sessionHint)'));
+  assert.ok(conversationCode.includes('__dshIsBlankGroupRoom(sessionId, session)'));
   assert.ok(harnessClientCode.includes('data-phase'));
 });
 

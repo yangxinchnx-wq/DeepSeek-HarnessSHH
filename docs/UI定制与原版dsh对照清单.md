@@ -15,8 +15,12 @@
 | 项目 | 内容 |
 |---|---|
 | **preset-2「预设 1」**（id 仍为 `preset-2`） | 仅浅色：`#E4E4E6` 画布、`#EFEFF2` 毛玻璃面板、`#DCDCE0` 凹陷井（engraved inner shadows）、`#FF6A2B` 橙色强调（**当前启用**） |
-| 令牌替换 | `--dsw-alias-*` / `--dsw-specific-*` 30+ 个设计变量整体覆盖（输入框、菜单、气泡、侧栏、滚动条、选中态） |
+| **preset-3「液态玻璃」**（id 仍为 `preset-3`） | 仅浅色：Aurora 中性底 `#FAF9F6`（画布保持纯 surface-base，**其上不叠任何背景**——靛蓝光场曾被审计判为违反 DESIGN.md 并已移除，玻璃靠自身材质显形）；真实折射玻璃材质落在**导航层**（侧栏列、顶栏）与**唯一浮动卡片**（输入区 `.uV2eYG_card`），玻璃参数 `blur 16px / saturate 1.6 / alpha 0.14 / border 0.28 / shadow 0.22` 全部来自 `PRESET3_GLASS_TOKENS`；**填充是冷中性色 `rgba(107,114,128,.14)` 而非白色覆盖**（白叠白等于没画），再配 1px 高光边缘与接触阴影，玻璃才被眼睛读出来；输入内井、菜单、悬浮说明卡为实色板（正文不落玻璃、玻璃不套玻璃）；无 `backdrop-filter` 或 `prefers-reduced-transparency` 时降级为实色面板 |
+| 令牌替换 | `--dsw-alias-*` / `--dsw-specific-*` 30+ 个设计变量整体覆盖（输入框、菜单、气泡、侧栏、滚动条、选中态）；preset-3 另发布 `--glass-*` 五个玻璃 token |
+| 令牌归位 | 四套主题的原始色值全部收进 `src/utils/design-tokens.ts`（唯一 token 源，闸门按 `design-tokens` 排除）；preset-3 规则集源码级零裸色，由测试锁定 |
+| 玻璃降级 | `@supports not (backdrop-filter)` → 实色面板；`prefers-reduced-transparency: reduce` → 实色面板；`prefers-reduced-motion: reduce` → 关闭过渡 |
 | 自研 Tooltip | `#dsh-themed-tooltip-card` 多列提示卡片（标题/标签/双列/页脚），替代原生 title 提示；数据源是各组件的 `data-dsh-tip-*` 属性 |
+| 主题方块图标 | 每个预设一枚专属图标：preset-2 新拟态井、preset-3 **液态玻璃透镜**（`preset3-glass-icon`）、preset-4 青金石 |
 | 主题运行时 | `buildLuminexCanvasRuntimeCode()` 注入 canvas 动效 + 主题切换广播（body `data-dsh-theme-id`） |
 
 ## 2. 外壳层 —— `electron/main.mjs`
@@ -65,7 +69,7 @@
 | 区域 | 原版 dsh | 现在 |
 |---|---|---|
 | 顶栏 | 官方 logo 行 | 自绘浏览器式会话标签栏 |
-| 主题 | 官方深/浅色 | 极简橙（id `preset-2`）新拟态暖橙浅色 + 预设 3（id `preset-3`）银白拉丝金属 + 天蓝强调浅色 |
+| 主题 | 官方深/浅色 | 极简橙（id `preset-2`）新拟态暖橙浅色 + 液态玻璃（id `preset-3`）= Aurora 中性底 #FAF9F6，侧栏/顶栏/输入卡为 16px 模糊 · 1.6 倍饱和度的折射玻璃，靛蓝 #4F46E5 为唯一强调色 |
 | 侧栏 | 工作区树 + 会话列表 | + 固定入口（插件/Superagent/自动化任务/破甲控制台）+ 群组文件夹（可拖拽）+ 群房间 |
 | 提示 | 原生 tooltip | 定制多列提示卡片 |
 | 新建会话 | 复用空白会话 | 每次新会话并自动开标签 |

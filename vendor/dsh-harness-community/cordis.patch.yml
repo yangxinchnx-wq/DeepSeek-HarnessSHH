@@ -11,3 +11,11 @@
       name: dsh-harness-community
       config:
         enabled: true
+    # Experimental stats conversation view (统计 pill): the package ships no
+    # bundle patch of its own, so declare the composition row here — same
+    # mechanism the harness plugin itself uses. Requires a server restart to
+    # take effect (composition rows are built at dsh app boot).
+    - id: ui-stats
+      name: '@deepseek-ai/dsh-experimental-client-ui-stats'
+      config:
+        enabled: true

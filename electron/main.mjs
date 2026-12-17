@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,7 +11,10 @@ import { fileURLToPath } from 'node:url';
 const APP_PORT = Number(process.env.PORT || 3000);
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 const READY_TIMEOUT_MS = 90_000;
-const OVERLAY_HEIGHT = 52; // matches .wSkVaW_header / .hHd-Xa_logoRow strip
+// Height of the app's own title strip (the tab bar): the native min/max/close
+// block is drawn centered in this band, right of the tab strip's reserved corner.
+// Keep in sync with --dsh-app-tabbar-height in the plugin CSS.
+const OVERLAY_HEIGHT = 48;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // App icon (DeepSeek whale): window/taskbar icon in dev mode. electron-builder
 // picks electron/build/icon.ico up automatically for the packaged exe/installer.
@@ -26,6 +30,15 @@ const APP_ICON = path.join(__dirname, 'build', 'icon.ico');
 if (process.env.DSH_DISABLE_GPU) {
   app.disableHardwareAcceleration();
 }
+// Dev auto-reload correctness: plugin bundles are served under a revisioned URL
+// with `immutable` caching, and the revision may be generated before the freshly
+// synced file is visible to the server. With the HTTP cache disabled in dev every
+// reload really re-downloads and executes the current bundle (localhost only, so
+// the cost is negligible). Packaged builds keep the normal cache.
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch('disable-http-cache');
+}
+
 // Windows' native window-occlusion tracker can stick in "occluded" after
 // focus/coverage changes and then throttle painting forever: the window keeps
 // showing a stale frame while the DOM, clicks and state all keep working
@@ -41,6 +54,28 @@ function resolveServerRoot() {
   // Dev: the shell lives in the project root, so does the server tree.
   // Packaged: electron-builder puts the server tree under resources/server
   // (see electron-builder.yml extraResources), outside the asar.
+  // NOTE: app.isPackaged is not always reliable when launched from the dev
+  // Electron binary via a wrapper (it can be true even though app.getAppPath()
+  // points at the real project dir), which made every launch spawn against a
+  // non-existent resources/server path (ENOENT) and pop Electron error dialogs.
+  // Pick the first candidate that actually contains the server entrypoints.
+  const candidates = [];
+  if (!app.isPackaged) candidates.push(app.getAppPath());
+  candidates.push(app.getAppPath(), path.resolve(__dirname, '..'), process.cwd());
+  if (app.isPackaged) candidates.push(path.join(process.resourcesPath, 'server'));
+  for (const root of candidates) {
+    try {
+      if (
+        root &&
+        existsSync(path.join(root, 'server.ts')) &&
+        existsSync(path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'))
+      ) {
+        return root;
+      }
+    } catch {
+      // ignore unusable candidate
+    }
+  }
   if (!app.isPackaged) return app.getAppPath();
   return path.join(process.resourcesPath, 'server');
 }
@@ -84,7 +119,14 @@ function spawnServer() {
       // No system Node on PATH — retry with Electron's embedded Node runtime.
       fallbackTried = true;
       console.warn('[electron-shell] system node not found, falling back to Electron runtime');
-      serverChild = startServerProcess(process.execPath, { ELECTRON_RUN_AS_NODE: '1' });
+      const fallback = startServerProcess(process.execPath, { ELECTRON_RUN_AS_NODE: '1' });
+      // Without an error listener a failed fallback spawn throws an uncaught
+      // exception in the main process and Electron pops an "Error" dialog.
+      fallback.on('error', (fallbackErr) => {
+        if (serverChild === fallback) serverChild = null;
+        console.error('[electron-shell] fallback server spawn failed:', fallbackErr?.message || fallbackErr);
+      });
+      serverChild = fallback;
       void waitForServerAndShow(); // re-arm readiness for the fallback process
     } else {
       console.error('[electron-shell] failed to spawn server:', err);
@@ -117,8 +159,25 @@ function waitForServer(timeoutMs) {
   return new Promise((resolve, reject) => {
     const probe = () => {
       const req = http.get(APP_URL, (res) => {
-        res.resume();
-        resolve(res.statusCode || 200);
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          if (body.length < 6000) body += chunk;
+        });
+        res.on('end', () => {
+          // Express listening on :3000 is not enough: until the dsh web child
+          // prints its launch token the proxy can answer with a bare
+          // "unauthorized" or a proxy-error page. Only treat a real HTML app
+          // shell as ready so the first window load never lands on those pages.
+          const looksLikeApp = res.statusCode === 200 && body.length > 1500 && /<html|<!doctype html/i.test(body);
+          if (looksLikeApp) {
+            resolve(res.statusCode || 200);
+          } else if (Date.now() - startedAt > timeoutMs) {
+            reject(new Error(`server did not become ready within ${timeoutMs / 1000}s at ${APP_URL}`));
+          } else {
+            setTimeout(probe, 500);
+          }
+        });
       });
       req.on('error', () => {
         if (Date.now() - startedAt > timeoutMs) {
@@ -132,9 +191,39 @@ function waitForServer(timeoutMs) {
   });
 }
 
+// The Express proxy on :3000 answers as soon as it listens, but the dsh web UI
+// on :3080 is spawned asynchronously and can take several more seconds. Loading
+// the window before :3080 accepts connections shows the proxy's
+// "deepseek harness proxy error: connect ECONNREFUSED 127.0.0.1:3080" page.
+function waitForDshWeb(port, timeoutMs) {
+  const startedAt = Date.now();
+  return new Promise((resolve, reject) => {
+    const probe = () => {
+      const socket = net.connect({ host: '127.0.0.1', port });
+      socket.setTimeout(1500);
+      socket.once('connect', () => {
+        socket.destroy();
+        resolve(true);
+      });
+      const retry = () => {
+        socket.destroy();
+        if (Date.now() - startedAt > timeoutMs) {
+          reject(new Error(`dsh web did not become ready within ${timeoutMs / 1000}s at 127.0.0.1:${port}`));
+        } else {
+          setTimeout(probe, 400);
+        }
+      };
+      socket.once('error', retry);
+      socket.once('timeout', retry);
+    };
+    probe();
+  });
+}
+
 async function waitForServerAndShow() {
   try {
     await waitForServer(READY_TIMEOUT_MS);
+    await waitForDshWeb(3080, READY_TIMEOUT_MS);
   } catch (err) {
     if (bootFailed) return;
     bootFailed = true;
@@ -189,8 +278,12 @@ function applyOverlay(win, report) {
   const base = overlayForReport(report);
   const symbolColor = knownTheme ? base.symbolColor : (report?.fg ? cssColorToHex(report.fg, base.symbolColor) : base.symbolColor);
   try {
-    win.setTitleBarOverlay({ ...base, color: '#00000000', symbolColor });
-    console.log(`[electron-shell] overlay: transparent / ${symbolColor} (theme=${themeId || 'default'})`);
+    // `height` MUST be passed on every update: omitting it makes Electron fall back
+    // to the platform default caption height (32px), which re-centers the native
+    // min/max/close block 4px higher than the app's 40px tab strip — the row then
+    // reads as vertically misaligned with the tabs / 新会话.
+    win.setTitleBarOverlay({ ...base, color: '#00000000', symbolColor, height: OVERLAY_HEIGHT });
+    console.log(`[electron-shell] overlay: transparent / ${symbolColor} (theme=${themeId || 'default'}, h=${OVERLAY_HEIGHT})`);
   } catch (err) {
     console.warn('[electron-shell] setTitleBarOverlay failed:', err?.message);
   }
@@ -499,6 +592,43 @@ let serverLogTail = '';
 let mainWindow = null;
 let fallbackTried = false;
 let bootFailed = false;
+
+// Dev auto-reload: `npm run dev:watch` re-runs the client boot sync whenever the
+// plugin/patch sources change and then POSTs to this loopback endpoint. No stamp
+// files / mtime polling — the watcher pushes, the shell reloads. Packaged builds
+// never open the port.
+const DEV_RELOAD_PORT = 47821;
+function reloadForDevSync() {
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) return;
+  console.log('[electron-shell] dev sync received — reloading window');
+  // Plugin bundles are served under a revisioned URL with `immutable` caching and
+  // the revision may be computed before the freshly synced file is visible, so a
+  // plain reload can still execute the previous bundle. Drop the HTTP cache first
+  // (dev only) so every auto-reload really evaluates the new code.
+  win.webContents.session
+    .clearCache()
+    .catch(() => {})
+    .finally(() => {
+      if (!win.isDestroyed()) win.webContents.reloadIgnoringCache();
+    });
+}
+if (!app.isPackaged) {
+  const devReloadServer = http.createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/reload') {
+      res.writeHead(202, { 'content-type': 'text/plain' }).end('reloading');
+      reloadForDevSync();
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  devReloadServer.on('error', (err) => {
+    console.warn(`[electron-shell] dev reload endpoint unavailable: ${err?.message}`);
+  });
+  devReloadServer.listen(DEV_RELOAD_PORT, '127.0.0.1', () => {
+    console.log(`[electron-shell] dev reload endpoint: http://127.0.0.1:${DEV_RELOAD_PORT}/reload`);
+  });
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {

@@ -19,15 +19,18 @@ const FLUSH_SYNC_NEW =
 const BROWSER_TAB_CSS_APPEND =
   '.wSkVaW_header{box-sizing:border-box;align-items:center;background:var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base))}' +
   '.wSkVaW_headerBlank{border-bottom:.5px solid var(--dsw-alias-border-l3)!important;box-sizing:border-box}' +
-  '.wSkVaW_titleRow{height:34px!important;min-height:34px!important;align-items:center;gap:8px!important;min-width:0;overflow:hidden;flex:1}' +
-  '.wSkVaW_titleRow .wSkVaW_titleRow{flex:0 1 auto!important;padding-inline-start:0!important}' +
+  // The title row keeps the upstream geometry (min-height:30px, container query);
+  // the tab strip lives in its own app-level bar now, so no 34px/172px hacks.
   '.wSkVaW_browserTabsBar{display:flex;align-items:center;gap:6px;min-width:0;flex:1;height:34px;overflow-x:hidden;scrollbar-width:none;padding:0;-webkit-app-region:drag;position:relative;scroll-behavior:auto}' +
   '.wSkVaW_browserTabsBar[data-overflow=true]{overflow-x:auto}' +
   '.wSkVaW_browserTabsBar::-webkit-scrollbar{display:none}' +
   '.wSkVaW_browserTab{display:inline-flex;align-items:center;gap:8px;height:34px;width:168px;min-width:168px;max-width:168px;flex:0 0 168px;padding:0 8px 0 10px;border-radius:9999px;border:1px solid var(--dsw-alias-border-l3, rgba(128,128,128,.16));background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);color:var(--dsw-alias-label-secondary);font-size:13px;line-height:18px;cursor:pointer;user-select:none;transition:background-color .22s cubic-bezier(.22,1,.36,1),border-color .22s cubic-bezier(.22,1,.36,1),color .18s ease,box-shadow .24s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1);position:relative;box-sizing:border-box;touch-action:none}' +
+  // 新标签入场过渡（2026-12-17）：柔和淡入 + 轻微左移，替代生硬的瞬间弹出。
+  '.wSkVaW_browserTab{animation:dshTabIn .22s cubic-bezier(.22,1,.36,1) both}' +
+  '@keyframes dshTabIn{from{opacity:0;transform:translateX(-8px) scale(.97)}to{opacity:1;transform:none}}' +
   '.wSkVaW_browserTab:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}' +
   '.wSkVaW_browserTabActive{background:var(--dsw-specific-bubble-highlight, #FFFFFF);border-color:var(--dsw-alias-state-business-primary, #FF6A2B);border-width:1px;color:var(--dsw-alias-label-primary, #1F2329);font-weight:600;box-shadow:inset 0 0 0 .5px var(--dsw-alias-state-business-primary, #FF6A2B),0 2px 6px var(--dsw-alias-state-business-tertiary, rgba(255,106,43,.12))}' +
-  '.wSkVaW_browserTabDragging{z-index:10;cursor:grabbing!important;box-shadow:0 4px 12px rgba(0,0,0,.16)!important;transition:none!important;background:var(--dsw-alias-bg-base)!important}' +
+  '.wSkVaW_browserTabDragging{z-index:10;cursor:grabbing!important;box-shadow:0 4px 12px rgba(0,0,0,.16)!important;transition:none!important;animation:none!important;background:var(--dsw-alias-bg-base)!important}' +
   '.wSkVaW_browserTabIcon{width:14px;height:14px;flex:none;color:var(--dsw-alias-label-tertiary);display:inline-flex;align-items:center;justify-content:center;pointer-events:none;transition:color .2s ease}' +
   '.wSkVaW_browserTabActive .wSkVaW_browserTabIcon{color:var(--dsw-alias-state-business-primary, #FF6A2B)}' +
   '.wSkVaW_browserTabTitle{display:inline-flex;align-items:baseline;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-align:left}' +
@@ -49,7 +52,6 @@ const BROWSER_TAB_CSS_APPEND =
   // the add button, close buttons and the rename input keep working.
   '[data-dsh-harness-portal="tabs-bar"]{-webkit-app-region:drag}' +
   '.wSkVaW_browserTab,.wSkVaW_browserTabAdd,.wSkVaW_browserTabClose{-webkit-app-region:no-drag}' +
-  'body[data-dsh-desktop="1"] .wSkVaW_header{padding-right:172px!important}' +
   // Session switches remount the workspace root; a toggling scrollbar shifts
   // the layout horizontally ("global jitter"). Reserve the gutter instead.
   '.wSkVaW_scrollBody{scrollbar-gutter:stable!important}' +
@@ -116,9 +118,16 @@ const BROWSER_TAB_CSS_APPEND =
 const BROWSER_TASK_TABS_COMPONENT = `
 		// A group room with no human message is still an empty chat: let it use the same
 		// welcome hero (workspace/mode chips + centred composer) as a fresh session.
+		// The room's chat lives in the bound harness session: the native composer
+		// posts the human turn THERE (/api/session/prompt) and the Superagent hub
+		// mirror (room.messages) never learns about it. A sessionHint that already
+		// has content, is running, or had a prompt attempted therefore proves the
+		// room is no longer blank — a hub-only check kept group rooms stuck on the
+		// welcome hero forever while the turn itself completed fine.
 		if (typeof globalThis.__dshIsBlankGroupRoom !== "function") {
-			globalThis.__dshIsBlankGroupRoom = function (sessionId) {
+			globalThis.__dshIsBlankGroupRoom = function (sessionId, sessionHint) {
 				try {
+					if (sessionHint && (sessionHint.blank === false || sessionHint.running === true || sessionHint.promptAttempted === true)) return false;
 					var g = globalThis.__dshGroupHubStore;
 					if (!g || !sessionId || typeof g.getRoomForSession !== "function") return false;
 					var roomId = g.getRoomForSession(sessionId);
@@ -239,8 +248,16 @@ const BROWSER_TASK_TABS_COMPONENT = `
 										store.order.push(realId);
 									}
 								}
-								if (store.optimisticActiveId === firstOptKey) store.optimisticActiveId = void 0;
-								store.activeSessionId = realId;
+								// Claim this real session so another pending optimistic tab cannot
+								// bind to the same session id (rapid 新会话 clicks).
+								store.claimedOptSessions = store.claimedOptSessions || new Set();
+								store.claimedOptSessions.add(realId);
+								const wasAwaiting = store.optimisticActiveId === firstOptKey;
+								if (wasAwaiting) store.optimisticActiveId = void 0;
+								// Only steer the active tab when this tab is still the one the user
+								// is waiting on — switching to another session mid-creation must not
+								// have its highlight stolen back ("窜").
+								if (wasAwaiting || !store.activeSessionId) store.activeSessionId = realId;
 								store.emit();
 								return;
 							}
@@ -334,6 +351,16 @@ const BROWSER_TASK_TABS_COMPONENT = `
 				const isSidebarVisible = (summary) => {
 					if (!summary || !summary.id || summary.origin === "subagent") return false;
 					if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;
+					// 新建对话的在途占位标签（optimisticTabs）即将认领的新真实会话，不能再多渲染
+					// 一个同名标签：否则创建瞬间会同时出现「占位标签 + 真实会话标签」，标签条被挤两次、
+					// 宽度/位置来回跳（顶部栏抖动）。等 resolveOptimisticTab() 原地替换占位后再生效。
+					if (!store.stableKeys.has(summary.id) && !(store.claimedOptSessions && store.claimedOptSessions.has(summary.id))) {
+						let awaitedByOpt = false;
+						for (const optMeta of store.optimisticTabs.values()) {
+							if (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(summary.id)) { awaitedByOpt = true; break; }
+						}
+						if (awaitedByOpt) return false;
+					}
 					// A session that belongs to a group room is represented by the room's
 					// own __room__ tab. Letting its bound session through (the old
 					// "blank group room" exception) produced TWO tabs for one room — and
@@ -341,8 +368,9 @@ const BROWSER_TASK_TABS_COMPONENT = `
 					if (liveGroupHub?.getRoomForSession?.(summary.id)) return false;
 					if (store.noTabsHomeMode && (summary.id === store.homeStandbySessionId || summary.blank)) return false;
 					// Blank ("新会话") placeholders behave like any other open session: one
-					// tab each, kept until their tab is closed (createNewTab closes the
-					// previous unused placeholder). Hiding non-current blanks made a row
+					// tab each, kept until their tab is closed (2026-12-15: creation no longer
+					// closes blanks — created conversations accumulate). Hiding non-current
+					// blanks made a row
 					// vanish whenever the user switched to another session or a room.
 					return true;
 				};
@@ -355,30 +383,11 @@ const BROWSER_TASK_TABS_COMPONENT = `
 						if (!id || validSet.has(id)) continue;
 						const summary = byId[id];
 						if (!isSidebarVisible(summary)) continue;
-						if (!store.order.includes(id) && !store.stableKeys.has(id) && store.optimisticTabs.size > 0) {
-							const firstOptKey = store.optimisticTabs.keys().next().value;
-							const optMeta = firstOptKey !== void 0 ? store.optimisticTabs.get(firstOptKey) : void 0;
-							if (firstOptKey !== void 0 && !optMeta?.knownIds?.has(id)) {
-								store.optimisticTabs.delete(firstOptKey);
-								store.stableKeys.set(id, firstOptKey);
-								const custom = store.customTitles.get(firstOptKey);
-								if (custom !== void 0) {
-									store.customTitles.delete(firstOptKey);
-									store.customTitles.set(id, custom);
-								}
-								if (optMeta?.roomId) {
-									liveGroupHub?.bindSessionToRoom?.(id, optMeta.roomId, optMeta.title, firstOptKey);
-									const optIdx = store.order.indexOf(firstOptKey);
-									if (optIdx !== -1) store.order.splice(optIdx, 1);
-								} else {
-									liveGroupHub?.unbindSession?.(id);
-									const optIdx = store.order.indexOf(firstOptKey);
-									if (optIdx !== -1) store.order[optIdx] = id;
-								}
-								if (store.optimisticActiveId === firstOptKey) store.optimisticActiveId = void 0;
-							}
-						}
-						if (!isSidebarVisible(summary)) continue;
+						// Do NOT guess-pair pending optimistic tabs with arbitrary
+						// newly-seen sessions here. The authoritative 1:1 bind happens in
+						// resolveOptimisticTab(), called with the exact session id from
+						// createInWorkspace()'s promise; guess-pairing could bind a tab to
+						// an unrelated session and leave highlight/content out of sync ("窜").
 						validSet.add(id);
 						validCandidates.push(id);
 					}
@@ -395,6 +404,18 @@ const BROWSER_TASK_TABS_COMPONENT = `
 					if (validSet.has(roomTabId) || store.closedIds.has(roomTabId)) continue;
 					validSet.add(roomTabId);
 					validCandidates.push(roomTabId);
+				}
+				// Keep in-flight "new conversation" optimistic tabs in the strip/order
+				// until their real session id arrives. Dropping them here made the new
+				// tab flicker/miss right after clicking 新会话 on the left.
+				// 群组创建的在途占位（optMeta.roomId）不进标签条：它只做绑定簿记，
+				// 房间标签才是条上唯一代表（否则同名标签一前一后闪现，顶部栏抖动）。
+				for (const optId of store.optimisticTabs.keys()) {
+					const optMetaHere = store.optimisticTabs.get(optId);
+					if (optMetaHere && optMetaHere.roomId) continue;
+					if (validSet.has(optId) || store.closedIds.has(optId)) continue;
+					validSet.add(optId);
+					validCandidates.push(optId);
 				}
 				// Preserve user-established tab order strictly within the live left-sidebar set (workspace sessions + group rooms).
 				// Wait until workspace sessions hydrate before locking group rooms into store.order so initial order matches sidebar top-to-bottom deterministically.
@@ -798,7 +819,7 @@ const BROWSER_TASK_TABS_COMPONENT = `
 			const session = useSession((s) => s);
 			const conversation = useConversation((s) => s);
 			const forceHero = store.noTabsHomeMode || (sessionId !== void 0 && store.closedIds.has(sessionId));
-			const blank = forceHero || session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank" || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId));
+			const blank = forceHero || session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank" || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId, session));
 			void storeRev;
 			return (0, react_jsx_runtime.jsxs)("header", {
 				className: clsx(ConversationRoot_module_css_default.header, blank && ConversationRoot_module_css_default.headerBlank),
@@ -842,6 +863,16 @@ function patchConversationClient(rootDir: string): void {
   }
   let content = fs.readFileSync(filePath, 'utf8');
   if (content.includes('function getDshBrowserTabsStore(')) {
+    // Upgrade: strip the inline `style:{flex:"0 1 auto"}` pinned on the header's
+    // title cluster. It froze the cluster at content width, so the header
+    // utilities (☰ ⋯ ⧉) stayed glued to the title instead of sitting at the
+    // header's right edge (upstream flexes the cluster to fill the row).
+    const clusterPinnedOld = 'className: ConversationRoot_module_css_default.titleCluster,\n\t\t\t\t\tstyle: { flex: "0 1 auto" },\n\t\t\t\t\tchildren: [';
+    const clusterPinnedNew = 'className: ConversationRoot_module_css_default.titleCluster,\n\t\t\t\t\tchildren: [';
+    if (content.includes(clusterPinnedOld)) {
+      content = content.replace(clusterPinnedOld, clusterPinnedNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
     // Upgrade: drop the redundant inline BrowserTaskTabsBar inside titleRow. The
     // harness plugin already portal-mounts the strip into the header's tabs anchor;
     // rendering it here too produced a second (0-width) bar with duplicate tab nodes.
@@ -862,9 +893,46 @@ function patchConversationClient(rootDir: string): void {
     // matching the old workspace rule. Blank group rooms do not surface their
     // bound session, so such sessions must be able to hold a tab again.
     const stripOld = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id) || liveGroupHub?.getRoomForSession?.(summary.id)) return false;';
-    const stripNew = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;\n\t\t\t\t\tif (liveGroupHub?.getRoomForSession?.(summary.id) && !(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id))) return false;';
+    const stripNew = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;\n\t\t\t\t\tif (liveGroupHub?.getRoomForSession?.(summary.id) && !(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id, summary))) return false;';
     if (content.includes(stripOld)) {
       content = content.replace(stripOld, stripNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Fix 2026-12-14: group rooms stuck on the welcome hero forever. The blank
+    // check consulted only the Superagent hub mirror (room.messages), but the
+    // native room composer posts the human turn to the bound harness session
+    // (/api/session/prompt) — the hub never learns about it. The check must
+    // also accept a session hint (content / running / promptAttempted) as
+    // proof that the room is in use. Threads the hint through every call site
+    // that has the session/summary object in scope.
+    const blankHintFnOld = 'globalThis.__dshIsBlankGroupRoom = function (sessionId) {\n\t\t\t\ttry {\n\t\t\t\t\tvar g = globalThis.__dshGroupHubStore;';
+    const blankHintFnNew = 'globalThis.__dshIsBlankGroupRoom = function (sessionId, sessionHint) {\n\t\t\t\ttry {\n\t\t\t\t\tif (sessionHint && (sessionHint.blank === false || sessionHint.running === true || sessionHint.promptAttempted === true)) return false;\n\t\t\t\t\tvar g = globalThis.__dshGroupHubStore;';
+    if (content.includes(blankHintFnOld)) {
+      content = content.replace(blankHintFnOld, blankHintFnNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const blankHintHeaderOld = 'conversationPhase(session, conversation) === "blank" || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId))';
+    const blankHintHeaderNew = 'conversationPhase(session, conversation) === "blank" || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId, session))';
+    if (content.includes(blankHintHeaderOld)) {
+      content = content.replace(blankHintHeaderOld, blankHintHeaderNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const blankHintRootOld = 'const groupBlank = typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId);';
+    const blankHintRootNew = 'const groupBlank = typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId, session);';
+    if (content.includes(blankHintRootOld)) {
+      content = content.replace(blankHintRootOld, blankHintRootNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const blankHintTitleOld = '(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id))) return null;';
+    const blankHintTitleNew = '(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id, session))) return null;';
+    if (content.includes(blankHintTitleOld)) {
+      content = content.replace(blankHintTitleOld, blankHintTitleNew);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const blankHintStripOld = '(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id))) return false;';
+    const blankHintStripNew = '(typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(summary.id, summary))) return false;';
+    if (content.includes(blankHintStripOld)) {
+      content = content.replace(blankHintStripOld, blankHintStripNew);
       if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     }
     const heroFishStub = 'function HeroFish() {\n\t\t\treturn null;\n\t\t}';
@@ -875,17 +943,51 @@ function patchConversationClient(rootDir: string): void {
       content = content.replace(heroFishStub, heroFishUpstream);
       if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     }
+    // Upgrade 2026-12-17（用户反馈：左侧对话比顶部选项卡多 / 归档=删除）：
+    // 关闭任意会话标签都必须归档该会话，让侧栏行与标签一起消失（严格 1:1，
+    // 重启后也一致）；旧逻辑只归档空白占位，非空白会话关闭标签后只剩侧栏行没有选项卡。
+    const closeArchiveBlock = (indent: string) =>
+      indent + '// 关闭会话标签 = 归档该会话：侧栏行与标签同步消失，保持 1:1；\n' +
+      indent + '// 归档可在「视图选项 → 全部对话（显示已归档）」中恢复。\n' +
+      indent + 'try {\n' +
+      indent + '\tPromise.resolve(workspaceNavigation.archiveSession(targetId, { stopActivity: true })).catch(() => {});\n' +
+      indent + '} catch (_e) {}';
+    const closeTabCondRe = /([\t]*)\/\/ Only blank tabs are archived on close[^\n]*\n(?:[\t]*\/\/[^\n]*\n)*[\t]*if \(summary\?\.blank\) \{\n[\t]*workspaceNavigation\.archiveSession\(targetId, \{ stopActivity: true \}\);\n[\t]*\}/;
+    if (closeTabCondRe.test(content)) {
+      content = content.replace(closeTabCondRe, (_m, indent) => closeArchiveBlock(indent));
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    const closeTabRestCondRe = /([\t]*)if \(summary\?\.blank\) \{\n[\t]*workspaceNavigation\.archiveSession\(targetId, \{ stopActivity: true \}\);\n[\t]*\}/;
+    if (closeTabRestCondRe.test(content)) {
+      content = content.replace(closeTabRestCondRe, (_m, indent) => closeArchiveBlock(indent));
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
     const closeTabLastOld = 'workspaceNavigation.startSession();\n\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });';
-    const closeTabLastNew = 'workspaceNavigation.startSession();\n\t\t\t\t\t// Only blank tabs are archived on close (registry cleanup); closing a\n\t\t\t\t\t// real session must not archive it — archived real sessions vanish\n\t\t\t\t\t// from the sidebar permanently once closedIds reset on restart.\n\t\t\t\t\tif (summary?.blank) {\n\t\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t\t\t}';
     if (content.includes(closeTabLastOld)) {
-      content = content.replace(closeTabLastOld, closeTabLastNew);
+      content = content.replace(closeTabLastOld, 'workspaceNavigation.startSession();\n' + closeArchiveBlock('\t\t\t\t\t'));
       if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     }
     const closeTabRestOld = 'store.emit(true);\n\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t};';
-    const closeTabRestNew = 'store.emit(true);\n\t\t\t\tif (summary?.blank) {\n\t\t\t\t\tworkspaceNavigation.archiveSession(targetId, { stopActivity: true });\n\t\t\t\t}\n\t\t\t};';
     if (content.includes(closeTabRestOld)) {
-      content = content.replace(closeTabRestOld, closeTabRestNew);
+      content = content.replace(closeTabRestOld, 'store.emit(true);\n' + closeArchiveBlock('\t\t\t\t') + '\n\t\t\t};');
       if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade 2026-12-17（群组创建顶部栏抖动）：房间创建时占位标签被 unshift 到
+    // 队首、真实房间标签由 enterGroupRoom 追加在队尾——同名标签一前一后闪现再
+    // 消失。房间场景占位标签只做绑定簿记，不再进入标签条顺序。
+    const roomOptBindOld = 'if (targetRoomId && gStore?.bindSessionToRoom) {\n\t\t\t\t\tgStore.bindSessionToRoom(tempId, targetRoomId);\n\t\t\t\t}';
+    if (content.includes(roomOptBindOld)) {
+      const bindIdx = content.indexOf(roomOptBindOld);
+      const unshiftPos = content.indexOf('store.order.unshift(tempId);', bindIdx);
+      if (unshiftPos !== -1 && unshiftPos - bindIdx < 700) {
+        const between = content.slice(bindIdx + roomOptBindOld.length, unshiftPos);
+        content = content.slice(0, bindIdx) + roomOptBindOld +
+          '\n\t\t\t\t// 群组创建：占位标签不进标签条（房间标签由 enterGroupRoom 追加在队尾，占位进队首会造成双重闪现）' +
+          between +
+          'if (!targetRoomId) {\n\t\t\t\t\tstore.order.unshift(tempId);\n\t\t\t\t}' +
+          content.slice(unshiftPos + 'store.order.unshift(tempId);'.length);
+        if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+      }
     }
     const tabRevDead = 'const tabRev = (0, react.useSyncExternalStore)(tabStore.subscribe, tabStore.getSnapshot);\n\t\t\tvoid gRev;\n\t\t\tvoid tabRev;';
     if (content.includes(tabRevDead)) {
@@ -932,6 +1034,13 @@ function patchConversationClient(rootDir: string): void {
       content = content.replace(blankPileOldA, blankPileNew).replace(blankPileOldB, blankPileNew);
       if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     }
+    // Upgrade 2026-12-15: 新建对话不再自动关闭空白占位（用户反馈「最多只能出现
+    // 三个对话」）。创建的对话累积，手动关闭 + bootBlanksClosed 启动清理负责收尾。
+    const blankCloseAllOld = "\t\t\t\tfor (const id of sessSnap.ids ?? []) {\n\t\t\t\t\tconst blankSummary = sessSnap.byId[id];\n\t\t\t\t\tif (!blankSummary || !blankSummary.blank || blankSummary.running || blankSummary.promptAttempted) continue;\n\t\t\t\t\t// A new tab replaces every unused placeholder (including the one the user\n\t\t\t\t\t// is standing on), so the strip never accumulates \"新会话\" tabs/rows.\n\t\t\t\t\tif (gStore?.getRoomForSession?.(id)) continue;\n\t\t\t\t\tstore.closedIds.add(id);\n\t\t\t\t}";
+    if (content.includes(blankCloseAllOld)) {
+      content = content.replace(blankCloseAllOld, "\t\t\t\t// 2026-12-15（用户反馈：新建对话最多只能出现三个）：新建对话不再自动关闭\n\t\t\t\t// 空白占位——创建的对话像浏览器标签一样累积，由用户手动关闭；跨重启的\n\t\t\t\t// 空白清理由 bootBlanksClosed 启动逻辑负责。");
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
     // Upgrade: hide empty drafts left over from earlier runs (closedIds resets on
     // load), otherwise dozens of "新会话" tabs/rows come back at boot. Injected once.
     if (!content.includes('store.bootBlanksClosed')) {
@@ -956,6 +1065,105 @@ function patchConversationClient(rootDir: string): void {
         content = content.replace('const tabIds = (0, react.useMemo)(() => {', bootEffect);
         if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
       }
+    }
+    // Upgrade 2026-12-17（用户反馈：左侧会话列表与顶部选项卡不是 1:1，新建对话后
+    // 选项卡不同步且会“窜”）：把下列修复原地应用到已打补丁的 conversation 包，
+    // 与 BROWSER_TASK_TABS_COMPONENT 模板保持一致：
+    //   (a) 新会话的临时标签插到最前，侧栏顺序跟随 tab 顺序 → 侧栏首行与 tab 首位同步出现；
+    //   (b) tabIds 计算保留在途 optimistic 标签，且不再按“第一个新 session”猜测配对；
+    //   (c) resolveOptimisticTab 声明占用真实 session，且只在用户仍等待该标签时才切激活态，
+    //       避免快速连点/中途切走时把别的会话“窜”到当前标签。
+    const memoAutoPairOld = /\t+if \(!store\.order\.includes\(id\) && !store\.stableKeys\.has\(id\) && store\.optimisticTabs\.size > 0\) \{[\s\S]*?\n\t+if \(!isSidebarVisible\(summary\)\) continue;\n/;
+    if (memoAutoPairOld.test(content)) {
+      content = content.replace(
+        memoAutoPairOld,
+        '\t\t\t\t\t\t// Do NOT guess-pair pending optimistic tabs with arbitrary\n' +
+        '\t\t\t\t\t\t// newly-seen sessions here. The authoritative 1:1 bind happens in\n' +
+        '\t\t\t\t\t\t// resolveOptimisticTab(), called with the exact session id from\n' +
+        '\t\t\t\t\t\t// createInWorkspace()\'s promise; guess-pairing could bind a tab to\n' +
+        '\t\t\t\t\t\t// an unrelated session and leave highlight/content out of sync ("窜").\n',
+      );
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    if (!content.includes('Keep in-flight "new conversation" optimistic tabs')) {
+      const roomPushAnchor = 'validCandidates.push(roomTabId);\n\t\t\t\t}';
+      if (content.includes(roomPushAnchor)) {
+        content = content.replace(
+          roomPushAnchor,
+          roomPushAnchor +
+            '\n\t\t\t\t// Keep in-flight "new conversation" optimistic tabs in the strip/order\n' +
+            '\t\t\t\t// until their real session id arrives. Dropping them here made the new\n' +
+            '\t\t\t\t// tab flicker/miss right after clicking 新会话 on the left.\n' +
+            '\t\t\t\tfor (const optId of store.optimisticTabs.keys()) {\n' +
+            '\t\t\t\t\tif (validSet.has(optId) || store.closedIds.has(optId)) continue;\n' +
+            '\t\t\t\t\tvalidSet.add(optId);\n' +
+            '\t\t\t\t\tvalidCandidates.push(optId);\n' +
+            '\t\t\t\t}',
+        );
+        if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+      }
+    }
+    if (content.includes('store.order.push(tempId);')) {
+      content = content.replace(
+        'store.order.push(tempId);',
+        '// New conversations go to the front of the strip (and, since the sidebar\n' +
+        '\t\t\t\t// list mirrors tab order, to the top of the sidebar) so the new tab/row\n' +
+        '\t\t\t\t// show up immediately and in the same position.\n' +
+        '\t\t\t\tstore.order.unshift(tempId);',
+      );
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    if (!content.includes('claimedOptSessions')) {
+      const claimedOldRe = /store\.optimisticTabs\.delete\(firstOptKey\);\s*store\.stableKeys\.set\(realId, firstOptKey\);/;
+      if (claimedOldRe.test(content)) {
+        content = content.replace(claimedOldRe, (m) =>
+          m +
+          '\n\t\t\t\t\t\t\t\t// Claim this real session so another pending optimistic tab cannot bind\n' +
+          '\t\t\t\t\t\t\t\t// to the same session id (rapid 新会话 clicks).\n' +
+          '\t\t\t\t\t\t\t\tstore.claimedOptSessions = store.claimedOptSessions || new Set();\n' +
+          '\t\t\t\t\t\t\t\tstore.claimedOptSessions.add(realId);',
+        );
+        if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+      }
+    }
+    const awaitingOldRe = /if \(store\.optimisticActiveId === firstOptKey\) store\.optimisticActiveId = void 0;\s*store\.activeSessionId = realId;/;
+    if (awaitingOldRe.test(content)) {
+      content = content.replace(
+        awaitingOldRe,
+        'const wasAwaiting = store.optimisticActiveId === firstOptKey;\n' +
+        '\t\t\t\t\t\t\t\tif (wasAwaiting) store.optimisticActiveId = void 0;\n' +
+        '\t\t\t\t\t\t\t\t// Only steer the active tab when the user is still waiting on this\n' +
+        '\t\t\t\t\t\t\t\t// tab — switching away mid-creation must not steal the highlight back.\n' +
+        '\t\t\t\t\t\t\t\tif (wasAwaiting || !store.activeSessionId) store.activeSessionId = realId;',
+      );
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+    }
+    // Upgrade 2026-12-17（顶部栏新建对话抖动）：新建占位标签在途时，隐藏它即将认领的
+    // 新真实会话标签，避免「占位 + 真实」两个同名标签同时渲染导致标签条闪跳。
+    if (!content.includes('awaitedByOpt')) {
+      const stripClosedAnchor = 'if (archivedSet.has(summary.id) || store.closedIds.has(summary.id)) return false;';
+      if (content.includes(stripClosedAnchor)) {
+        content = content.replace(
+          stripClosedAnchor,
+          stripClosedAnchor +
+            '\n\t\t\t\t\t// 新建占位标签在途时，抑制它即将认领的新真实会话标签，避免顶部栏闪跳。\n' +
+            '\t\t\t\t\tif (!store.stableKeys.has(summary.id) && !(store.claimedOptSessions && store.claimedOptSessions.has(summary.id))) {\n' +
+            '\t\t\t\t\t\tlet awaitedByOpt = false;\n' +
+            '\t\t\t\t\t\tfor (const optMeta of store.optimisticTabs.values()) {\n' +
+            '\t\t\t\t\t\t\tif (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(summary.id)) { awaitedByOpt = true; break; }\n' +
+            '\t\t\t\t\t\t}\n' +
+            '\t\t\t\t\t\tif (awaitedByOpt) return false;\n' +
+            '\t\t\t\t\t}',
+        );
+        if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
+      }
+    }
+    // 加固：knownIds 为空（会话列表尚未水合时点新建）不做抑制，避免误隐藏已有会话。
+    const awaitedLoopOldC = 'if (optMeta && optMeta.knownIds && !optMeta.knownIds.has(summary.id)) { awaitedByOpt = true; break; }';
+    const awaitedLoopNewC = 'if (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(summary.id)) { awaitedByOpt = true; break; }';
+    if (content.includes(awaitedLoopOldC)) {
+      content = content.split(awaitedLoopOldC).join(awaitedLoopNewC);
+      if (!DSH_PATCH_VERIFY_ONLY) fs.writeFileSync(filePath, content, 'utf8');
     }
     markApplied(PATCH_NAME, filePath);
     return;
@@ -1008,7 +1216,7 @@ function patchConversationClient(rootDir: string): void {
 				gStoreForHero && typeof gStoreForHero.getSnapshot === "function" ? gStoreForHero.getSnapshot : () => 0,
 				gStoreForHero && typeof gStoreForHero.getSnapshot === "function" ? gStoreForHero.getSnapshot : () => 0
 			);
-			const groupBlank = typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId);
+			const groupBlank = typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(sessionId, session);
 			const shellPhase = session === void 0 || conversation === void 0 ? "blank" : groupBlank ? "blank" : conversationPhase(session, conversation);
 			const openState = session?.openState;
 			const summaryBlank = useSessions((s) => sessionId === void 0 ? void 0 : s.byId[sessionId]?.blank);
@@ -1034,7 +1242,7 @@ function patchConversationClient(rootDir: string): void {
 
   content = rep(content,
     'if(session.blank&&conversationPhase(session,conversation)===`blank`)return null;',
-    'if (getDshBrowserTabsStore().noTabsHomeMode || getDshBrowserTabsStore().closedIds.has(session.id) || (session.blank && conversationPhase(session, conversation) === "blank") || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id))) return null;',
+    'if (getDshBrowserTabsStore().noTabsHomeMode || getDshBrowserTabsStore().closedIds.has(session.id) || (session.blank && conversationPhase(session, conversation) === "blank") || (typeof globalThis.__dshIsBlankGroupRoom === "function" && globalThis.__dshIsBlankGroupRoom(session.id, session))) return null;',
   );
 
   // 2. Replace BrowserTaskTabsBar and ConversationHeader
@@ -1049,10 +1257,13 @@ function patchConversationClient(rootDir: string): void {
     'function ConversationSessionHeader({ sessionId, hideChrome, useSessions, useConversationViews, useStore, renderSlot, renderFactorySlot, open, createNewTab, closeTab, renameTab, tWorkspace, selectView, setPinned, t, useEntryPins, useEntryActions, useContextMenu }) {\n\t\t\tconst { getTriggerProps } = typeof useContextMenu === "function" ? useContextMenu() : { getTriggerProps: () => ({}) };',
   );
 
+  // Upstream alignment: the title cluster must NOT be pinned. Upstream's CSS
+  // gives it `flex:1`, so the header utilities / corner (☰ ⋯ ⧉) sit at the
+  // header's right edge exactly like the official layout; an inline
+  // `style:{flex:"0 1 auto"}` glued them right after the title.
   content = rep(content,
     /className:ConversationRoot_module_css_default\.titleCluster,children:\[/,
     `className: ConversationRoot_module_css_default.titleCluster,
-					style: { flex: "0 1 auto" },
 					children: [`,
   );
 
@@ -1112,14 +1323,9 @@ function patchConversationClient(rootDir: string): void {
 						return standbyId;
 					}
 				}
-				for (const id of sessSnap.ids ?? []) {
-					const blankSummary = sessSnap.byId[id];
-					if (!blankSummary || !blankSummary.blank || blankSummary.running || blankSummary.promptAttempted) continue;
-					// A new tab replaces every unused placeholder (including the one the user
-					// is standing on), so the strip never accumulates "新会话" tabs/rows.
-					if (gStore?.getRoomForSession?.(id)) continue;
-					store.closedIds.add(id);
-				}
+				// 2026-12-15（用户反馈：新建对话最多只能出现三个）：新建对话不再自动关闭
+				// 空白占位——创建的对话像浏览器标签一样累积，由用户手动关闭；跨重启的
+				// 空白清理由 bootBlanksClosed 启动逻辑负责。
 				store.noTabsHomeMode = false;
 				store.homeStandbySessionId = void 0;
 				store.awaitingStandbySession = false;
@@ -1137,7 +1343,14 @@ function patchConversationClient(rootDir: string): void {
 				if (targetRoomId && gStore?.bindSessionToRoom) {
 					gStore.bindSessionToRoom(tempId, targetRoomId);
 				}
-				store.order.push(tempId);
+				// 群组创建：占位标签不进标签条——房间标签由 enterGroupRoom 追加在队尾，
+				// 占位进队首会让同名标签一前一后闪现再消失（顶部栏抖动，2026-12-17）。
+				// New conversations go to the front of the strip — and, since the sidebar
+				// list mirrors tab order, to the top of the sidebar too — so the new tab
+				// and its sidebar row both show up immediately and in the same position.
+				if (!targetRoomId) {
+					store.order.unshift(tempId);
+				}
 				store.optimisticActiveId = tempId;
 				store.emit(true);
 				const fallbackWsId = options?.workspaceId || wsSnap?.items?.[0]?.workspaceId;
@@ -1226,12 +1439,11 @@ function patchConversationClient(rootDir: string): void {
 					store.awaitingStandbySession = true;
 					store.emit(true);
 					workspaceNavigation.startSession();
-					// Only blank tabs are archived on close (registry cleanup); closing a
-					// real session must not archive it — archived real sessions vanish from
-					// the sidebar permanently once the in-memory closedIds reset on restart.
-					if (summary?.blank) {
-						workspaceNavigation.archiveSession(targetId, { stopActivity: true });
-					}
+					// 关闭会话标签 = 归档该会话：侧栏行与标签同步消失，保持 1:1；
+					// 归档可在「视图选项 → 全部对话（显示已归档）」中恢复。
+					try {
+						Promise.resolve(workspaceNavigation.archiveSession(targetId, { stopActivity: true })).catch(() => {});
+					} catch (_e) {}
 					return;
 				}
 
@@ -1245,9 +1457,11 @@ function patchConversationClient(rootDir: string): void {
 					}
 				}
 				store.emit(true);
-				if (summary?.blank) {
-					workspaceNavigation.archiveSession(targetId, { stopActivity: true });
-				}
+				// 关闭会话标签 = 归档该会话：侧栏行与标签同步消失，保持 1:1；
+				// 归档可在「视图选项 → 全部对话（显示已归档）」中恢复。
+				try {
+					Promise.resolve(workspaceNavigation.archiveSession(targetId, { stopActivity: true })).catch(() => {});
+				} catch (_e) {}
 			};
 			const renameTab = (targetId, newTitle) => {
 				const trimmed = (newTitle ?? "").trim();
@@ -2101,18 +2315,50 @@ function patchWorkspaceClient(rootDir: string): void {
     return;
   }
   let content = fs.readFileSync(filePath, 'utf8');
+  // 性能版（2026-12-17）：水合期每次列表变更都会全量扫描会话表找 mainView 保留
+  // 会话（实测启动期该函数累计自耗时 ~1.1s）。加惰性校验缓存：列表引用变化时先
+  // O(1) 验证上次结果仍被保留才沿用，只有保留会话真正变更才重扫。
+  const dshMainSessionIdV2 =
+    'function __dshMainSessionId(list){const retained=globalThis.__dshMainRetainedSessionId??globalThis.__dshBrowserTabsStore?.activeSessionId;const byId=list?.byId;if(retained&&byId?.[retained])return retained;const c=__dshMainSessionId.cache;if(c&&c.byId===byId)return c.id;if(c&&c.id!==void 0&&byId?.[c.id]&&(byId[c.id].retainedBy.mainView??0)>0){c.byId=byId;return c.id}const id=Object.values(byId??{}).find(session=>(session.retainedBy.mainView??0)>0)?.id;__dshMainSessionId.cache={byId:byId,id:id};return id}';
   if (content.includes('function __dshMainSessionId(')) {
     let upgraded = false;
-    if (content.includes('if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";')) {
-      // Upgrade: bundles patched before the fix hid tab-closed non-blank
-      // sessions from the workspace sidebar entirely, leaving them
-      // unrecoverable from the UI. Only blank placeholder sessions should
-      // disappear once their tab is closed; real sessions stay listed so
-      // clicking them re-opens the tab.
+    if (!content.includes('__dshMainSessionId.cache')) {
+      const oldMainRe = /function __dshMainSessionId\(list\)\{[^{}]*\}/;
+      if (oldMainRe.test(content)) {
+        content = content.replace(oldMainRe, dshMainSessionIdV2);
+        upgraded = true;
+      }
+    }
+    if (content.includes('if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";')) {
+      // Upgrade 2026-12-17（严格 1:1）：被关闭的会话标签在侧栏也必须一起隐藏，
+      // 否则关闭非空白会话标签后侧栏行还在、顶部却没有对应选项卡（左侧多于顶部）。
+      content = content.replace(
+        'if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";',
+        'if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";',
+      );
+      upgraded = true;
+    }
+    if (!content.includes('awaitedByOpt') && content.includes('if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";')) {
+      // Upgrade 2026-12-17（顶部栏新建对话抖动）：占位标签在途时侧栏同步隐藏它即将
+      // 认领的新真实会话行，避免「侧栏多一行 + 顶部两个同名标签」的闪跳。
       content = content.replace(
         'if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";',
-        'if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";',
+        'if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";\n' +
+        '\t\t\t\t\tif (tabStore.optimisticTabs && tabStore.optimisticTabs.size > 0 && !tabStore.stableKeys.has(session.id) && !(tabStore.claimedOptSessions && tabStore.claimedOptSessions.has(session.id))) {\n' +
+        '\t\t\t\t\t\tlet awaitedByOpt = false;\n' +
+        '\t\t\t\t\t\tfor (const optMeta of tabStore.optimisticTabs.values()) {\n' +
+        '\t\t\t\t\t\t\tif (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(session.id)) { awaitedByOpt = true; break; }\n' +
+        '\t\t\t\t\t\t}\n' +
+        '\t\t\t\t\t\tif (awaitedByOpt) return false;\n' +
+        '\t\t\t\t\t}',
       );
+      upgraded = true;
+    }
+    // 加固：knownIds 为空（会话列表尚未水合时点新建）不做抑制，避免误隐藏已有会话。
+    const awaitedLoopOldW = 'if (optMeta && optMeta.knownIds && !optMeta.knownIds.has(session.id)) { awaitedByOpt = true; break; }';
+    const awaitedLoopNewW = 'if (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(session.id)) { awaitedByOpt = true; break; }';
+    if (content.includes(awaitedLoopOldW)) {
+      content = content.split(awaitedLoopOldW).join(awaitedLoopNewW);
       upgraded = true;
     }
     if (content.includes('if (session.origin === "subagent" || session.origin === "side") return false;')) {
@@ -2171,19 +2417,28 @@ function patchWorkspaceClient(rootDir: string): void {
   //    owningGroupKey/orderByRecency/pinCurrentBlank/sectionMembers/sessionTitle)
   content = rep(content,
     'function currentRowSessionId(list){let session=Object.values(list.byId).find(row=>(row.retainedBy.mainView??0)>0);',
-    'function __dshMainSessionId(list){const retained=globalThis.__dshMainRetainedSessionId??globalThis.__dshBrowserTabsStore?.activeSessionId;if(retained&&list?.byId?.[retained])return retained;return Object.values(list.byId).find(session=>(session.retainedBy.mainView??0)>0)?.id}function currentRowSessionId(list){const preferred=__dshMainSessionId(list);if(preferred!==void 0)return preferred;let session=Object.values(list.byId).find(row=>(row.retainedBy.mainView??0)>0);',
+    dshMainSessionIdV2 + 'function currentRowSessionId(list){const preferred=__dshMainSessionId(list);if(preferred!==void 0)return preferred;let session=Object.values(list.byId).find(row=>(row.retainedBy.mainView??0)>0);',
   );
   content = rep(content,
     /function sessionVisible\(session,current,archived,archivedFilter\)\{[\s\S]*?\}(?=function sectionMembers\()/,
     `function sessionVisible(session, _current, archived, archivedFilter) {
 				if (session.origin === "subagent") return false;
 				if (globalThis.__dshGroupHubStore?.getRoomForSession?.(session.id)) return false;
-				// Blank placeholders stay listed while their tab is open (closedIds
-				// handles closing them); hiding non-current blanks made the row the
-				// user just left vanish on every session / room switch.
+				// 侧栏与顶部标签共用同一 closedIds 过滤（2026-12-17 严格 1:1）：
+				// 标签被关闭/归档的会话，侧栏行同步隐藏；空白占位与真实会话规则一致，
+				// 避免「左侧对话比顶部选项卡多」。
 				const tabStore = globalThis.__dshBrowserTabsStore;
 				if (tabStore) {
-					if(tabStore.closedIds.has(session.id) && session.blank) return archivedFilter === "show" || archivedFilter === "only";
+					if(tabStore.closedIds.has(session.id)) return archivedFilter === "show" || archivedFilter === "only";
+					// 新建对话占位标签在途时，侧栏同步隐藏它即将认领的新真实会话行，
+					// 避免创建瞬间「侧栏多一行 + 顶部两个同名标签」的抖动。
+					if (tabStore.optimisticTabs && tabStore.optimisticTabs.size > 0 && !tabStore.stableKeys.has(session.id) && !(tabStore.claimedOptSessions && tabStore.claimedOptSessions.has(session.id))) {
+						let awaitedByOpt = false;
+						for (const optMeta of tabStore.optimisticTabs.values()) {
+							if (optMeta && optMeta.knownIds && optMeta.knownIds.size > 0 && !optMeta.knownIds.has(session.id)) { awaitedByOpt = true; break; }
+						}
+						if (awaitedByOpt) return false;
+					}
 					if (tabStore.noTabsHomeMode && (session.id === tabStore.homeStandbySessionId || session.blank)) {
 						return false;
 					}
@@ -2310,10 +2565,16 @@ function patchWorkspaceClient(rootDir: string): void {
   // 3b. Guard openSession against empty targets and drive it through the layout
   //     navigation signal so switches stay smooth (no-flash transition hook).
   //     createNewTab redirect must not re-enter itself: honour __fromCreateNewTab.
-  content = rep(content,
-    'openSession(target){this.replaceMain(target,this.lifetime.signal,`reveal`)}',
-    'openSession(target){if(!target)return;const nav=AbortSignal.any([this.ctx.layout.beginNavigation(),this.lifetime.signal]);this.replaceMain(target,nav,`reveal`)}',
-  );
+  // 2026-12-16（0.3.0 升级）：dsh-upstream-sync section 8 对同一 openSession 做
+  // 完全相同的改写且 sync 先于补丁器运行——新形态已就位时跳过本步，否则非可选
+  // miss 会冻结 tracker 并级联拒写整个 workspace 补丁。
+  const OPEN_SESSION_V2 = 'openSession(target){if(!target)return;const nav=AbortSignal.any([this.ctx.layout.beginNavigation(),this.lifetime.signal]);this.replaceMain(target,nav,`reveal`)}';
+  if (!content.includes(OPEN_SESSION_V2)) {
+    content = rep(content,
+      'openSession(target){this.replaceMain(target,this.lifetime.signal,`reveal`)}',
+      OPEN_SESSION_V2,
+    );
+  }
 
   content = rep(content,
     /startSession:\(workspaceId,options\)=>\{uiWorkspace\.startSession\(workspaceId,options\)\}/,
@@ -3436,14 +3697,20 @@ function patchAgentPresetClient(rootDir: string): void {
     // applyDshUpstreamSync (which runs before these patches) rewrites the same
     // line to re-add it. Accept both so order never matters.
     /\(0,react\.useEffect\)\(\(\)=>\{setOpen\(false\)\},\[developerTools,options\.length(?:,sessionId)?\]\);/,
+    // 2026-12-16（0.3.0 升级）：0.3.0 的 PresetPicker 作用域没有 sessionId 变量
+    // （旧 alpha.4 同步层曾把它加进依赖数组），依赖数组去掉 sessionId 防止
+    // ReferenceError 崩掉 hero 的 preset 槽位。
     `(0, react.useEffect)(() => {
 				setOpen(false);
-			}, [developerTools, options.length, sessionId]);
+			}, [developerTools, options.length]);
 			(0, react.useEffect)(() => {
 				if (!open || options.length === 0 || typeof document === "undefined") return;
 				let cleanups = [];
 				const rafId = window.requestAnimationFrame(() => {
-					const menu = document.querySelector('div[role="menu"]:has(.cubgiG_item)');
+					// 2026-12-16（0.3.0 升级）：菜单类名从 cubgiG_* 换成 hRNjzW_*，
+					// 旧选择器失配导致椭圆滚动条静默失效；追加带 viewport 的 menu 兜底。
+					const menu = document.querySelector('div[role="menu"]:has(.cubgiG_item)')
+						|| document.querySelector('div[role="menu"]:has([role="presentation"])');
 					const vp = menu ? menu.querySelector('[role="presentation"]') : null;
 					if (!menu || !vp) return;
 					let rail = menu.querySelector(".dsh-preset-oval-scrollbar");
@@ -3868,15 +4135,76 @@ function patchSidebarClient(rootDir: string): void {
  */
 function applyLuminexCssToThemeBundle(content: string): string {
   const luminexCss = buildLuminexPresetCss();
-  const cssAnchor = 'body{--dsw-alias-label-dimmed:#646a73!important}';
+  // The injected block always sits at the tail of the template, so it is cut
+  // by its own first rule. The old literal anchor stopped matching when that
+  // rule grew a stock-mode guard, which left every previous injection in the
+  // bundle — stale preset rules then fought the current ones.
+  const tailRe = /body(?::not\(\[data-dsh-stock-mode="1"\]\))?\{--dsw-alias-label-dimmed:#646a73!important\}/g;
   const atlasRe = /("src\/client\/AppearanceRow\.module\.css":\{text:context=>`)([^`]*)(`\})/;
   const m = atlasRe.exec(content);
   if (!m) return content;
-  const prevIdx = m[2].indexOf(cssAnchor);
+  // Cut at the FIRST marker: every copy of the injected tail sits behind it,
+  // so one cut drops all of them (repeated syncs used to append a new copy
+  // each time and leave the retired preset rules behind).
+  const prevIdx = m[2].search(tailRe);
   const upstreamCss = prevIdx >= 0 ? m[2].slice(0, prevIdx) : m[2];
   const rebuilt = m[1] + upstreamCss + luminexCss + m[3];
   if (rebuilt === m[0]) return content;
   return content.slice(0, m.index) + rebuilt + content.slice(m.index + m[0].length);
+}
+
+/**
+ * The preset-3 (液态玻璃) theme-cube icon, written once as plain JS text so
+ * the fresh-bundle rewrite and the already-patched-bundle upgrade can never
+ * drift apart.
+ */
+const PRESET3_GLASS_ICON_FN = [
+  'function Preset3GlassIcon() {',
+  '	return (0, react_jsx_runtime.jsxs)("span", {',
+  '		className: "dsh_preset3_glass_icon",',
+  '		"data-testid": "preset3-glass-icon",',
+  '		children: [',
+  '			(0, react_jsx_runtime.jsx)("span", {',
+  '				className: "dsh_preset3_glass_glow",',
+  '				"aria-hidden": "true"',
+  '			}),',
+  '			(0, react_jsx_runtime.jsxs)("svg", {',
+  '				className: "dsh_preset3_glass_svg",',
+  '				width: "16",',
+  '				height: "16",',
+  '				viewBox: "0 0 24 24",',
+  '				fill: "none",',
+  '				children: [',
+  '					(0, react_jsx_runtime.jsx)("rect", {',
+  '						x: "4",',
+  '						y: "4",',
+  '						width: "16",',
+  '						height: "16",',
+  '						rx: "5",',
+  '						stroke: "currentColor",',
+  '						strokeWidth: "2",',
+  '						strokeLinecap: "round",',
+  '						strokeLinejoin: "round"',
+  '					}),',
+  '					(0, react_jsx_runtime.jsx)("path", {',
+  '						d: "M7.6 15.2c1.9-3.1 3.6-4.6 5-4.6 1.1 0 2 1 2.7 2.9",',
+  '						stroke: "currentColor",',
+  '						strokeWidth: "2",',
+  '						strokeLinecap: "round"',
+  '					})',
+  '				]',
+  '			})',
+  '		]',
+  '	});',
+  '}',
+].join('\n');
+
+/** Indent every non-empty line of a block by the given padding. */
+function indentBlock(source: string, pad: string): string {
+  return source
+    .split('\n')
+    .map((line) => (line.length > 0 ? pad + line : line))
+    .join('\n');
 }
 
 function patchThemeClient(rootDir: string): void {
@@ -3915,66 +4243,62 @@ function patchThemeClient(rootDir: string): void {
       content = content.replace(tipOld, tipNew);
       renamed = true;
     }
-    // Upgrade: give 预设 3 its own brushed-metal cube icon + tooltip copy. The
-    // CUBES rewrite below only runs on fresh bundles, so already-patched bundles
-    // get the icon function injected ahead of `const CUBES = [` and the preset-3
-    // entry's stock follow-system Icon swapped for it.
-    if (!content.includes('Preset3MetalIcon')) {
+    // Upgrade: preset-3 is now 液态玻璃 (Liquid Glass). Bundles patched by an
+    // earlier build still carry the brushed-metal cube icon, the old display
+    // name and the Akane tooltip copy — the CUBES rewrite below only runs on
+    // fresh bundles, so all three are swapped here.
+    if (content.includes('Preset3MetalIcon')) {
+      content = content.replace(
+        /function Preset3MetalIcon\(\) \{[\s\S]*?\n\t\t\}/,
+        indentBlock(PRESET3_GLASS_ICON_FN, '\t\t'),
+      );
+      content = content.replace('Icon: Preset3MetalIcon', 'Icon: Preset3GlassIcon');
+      renamed = true;
+    } else if (!content.includes('Preset3GlassIcon')) {
       const cubeAnchor = '\t\tconst CUBES = [';
       const iconOld =
-        'enLabel: "Preset 3",\n\t\t\t\tIcon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium';
+        'enLabel: "Preset 3",\n\t\t\t\t\tIcon: _deepseek_ai_dsh_client_ui_primitives_client.IconFollowsystemOutlineMedium';
       if (content.includes(cubeAnchor) && content.includes(iconOld)) {
         content = content.replace(
           cubeAnchor,
-          `\t\tfunction Preset3MetalIcon() {
-\t\t\treturn (0, react_jsx_runtime.jsxs)("span", {
-\t\t\t\tclassName: "dsh_preset3_metal_icon",
-\t\t\t\t"data-testid": "preset3-metal-icon",
-\t\t\t\tchildren: [
-\t\t\t\t\t(0, react_jsx_runtime.jsx)("span", {
-\t\t\t\t\t\tclassName: "dsh_preset3_metal_glow",
-\t\t\t\t\t\t"aria-hidden": "true"
-\t\t\t\t\t}),
-\t\t\t\t\t(0, react_jsx_runtime.jsxs)("svg", {
-\t\t\t\t\t\tclassName: "dsh_preset3_metal_svg",
-\t\t\t\t\t\twidth: "16",
-\t\t\t\t\t\theight: "16",
-\t\t\t\t\t\tviewBox: "0 0 24 24",
-\t\t\t\t\t\tfill: "none",
-\t\t\t\t\t\tchildren: [
-\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("rect", {
-\t\t\t\t\t\t\t\tx: "4",
-\t\t\t\t\t\t\t\ty: "4",
-\t\t\t\t\t\t\t\twidth: "16",
-\t\t\t\t\t\t\t\theight: "16",
-\t\t\t\t\t\t\t\trx: "5",
-\t\t\t\t\t\t\t\tstroke: "currentColor",
-\t\t\t\t\t\t\t\tstrokeWidth: "2",
-\t\t\t\t\t\t\t\tstrokeLinecap: "round",
-\t\t\t\t\t\t\t\tstrokeLinejoin: "round"
-\t\t\t\t\t\t\t}),
-\t\t\t\t\t\t\t(0, react_jsx_runtime.jsx)("path", {
-\t\t\t\t\t\t\t\td: "M8 15.5h8",
-\t\t\t\t\t\t\t\tstroke: "#5BB8E0",
-\t\t\t\t\t\t\t\tstrokeWidth: "2",
-\t\t\t\t\t\t\t\tstrokeLinecap: "round"
-\t\t\t\t\t\t\t})
-\t\t\t\t\t\t]
-\t\t\t\t\t})
-\t\t\t\t]
-\t\t\t});
-\t\t}
-${cubeAnchor}`,
+          indentBlock(PRESET3_GLASS_ICON_FN, '\t\t') + '\n' + cubeAnchor,
         );
-        content = content.replace(iconOld, 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon');
+        content = content.replace(
+          iconOld,
+          'enLabel: "Liquid Glass",\n\t\t\t\t\tIcon: Preset3GlassIcon',
+        );
         renamed = true;
       }
     }
+    if (content.includes('zhLabel: "预设 3"')) {
+      content = content.replace('zhLabel: "预设 3"', 'zhLabel: "液态玻璃"');
+      content = content.replace('enLabel: "Preset 3"', 'enLabel: "Liquid Glass"');
+      renamed = true;
+    }
     const tip3Old = ': `切换当前界面外观为「${label}」主题配色方案。`,';
     const tip3New =
-      ': label.includes("预设 3") || label.includes("Preset 3")\n\t\t\t\t\t\t\t\t\t? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
-    if (content.includes(tip3Old) && !content.includes('label.includes("预设 3")')) {
+      ': label.includes("液态玻璃") || label.includes("Liquid Glass") || label.includes("预设 3") || label.includes("Preset 3")\n\t\t\t\t\t\t\t\t\t? "切换至液态玻璃浅色主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+    if (content.includes(tip3Old) && !content.includes('label.includes("液态玻璃")')) {
       content = content.replace(tip3Old, tip3New);
+      renamed = true;
+    }
+    // Upgrade already-patched bundles in place: the preset-3 tooltip copy and the
+    // cube icon accent still carry the retired silver/sky-blue palette. Runs before
+    // the preset-4 shim below, whose anchor embeds the preset-3 description.
+    const tip3OldCopies = [
+      '"切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"',
+      '"切换至预设 3 茜草红（Akane）浅色主题：默认浅色结构，仅以茜草红 (#F44F62) 作为强调色，深紫 (#302442) 与墨黑 (#111327) 承载文字。"',
+    ];
+    const tip3NewCopy =
+      '"切换至液态玻璃浅色主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"';
+    for (const oldCopy of tip3OldCopies) {
+      if (content.includes(oldCopy)) {
+        content = content.replace(oldCopy, tip3NewCopy);
+        renamed = true;
+      }
+    }
+    if (content.includes('stroke: "#5BB8E0",')) {
+      content = content.replace('stroke: "#5BB8E0",', 'stroke: "currentColor",');
       renamed = true;
     }
     // Upgrade: register preset-4 (Lapis Lazuli) on already-patched bundles. The
@@ -4037,18 +4361,36 @@ ${cubeAnchor}`,
       }
     }
     if (!content.includes('id: "preset-4"')) {
-      const c4Old = 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon\n\t\t\t}';
-      const c4New = 'enLabel: "Preset 3",\n\t\t\t\tIcon: Preset3MetalIcon\n\t\t\t},\n\t\t\t{\n\t\t\t\tid: "preset-4",\n\t\t\t\tlabelKey: "appearance.system",\n\t\t\t\tzhLabel: "预设 4",\n\t\t\t\tenLabel: "Preset 4",\n\t\t\t\tIcon: Preset4LapisIcon\n\t\t\t}';
-      if (content.includes(c4Old)) {
-        content = content.replace(c4Old, c4New);
+      const c4Re = /(enLabel: "(?:Preset 3|Liquid Glass)",\n\t\t\t\tIcon: (?:Preset3MetalIcon|Preset3GlassIcon)\n\t\t\t\})/;
+      const c4Match = c4Re.exec(content);
+      if (c4Match) {
+        content = content.replace(
+          c4Re,
+          c4Match[1] +
+            ',\n\t\t\t{\n\t\t\t\tid: "preset-4",\n\t\t\t\tlabelKey: "appearance.system",\n\t\t\t\tzhLabel: "青金石",\n\t\t\t\tenLabel: "Lapis Lazuli",\n\t\t\t\tIcon: Preset4LapisIcon\n\t\t\t}',
+        );
         renamed = true;
       }
     }
-    if (!content.includes('label.includes("预设 4")')) {
+    // Rename an already-injected preset-4 cube from "预设 4" to "青金石".
+    if (content.includes('zhLabel: "预设 4"')) {
+      content = content.replace('zhLabel: "预设 4"', 'zhLabel: "青金石"');
+      content = content.replace('enLabel: "Preset 4"', 'enLabel: "Lapis Lazuli"');
+      renamed = true;
+    }
+    // Upgrade the preset-4 tooltip copy: an older patch spelled the display
+    // name "预设 4"; rename it to 青金石 / Lapis Lazuli in place. If no
+    // preset-4 tooltip exists yet, inject it after the preset-3 branch.
+    const tip4LabelOld = 'label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至预设 4 青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"';
+    const tip4LabelNew = 'label.includes("青金石") || label.includes("Lapis Lazuli") || label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"';
+    if (content.includes(tip4LabelOld)) {
+      content = content.replace(tip4LabelOld, tip4LabelNew);
+      renamed = true;
+    } else if (!content.includes('label.includes("青金石")')) {
       const tip4Old =
-        '? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+        '? "切换至液态玻璃浅色主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
       const tip4New =
-        '? "切换至预设 3 银白拉丝金属浅色主题，冷调克制，仅以天蓝色 (#7EC8E8) 作为激活描边与微光强调。"\n\t\t\t\t\t\t\t\t\t: label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至预设 4 青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+        '? "切换至液态玻璃浅色主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t: label.includes("青金石") || label.includes("Lapis Lazuli") || label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
       if (content.includes(tip4Old)) {
         content = content.replace(tip4Old, tip4New);
         renamed = true;
@@ -4062,6 +4404,18 @@ ${cubeAnchor}`,
         renamed = true;
       }
     }
+    // Upgrade: 青金石 is a LIGHT theme again. A prior build ran preset-4 through
+    // a separate dark branch; collapse it back into the shared light branch so
+    // native controls stay light. Idempotent: only acts when the dark branch is
+    // present.
+    const darkBlockOld =
+      'if (themeId === "preset-2" || themeId === "preset-3") {\n\t\t\t\tif (document.documentElement.style.colorScheme !== "light") {\n\t\t\t\t\tdocument.documentElement.style.colorScheme = "light";\n\t\t\t\t}\n\t\t\t\tif (document.body.hasAttribute("data-ds-dark-theme")) {\n\t\t\t\t\tdocument.body.removeAttribute("data-ds-dark-theme");\n\t\t\t\t}\n\t\t\t} else if (themeId === "preset-4") {\n\t\t\t\tif (document.documentElement.style.colorScheme !== "dark") {\n\t\t\t\t\tdocument.documentElement.style.colorScheme = "dark";\n\t\t\t\t}\n\t\t\t\tif (document.body.hasAttribute("data-ds-dark-theme")) {\n\t\t\t\t\tdocument.body.removeAttribute("data-ds-dark-theme");\n\t\t\t\t}\n\t\t\t}';
+    const lightBlockNew =
+      'if (themeId === "preset-2" || themeId === "preset-3" || themeId === "preset-4") {\n\t\t\t\tif (document.documentElement.style.colorScheme !== "light") {\n\t\t\t\t\tdocument.documentElement.style.colorScheme = "light";\n\t\t\t\t}\n\t\t\t\tif (document.body.hasAttribute("data-ds-dark-theme")) {\n\t\t\t\t\tdocument.body.removeAttribute("data-ds-dark-theme");\n\t\t\t\t}\n\t\t\t}';
+    if (content.includes(darkBlockOld)) {
+      content = content.replace(darkBlockOld, lightBlockNew);
+      renamed = true;
+    }
     // Upgrade: stale/removed theme ids (e.g. preset-1 removed by the CSS strip)
     // must not crash buildSnapshot — fall back to a registered theme instead of
     // throwing "theme registry lost", which dead-locked every UI plugin behind
@@ -4072,6 +4426,20 @@ ${cubeAnchor}`,
       'let active = this.themes.find((t) => t.id === resolvedId);\n\t\t\t\tif (active === void 0) active = this.themes.find((t) => t.id === "preset-2") ?? this.themes[0];\n\t\t\t\tif (active === void 0) throw new Error(`theme registry empty`);';
     if (content.includes(snapOld)) {
       content = content.replace(snapOld, snapNew);
+      renamed = true;
+    }
+    // Refresh the injected runtime block too. It carries the theme tooltip
+    // copy (and the theme-switch broadcast), and it used to be frozen at the
+    // first injection — so a renamed theme kept its old description.
+    const runtimeHead = 'syncDshLuminexBackground(themeId) {';
+    const runtimeStart = content.indexOf(runtimeHead);
+    const snapshotAnchor = '\n\t\t\tbuildSnapshot() {';
+    const snapshotAt = content.indexOf(snapshotAnchor, runtimeStart);
+    if (runtimeStart >= 0 && snapshotAt > runtimeStart) {
+      content =
+        content.slice(0, runtimeStart) +
+        buildLuminexCanvasRuntimeCode() +
+        content.slice(snapshotAt);
       renamed = true;
     }
     // Always refresh the injected theme CSS on already-patched bundles too.
@@ -4148,44 +4516,7 @@ ${cubeAnchor}`,
 				]
 			});
 		}
-		function Preset3MetalIcon() {
-			return (0, react_jsx_runtime.jsxs)("span", {
-				className: "dsh_preset3_metal_icon",
-				"data-testid": "preset3-metal-icon",
-				children: [
-					(0, react_jsx_runtime.jsx)("span", {
-						className: "dsh_preset3_metal_glow",
-						"aria-hidden": "true"
-					}),
-					(0, react_jsx_runtime.jsxs)("svg", {
-						className: "dsh_preset3_metal_svg",
-						width: "16",
-						height: "16",
-						viewBox: "0 0 24 24",
-						fill: "none",
-						children: [
-							(0, react_jsx_runtime.jsx)("rect", {
-								x: "4",
-								y: "4",
-								width: "16",
-								height: "16",
-								rx: "5",
-								stroke: "currentColor",
-								strokeWidth: "2",
-								strokeLinecap: "round",
-								strokeLinejoin: "round"
-							}),
-							(0, react_jsx_runtime.jsx)("path", {
-								d: "M8 15.5h8",
-								stroke: "#5BB8E0",
-								strokeWidth: "2",
-								strokeLinecap: "round"
-							})
-						]
-					})
-				]
-			});
-		}
+${indentBlock(PRESET3_GLASS_ICON_FN, `\t\t`)}
 		function Preset4LapisIcon() {
 			return (0, react_jsx_runtime.jsxs)("span", {
 				className: "dsh_preset4_lapis_icon",
@@ -4251,15 +4582,15 @@ ${cubeAnchor}`,
 			{
 				id: "preset-3",
 				labelKey: "appearance.system",
-				zhLabel: "预设 3",
-				enLabel: "Preset 3",
-				Icon: Preset3MetalIcon
+				zhLabel: "液态玻璃",
+				enLabel: "Liquid Glass",
+				Icon: Preset3GlassIcon
 			},
 			{
 				id: "preset-4",
 				labelKey: "appearance.system",
-				zhLabel: "预设 4",
-				enLabel: "Preset 4",
+				zhLabel: "青金石",
+				enLabel: "Lapis Lazuli",
 				Icon: Preset4LapisIcon
 			}
 		];
@@ -4301,6 +4632,14 @@ ${cubeAnchor}`,
     { label: 'register preset-4 in BUILTIN_THEMES' },
   );
 
+  // Give the preset cubes their own theme description in the upstream tooltip
+  // (fresh bundles have no preset-specific copy yet).
+  const themeTipOld = ': `切换当前界面外观为「${label}」主题配色方案。`,';
+  const themeTipNew =
+    ': label.includes("液态玻璃") || label.includes("Liquid Glass") || label.includes("预设 3") || label.includes("Preset 3")\n\t\t\t\t\t\t\t\t\t? "切换至液态玻璃浅色主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t: label.includes("青金石") || label.includes("Lapis Lazuli") || label.includes("预设 4") || label.includes("Preset 4")\n\t\t\t\t\t\t\t\t\t\t? "切换至青金石深海蓝渐变浅色主题，藏青 (#19213D) 为字、钢蓝 (#3E6D8C) 为主、亮蓝 (#87ADE4) 为激活微光。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+  if (content.includes(themeTipOld) && !content.includes('label.includes("液态玻璃")')) {
+    content = content.replace(themeTipOld, themeTipNew);
+  }
   const luminexRuntimeCode = buildLuminexCanvasRuntimeCode();
   content = rep(content,
     /buildSnapshot\(\)\{const resolvedId=this\.preference===`system`\?this\.media\?\.matches===true\?`dark`:`light`:this\.preference;const active=this\.themes\.find\(t=>t\.id===resolvedId\);if\(active===void 0\)throw new Error\(`theme registry lost "\$\{resolvedId\}"`\);return Object\.freeze\(\{preference:this\.preference,fontSizes:this\.fontSizes,fontFamilies:this\.fontFamilies,active:this\.composeActive\(active\),themes:Object\.freeze\(\[\.\.\.this\.themes\]\),revision:this\.revision\}\)\}/,

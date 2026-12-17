@@ -69,6 +69,19 @@ export function rewriteProxyHeaders(
 export const DEFAULT_MODEL_PROVIDER = 'yy';
 export const DEFAULT_MODEL_ID = 'sensenova-6.8-flash-lite';
 
+/** One stdio MCP server written into the generated `mcp-manager` config. */
+export interface ProfileMcpServerSpec {
+  command: string;
+  args: string[];
+  cwd?: string;
+  env?: Record<string, string>;
+}
+
+/** Single-quoted YAML scalar: backslashes stay literal, so Windows paths are safe. */
+function yamlScalar(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
 /**
  * Generates the Cordis profile patch YAML (`cordis.patch.yml`) so that:
  * 1. `workspace-controller` has a valid `documentsDirectory` inside Linux containers.
@@ -83,8 +96,9 @@ export function buildCordisPatchYaml(
   gatewayBaseUrl: string,
   welcomeNoticeVersion = '2026-09-28.1',
   superagentStateDir = `${documentsDirectory}/.dsh-superagent`,
+  mcpServers: Record<string, ProfileMcpServerSpec> = {},
 ): string {
-  return [
+  const lines = [
     '- id: workspace-controller',
     '  config:',
     `    documentsDirectory: ${documentsDirectory}`,
@@ -135,8 +149,37 @@ export function buildCordisPatchYaml(
     '- id: dsh-superagent',
     '  config:',
     `    stateDir: ${superagentStateDir}`,
-    '',
-  ].join('\n');
+  ];
+
+  const serverNames = Object.keys(mcpServers);
+  if (serverNames.length > 0) {
+    lines.push('- id: mcp-manager', '  config:', '    servers:');
+    for (const name of serverNames) {
+      const srv = mcpServers[name];
+      lines.push(
+        `      ${name}:`,
+        '        transport: stdio',
+        `        command: ${yamlScalar(srv.command)}`,
+        '        args:',
+      );
+      for (const arg of srv.args) {
+        lines.push(`          - ${yamlScalar(arg)}`);
+      }
+      if (srv.cwd) {
+        lines.push(`        cwd: ${yamlScalar(srv.cwd)}`);
+      }
+      if (srv.env && Object.keys(srv.env).length > 0) {
+        lines.push('        env:');
+        for (const [key, value] of Object.entries(srv.env)) {
+          lines.push(`          ${key}: ${yamlScalar(value)}`);
+        }
+      }
+      lines.push('        enabled: true', '        startupTimeoutMs: 60000');
+    }
+  }
+
+  lines.push('');
+  return lines.join('\n');
 }
 
 /**

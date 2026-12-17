@@ -51,7 +51,20 @@ export const SSH_CLIENT_CSS_APPEND =
   '.dsh_ssh_io_title{font-size:11px;font-weight:500;color:var(--dsw-alias-label-tertiary);line-height:15px}' +
   '.dsh_ssh_io_row{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}' +
   '.dsh_ssh_drawer_toggle{pointer-events:auto;margin-top:10px;min-width:28px;padding:8px 6px;border-radius:0 8px 8px 0;border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.22));border-left:none;background:var(--dsw-specific-menu,var(--dsw-alias-bg-base,#ffffff));color:var(--dsw-alias-label-secondary);box-shadow:3px 4px 12px rgba(0,0,0,.08);cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;line-height:13px;user-select:none;transition:background-color .14s ease,color .14s ease}' +
-  '.dsh_ssh_drawer_toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}';
+  '.dsh_ssh_drawer_toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}' +
+  '.dsh_ssh_auth_switch{display:flex;gap:4px;padding:3px;border-radius:var(--dsw-radius-md,10px);background:var(--dsw-alias-bg-module-platform,rgba(128,128,128,.06));margin:0 2px}' +
+  '.dsh_ssh_auth_option{flex:1;min-width:0;height:28px;border:none;border-radius:var(--dsw-radius-sm,8px);background:0 0;color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:500;line-height:16px;cursor:pointer;font-family:inherit;outline:none;transition:background-color .12s ease,color .12s ease}' +
+  '@media (hover:hover){.dsh_ssh_auth_option:hover{color:var(--dsw-alias-label-primary)}}' +
+  '.dsh_ssh_auth_option:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}' +
+  '.dsh_ssh_auth_option_active{background:var(--dsw-specific-input-major,var(--dsw-alias-bg-base,#fff));color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(0,0,0,.08)}' +
+  '.dsh_ssh_textarea{flex:1;min-width:0;min-height:84px;max-height:150px;padding:6px 8px;border-radius:var(--dsw-radius-sm,6px);border:.5px solid var(--dsw-alias-border-l2,rgba(128,128,128,.22));background:var(--dsw-alias-bg-module-platform,rgba(128,128,128,.06));color:var(--dsw-alias-label-primary);font-size:11px;line-height:16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none;box-sizing:border-box;resize:vertical;transition:border-color .12s ease,background-color .12s ease}' +
+  '.dsh_ssh_textarea::placeholder{color:var(--dsw-alias-label-caption)}' +
+  '.dsh_ssh_textarea:focus{border-color:var(--dsw-alias-state-business-primary,#4d6bfe);background:var(--dsw-specific-input-major,var(--dsw-alias-bg-base,#fff))}' +
+  '.dsh_ssh_keyhint{font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);padding:0 8px;user-select:none}' +
+  '.dsh_ssh_disconnect_btn .dsh_ssh_disconnect_main{color:#ef4444}' +
+  '@media (hover:hover){.dsh_ssh_disconnect_btn:hover{background:var(--dsw-alias-state-error-bg,rgba(239,68,68,.08))!important}}' +
+  '.dsh_ssh_trust_btn .dsh_ssh_trust_main{color:#f59e0b}' +
+  '@media (hover:hover){.dsh_ssh_trust_btn:hover{background:var(--dsw-alias-state-warning-bg,rgba(245,158,11,.08))!important}}';
 
 export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 		// Primitives alias differs per bundle build: depending on which module scope
@@ -103,11 +116,11 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 						return store.bySession.get(sessionId);
 					},
 					getDraft(sessionId) {
-						if (!sessionId) return { host: "", username: "", password: "" };
-						return store.draftsBySession.get(sessionId) ?? { host: "", username: "", password: "" };
+						if (!sessionId) return { host: "", username: "", password: "", authMode: "password", privateKey: "", passphrase: "", port: "" };
+						return store.draftsBySession.get(sessionId) ?? { host: "", username: "", password: "", authMode: "password", privateKey: "", passphrase: "", port: "" };
 					},
 					setDraft(sessionId, patch) {
-						if (!sessionId) return { host: "", username: "", password: "" };
+						if (!sessionId) return { host: "", username: "", password: "", authMode: "password", privateKey: "", passphrase: "", port: "" };
 						const current = store.getDraft(sessionId);
 						const next = { ...current, ...patch };
 						store.draftsBySession.set(sessionId, next);
@@ -130,12 +143,20 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 						store.drawerOpenBySession.set(sessionId, Boolean(open));
 						store.emit(true);
 					},
-					async connect(sessionId, host, username, password) {
+					async connect(sessionId, host, username, password, options) {
 						if (!sessionId) return false;
 						const cleanHost = (host ?? "").trim();
 						const cleanUser = (username ?? "").trim();
 						const cleanPass = password ?? "";
-						if (!cleanHost || !cleanUser || !cleanPass) return false;
+						const authMode = options?.authMode === "key" ? "key" : "password";
+						const cleanKey = (options?.privateKey ?? "").trim();
+						const cleanPassphrase = options?.passphrase ?? "";
+						const portNum = Number(options?.port);
+						const cleanPort = Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535 ? portNum : undefined;
+						// 密码模式必须有密码；密钥模式必须有私钥（口令可选）
+						if (!cleanHost || !cleanUser) return false;
+						if (authMode === "password" && !cleanPass) return false;
+						if (authMode === "key" && !cleanKey) return false;
 
 						const prev = store.bySession.get(sessionId);
 						const priorEverConnected = prev?.everConnected === true;
@@ -148,6 +169,7 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 							everConnected: priorEverConnected,
 							tabBadgeState: prev?.tabBadgeState ?? "none",
 							heroMessage: prev?.heroMessage ?? "",
+							authMode,
 							metrics: prev?.metrics ?? null
 						});
 						store.emit();
@@ -160,7 +182,11 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 									sessionId,
 									host: cleanHost,
 									username: cleanUser,
-									password: cleanPass
+									password: cleanPass,
+									authMode,
+									privateKey: authMode === "key" ? cleanKey : "",
+									passphrase: authMode === "key" ? cleanPassphrase : "",
+									port: cleanPort
 								})
 							});
 							const data = await resp.json();
@@ -183,6 +209,7 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 								tabBadgeState: priorEverConnected ? "failed_after_success" : "none",
 								heroMessage: "",
 								errorMessage: "网络连接异常",
+								authMode,
 								metrics: null
 							});
 							store.emit(true);
@@ -202,6 +229,19 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 								store.emit();
 							}
 						} catch (_e) {}
+					},
+					async disconnect(sessionId) {
+						if (!sessionId) return;
+						try {
+							await fetch("/api/ssh/disconnect", {
+								method: "POST",
+								headers: { "content-type": "application/json" },
+								body: JSON.stringify({ sessionId })
+							});
+						} catch (_e) {}
+						store.bySession.delete(sessionId);
+						store.drawerOpenBySession.delete(sessionId);
+						store.emit(true);
 					}
 				};
 				globalThis.__dshSshStore = store;
@@ -217,7 +257,11 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 											store.draftsBySession.set(sid, {
 												host: st.host || "",
 												username: st.username || "",
-												password: ""
+												password: "",
+												authMode: st.authMode === "key" ? "key" : "password",
+												privateKey: "",
+												passphrase: "",
+												port: ""
 											});
 										}
 									}
@@ -242,8 +286,11 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 			const hostInputRef = (0, react.useRef)(null);
 			const userInputRef = (0, react.useRef)(null);
 			const passInputRef = (0, react.useRef)(null);
+			const keyInputRef = (0, react.useRef)(null);
+				const portInputRef = (0, react.useRef)(null);
 
 			const draft = sshStore.getDraft(sessionId);
+			const authMode = draft.authMode === "key" ? "key" : "password";
 			const sshState = sshStore.getSession(sessionId);
 
 			(0, react.useEffect)(() => {
@@ -282,6 +329,9 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 				const h = (currentDraft.host ?? "").trim();
 				const u = (currentDraft.username ?? "").trim();
 				const p = currentDraft.password ?? "";
+				const mode = currentDraft.authMode === "key" ? "key" : "password";
+				const key = (currentDraft.privateKey ?? "").trim();
+				const passPhrase = currentDraft.passphrase ?? "";
 				if (!h) {
 					setLocalHint("请输入主机名");
 					hostInputRef.current?.focus();
@@ -292,13 +342,23 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 					userInputRef.current?.focus();
 					return;
 				}
-				if (!p) {
+				if (mode === "password" && !p) {
 					setLocalHint("请输入用户密码");
 					passInputRef.current?.focus();
 					return;
 				}
+				if (mode === "key" && !key) {
+					setLocalHint("请粘贴私钥内容");
+					keyInputRef.current?.focus();
+					return;
+				}
 				setLocalHint("");
-				const ok = await sshStore.connect(sessionId, h, u, p);
+				const ok = await sshStore.connect(sessionId, h, u, p, {
+					authMode: mode,
+					privateKey: key,
+					passphrase: passPhrase,
+					port: currentDraft.port
+				});
 				if (ok) {
 					setOpen(false);
 				}
@@ -431,6 +491,58 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 								children: [
 									(0, react_jsx_runtime.jsx)("span", {
 										className: "dsh_ssh_label",
+										children: "端口"
+									}),
+									(0, react_jsx_runtime.jsx)("input", {
+										ref: portInputRef,
+										type: "text",
+										inputMode: "numeric",
+										className: "dsh_ssh_input",
+										"aria-label": "SSH 端口",
+										"data-testid": "ssh-port-input",
+										placeholder: "默认 22",
+										value: draft.port,
+										onChange: (e) => onFieldChange("port", e.target.value.replace(/[^0-9]/g, "")),
+										onKeyDown: onFieldKeyDown
+									})
+								]
+							}),
+							(0, react_jsx_runtime.jsxs)("div", {
+								className: "dsh_ssh_auth_switch",
+								role: "tablist",
+								"aria-label": "认证方式",
+								children: [
+									(0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: "dsh_ssh_auth_option" + (authMode !== "key" ? " dsh_ssh_auth_option_active" : ""),
+										role: "tab",
+										"aria-selected": authMode !== "key",
+										"data-testid": "ssh-auth-mode-password",
+										onClick: (e) => {
+											e.stopPropagation();
+											onFieldChange("authMode", "password");
+										},
+										children: "密码登录"
+									}),
+									(0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: "dsh_ssh_auth_option" + (authMode === "key" ? " dsh_ssh_auth_option_active" : ""),
+										role: "tab",
+										"aria-selected": authMode === "key",
+										"data-testid": "ssh-auth-mode-key",
+										onClick: (e) => {
+											e.stopPropagation();
+											onFieldChange("authMode", "key");
+										},
+										children: "密钥登录"
+									})
+								]
+							}),
+							authMode !== "key" ? (0, react_jsx_runtime.jsxs)("label", {
+								className: "dsh_ssh_field",
+								children: [
+									(0, react_jsx_runtime.jsx)("span", {
+										className: "dsh_ssh_label",
 										children: "用户密码"
 									}),
 									(0, react_jsx_runtime.jsx)("input", {
@@ -444,6 +556,46 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 										onKeyDown: onFieldKeyDown
 									})
 								]
+							}) : (0, react_jsx_runtime.jsxs)(react.Fragment, {
+								children: [
+									(0, react_jsx_runtime.jsx)("label", {
+										children: (0, react_jsx_runtime.jsx)("textarea", {
+											ref: keyInputRef,
+											className: "dsh_ssh_textarea",
+											"aria-label": "SSH 私钥",
+											"data-testid": "ssh-private-key-input",
+											placeholder: "-----BEGIN OPENSSH PRIVATE KEY-----\\n粘贴 OpenSSH / PEM 私钥内容",
+											spellCheck: false,
+											value: draft.privateKey,
+											onChange: (e) => onFieldChange("privateKey", e.target.value),
+											// 私钥内容多行：只阻断冒泡（composer 快捷键），不拦截 Enter 换行
+											onKeyDown: (e) => e.stopPropagation()
+										})
+									}),
+									(0, react_jsx_runtime.jsx)("div", {
+										className: "dsh_ssh_keyhint",
+										children: "支持 OpenSSH / RSA / EC / PKCS#8 私钥；加密私钥请填写下方口令（可选）"
+									}),
+									(0, react_jsx_runtime.jsxs)("label", {
+										className: "dsh_ssh_field",
+										children: [
+											(0, react_jsx_runtime.jsx)("span", {
+												className: "dsh_ssh_label",
+												children: "私钥口令"
+											}),
+											(0, react_jsx_runtime.jsx)("input", {
+												ref: passInputRef,
+												type: "password",
+												className: "dsh_ssh_input",
+												"aria-label": "私钥口令",
+												placeholder: "加密私钥的口令（可选）",
+												value: draft.passphrase,
+												onChange: (e) => onFieldChange("passphrase", e.target.value),
+												onKeyDown: onFieldKeyDown
+											})
+										]
+									})
+								]
 							}),
 							(0, react_jsx_runtime.jsx)("div", {
 								className: "dsh_ssh_separator",
@@ -455,11 +607,37 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 								role: "alert",
 								children: errorText
 							}) : null,
+							sshState?.fingerprintMismatch ? (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "dsh_ssh_connect_btn dsh_ssh_trust_btn",
+								"data-testid": "ssh-trust-host-button",
+								onClick: (e) => {
+									e.stopPropagation();
+									(async () => {
+										try {
+											await fetch("/api/ssh/trust-host", {
+												method: "POST",
+												headers: { "content-type": "application/json" },
+												body: JSON.stringify({
+													host: (draft.host || "").trim(),
+													fingerprint: sshState.fingerprintMismatch.received,
+													port: (() => { const n = Number(draft.port); return Number.isInteger(n) && n >= 1 && n <= 65535 ? n : 22; })()
+												})
+											});
+										} catch (_e) {}
+										handleConnectAction();
+									})();
+								},
+								children: (0, react_jsx_runtime.jsx)("span", {
+									className: "dsh_ssh_connect_btn_main dsh_ssh_trust_main",
+									children: "信任新指纹并重连"
+								})
+							}) : null,
 							(0, react_jsx_runtime.jsxs)("button", {
 								type: "button",
 								className: "dsh_ssh_connect_btn",
 								"data-testid": "ssh-connect-button",
-								disabled: isConnecting,
+								disabled: isConnecting || isConnected,
 								onClick: (e) => {
 									e.stopPropagation();
 									handleConnectAction();
@@ -486,7 +664,35 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 										})
 										: null
 								]
-							})
+							}),
+								isConnected ? (0, react_jsx_runtime.jsxs)("button", {
+									type: "button",
+									className: "dsh_ssh_connect_btn dsh_ssh_disconnect_btn",
+									"data-testid": "ssh-disconnect-button",
+									onClick: (e) => {
+										e.stopPropagation();
+										sshStore.disconnect(sessionId);
+										setOpen(false);
+									},
+									children: [
+										(0, react_jsx_runtime.jsxs)("span", {
+											className: "dsh_ssh_connect_btn_main dsh_ssh_disconnect_main",
+											children: [
+												(0, react_jsx_runtime.jsx)("span", {
+													className: "dsh_ssh_connect_btn_icon",
+													"aria-hidden": true,
+													children: _dshSshPrimitives.IconUnlinkOutlineRegular
+														? (0, react_jsx_runtime.jsx)(_dshSshPrimitives.IconUnlinkOutlineRegular, {})
+														: null
+												}),
+												(0, react_jsx_runtime.jsx)("span", {
+													children: "断开连接"
+												})
+											]
+										}),
+										null
+									]
+								}) : null,
 						]
 					})
 				]
@@ -542,6 +748,12 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 			const m = sshState.metrics;
 
 			const barColor = (pct) => pct > 85 ? "#ef4444" : pct > 65 ? "#f59e0b" : "#10b981";
+				// 远端指标不可用（null）时显示「—」而非编造数值
+				const pctText = (v) => v == null ? "—" : v + "%";
+				const speedText = (v) => v == null ? "—" : v + " MB/s";
+				const barStyle = (v) => v == null
+					? { width: "0%", background: "var(--dsw-alias-border-l2,rgba(128,128,128,.25))" }
+					: { width: Math.min(100, v) + "%", background: barColor(v) };
 
 			return (0, react_jsx_runtime.jsxs)("aside", {
 				className: "dsh_ssh_drawer_anchor",
@@ -585,14 +797,14 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 												className: "dsh_ssh_metric_row",
 												children: [
 													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_name", children: "CPU 占用率" }),
-													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: m.cpuUsagePercent + "%" })
+													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: pctText(m.cpuUsagePercent) })
 												]
 											}),
 											(0, react_jsx_runtime.jsx)("div", {
 												className: "dsh_ssh_bar_track",
 												children: (0, react_jsx_runtime.jsx)("div", {
 													className: "dsh_ssh_bar_fill",
-													style: { width: Math.min(100, m.cpuUsagePercent) + "%", background: barColor(m.cpuUsagePercent) }
+													style: barStyle(m.cpuUsagePercent)
 												})
 											})
 										]
@@ -604,14 +816,14 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 												className: "dsh_ssh_metric_row",
 												children: [
 													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_name", children: "GPU 占用率" }),
-													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: m.gpuUsagePercent + "%" })
+													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: pctText(m.gpuUsagePercent) })
 												]
 											}),
 											(0, react_jsx_runtime.jsx)("div", {
 												className: "dsh_ssh_bar_track",
 												children: (0, react_jsx_runtime.jsx)("div", {
 													className: "dsh_ssh_bar_fill",
-													style: { width: Math.min(100, m.gpuUsagePercent) + "%", background: barColor(m.gpuUsagePercent) }
+													style: barStyle(m.gpuUsagePercent)
 												})
 											})
 										]
@@ -623,14 +835,14 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 												className: "dsh_ssh_metric_row",
 												children: [
 													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_name", children: "内存 占用率" }),
-													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: m.memoryUsagePercent + "%" })
+													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: pctText(m.memoryUsagePercent) })
 												]
 											}),
 											(0, react_jsx_runtime.jsx)("div", {
 												className: "dsh_ssh_bar_track",
 												children: (0, react_jsx_runtime.jsx)("div", {
 													className: "dsh_ssh_bar_fill",
-													style: { width: Math.min(100, m.memoryUsagePercent) + "%", background: barColor(m.memoryUsagePercent) }
+													style: barStyle(m.memoryUsagePercent)
 												})
 											})
 										]
@@ -642,14 +854,14 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 												className: "dsh_ssh_metric_row",
 												children: [
 													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_name", children: "硬盘 占用率" }),
-													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: m.diskUsagePercent + "%" })
+													(0, react_jsx_runtime.jsx)("span", { className: "dsh_ssh_metric_val", children: pctText(m.diskUsagePercent) })
 												]
 											}),
 											(0, react_jsx_runtime.jsx)("div", {
 												className: "dsh_ssh_bar_track",
 												children: (0, react_jsx_runtime.jsx)("div", {
 													className: "dsh_ssh_bar_fill",
-													style: { width: Math.min(100, m.diskUsagePercent) + "%", background: barColor(m.diskUsagePercent) }
+													style: barStyle(m.diskUsagePercent)
 												})
 											})
 										]
@@ -667,14 +879,14 @@ export const SSH_CLIENT_RUNTIME_COMPONENTS = `
 										className: "dsh_ssh_io_row",
 										children: [
 											(0, react_jsx_runtime.jsx)("span", { style: { color: "var(--dsw-alias-label-secondary)" }, children: "读取" }),
-											(0, react_jsx_runtime.jsx)("span", { style: { fontWeight: 600, color: "var(--dsw-alias-label-primary)" }, children: m.diskReadSpeedMbps + " MB/s" })
+											(0, react_jsx_runtime.jsx)("span", { style: { fontWeight: 600, color: "var(--dsw-alias-label-primary)" }, children: speedText(m.diskReadSpeedMbps) })
 										]
 									}),
 									(0, react_jsx_runtime.jsxs)("div", {
 										className: "dsh_ssh_io_row",
 										children: [
 											(0, react_jsx_runtime.jsx)("span", { style: { color: "var(--dsw-alias-label-secondary)" }, children: "写入" }),
-											(0, react_jsx_runtime.jsx)("span", { style: { fontWeight: 600, color: "var(--dsw-alias-label-primary)" }, children: m.diskWriteSpeedMbps + " MB/s" })
+											(0, react_jsx_runtime.jsx)("span", { style: { fontWeight: 600, color: "var(--dsw-alias-label-primary)" }, children: speedText(m.diskWriteSpeedMbps) })
 										]
 									})
 								]

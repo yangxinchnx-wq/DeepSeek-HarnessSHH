@@ -13,10 +13,12 @@ import {
   buildCordisPatchYaml,
   extractPromptFromAnthropicRequest,
   formatAnthropicSseEvents,
+  type ProfileMcpServerSpec,
 } from './src/utils/proxy-helpers.ts';
 import { applyDshUpstreamSync } from './src/utils/dsh-upstream-sync.ts';
 import { applyDshClientPatches } from './src/utils/dsh-client-patches.ts';
-import { handleSshApiRequest } from './ssh/index.ts';
+import { applyReaKunaWindowsPatch } from './src/utils/rea-kuna-win32-patch.ts';
+import { handleSshApiRequest, getGlobalSshManager } from './ssh/index.ts';
 import {
   SuperagentConnectorStore,
   handleSuperagentConnectorApiRequest,
@@ -57,6 +59,39 @@ const connectorStore = new SuperagentConnectorStore(SUPERAGENT_STATE_DIR);
 const groupHubStore = new SuperagentGroupHubStore(SUPERAGENT_STATE_DIR, connectorStore);
 const mcpDesktopStore = new McpDesktopStore(SUPERAGENT_STATE_DIR, DEFAULT_WORKSPACE_DIR);
 
+/**
+ * Local stdio MCP servers registered into the generated profile patch, so the
+ * agent actually sees them (the `mcp-manager` plugin fleet). Only REA is wired:
+ * reverse-engineering tooling for this machine.
+ */
+function buildLocalMcpServers(): Record<string, ProfileMcpServerSpec> {
+  const servers: Record<string, ProfileMcpServerSpec> = {};
+  const reaEntry = path.join(process.cwd(), 'node_modules', 'rea-agents', 'scripts', 'rea.mjs');
+  if (!fs.existsSync(reaEntry)) {
+    return servers;
+  }
+  const env: Record<string, string> = {
+    // `process.execPath` is Electron in packaged builds; this keeps it headless.
+    ELECTRON_RUN_AS_NODE: '1',
+    // REA advertises 285 tools by default (~860 KB of schema). Advertise only the
+    // families used on this machine: target lifecycle, high-level analysis
+    // (Kuna-backed decompile), Electron and JavaScript runtimes (~48 tools).
+    REA_MCP_TOOL_FAMILIES: 'session,enhanced,electron,javascript-runtime',
+  };
+  const kunaExe = path.join(os.homedir(), '.dsh', 'tools', 'kuna', 'kuna.exe');
+  if (fs.existsSync(kunaExe)) {
+    env.REA_KUNA_COMMAND = kunaExe;
+    // The windows-x86_64 zip ships no SLEIGH specs; they come from the
+    // matching `kuna-v<ver>-specs.tar.gz` release archive.
+    const kunaSpecs = path.join(os.homedir(), '.dsh', 'tools', 'kuna', 'specs');
+    if (fs.existsSync(kunaSpecs)) {
+      env.KUNA_SPECS = kunaSpecs;
+    }
+  }
+  servers.rea = { command: process.execPath, args: [reaEntry, 'mcp'], cwd: process.cwd(), env };
+  return servers;
+}
+
 /** Stamp file recording the last boot-sync run's inputs and outputs. */
 const BOOT_SYNC_STAMP_NAME = '.dsh-boot-sync-stamp.json';
 
@@ -83,6 +118,8 @@ function bootSyncInputHash(rootDir: string): string {
   for (const p of [
     path.join(rootDir, 'src/utils/dsh-upstream-sync.ts'),
     path.join(rootDir, 'src/utils/dsh-client-patches.ts'),
+    path.join(rootDir, 'src/utils/luminex-theme.ts'),
+    path.join(rootDir, 'ssh/client-ui.ts'),
     path.join(rootDir, 'server.ts'),
     path.join(rootDir, 'package.json'),
   ]) {
@@ -233,6 +270,7 @@ function writeBootSyncQuickStamp(quickPath: string, stamp: BootSyncQuickStamp): 
 
 async function runBootSyncBlock(dshHome: string, aiBase: string, profileDir: string): Promise<void> {
   applyDshUpstreamSync(process.cwd());
+  applyReaKunaWindowsPatch(process.cwd());
 
   let dshVersion = '0.2.2-rc.5';
   try {
@@ -271,7 +309,13 @@ async function runBootSyncBlock(dshHome: string, aiBase: string, profileDir: str
   }
 
   const patchPath = path.join(profileDir, 'cordis.patch.yml');
-  const patchYaml = buildCordisPatchYaml(WORKSPACE_ROOT, GATEWAY_BASE_URL, '2026-09-28.1');
+  const patchYaml = buildCordisPatchYaml(
+    WORKSPACE_ROOT,
+    GATEWAY_BASE_URL,
+    '2026-09-28.1',
+    undefined,
+    buildLocalMcpServers(),
+  );
   fs.writeFileSync(patchPath, patchYaml, 'utf8');
 
   // Pre-seed dsh-purge-community prompt-inject, presets, and host patches before DSH boots
@@ -733,6 +777,12 @@ let sessionCookie = '';
 let dshReadyResolve!: () => void;
 const dshReadyPromise = new Promise<void>((resolve) => {
   dshReadyResolve = resolve;
+  // Resilience: dsh web skips printing the one-time launch-token URL when a
+  // cached browser session already exists. In that case the token handler below
+  // never fires and every proxied request would hang forever on this promise.
+  // The web listener is already serving on DSH_PORT, so unblock after a short
+  // grace period instead of deadlocking the whole proxy.
+  setTimeout(() => resolve(), 4000);
 });
 
 function resolveDshBinaryPath(): string {
@@ -967,6 +1017,9 @@ async function main(): Promise<void> {
   });
 
   await ensureEnvironmentAndWorkspaces();
+
+  // 服务重启后从金库自动重连 SSH 会话（串行、fire-and-forget，失败静默）
+  void getGlobalSshManager().restoreSessions().catch(() => {});
   await startAnthropicGateway();
   dshChild = startDshProcess();
 

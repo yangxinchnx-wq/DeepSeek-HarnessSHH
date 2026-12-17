@@ -77,7 +77,21 @@ import { buildLuminexCanvasRuntimeCode, buildLuminexPresetCss } from './luminex-
     } catch {
       /* fall through to the real copy */
     }
-    return origCp(src, dest, ...rest);
+    // Windows: the dev server / antivirus may hold a transient lock on plugin
+    // dirs mid-copy (EPIPE/EPERM errno 32). Retry a few times before giving up.
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        return origCp(src, dest, ...rest);
+      } catch (err) {
+        lastErr = err;
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code !== 'EPIPE' && code !== 'EPERM' && code !== 'EACCES') throw err;
+        // synchronous sleep (no timer handles in this build-time path)
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250 * (attempt + 1));
+      }
+    }
+    throw lastErr;
   };
 }
 
@@ -392,6 +406,11 @@ export function applyDshUpstreamSync(rootDir = process.cwd()): void {
     // Fallback to 0.2.2-rc.5
   }
 
+  // 2026-12-16（0.3.0 升级）：官方已原生提供 dsh-web-app 组合 + 原生
+  // dsh-client-ui-settings-web-search；#7565 三资产与 dsh-web 全量替换仅在
+  // 0.2.x 安装上继续兜底，0.3+ 一律跳过，避免 fork 旧 bundle 覆盖官方新实现。
+  const isDsh030Plus = /^0\.[3-9]/.test(installedDshVersion);
+
   // =========================================================================
   // 1. Web Search & Fetch Settings Split (#7565)
   // =========================================================================
@@ -410,7 +429,7 @@ export function applyDshUpstreamSync(rootDir = process.cwd()): void {
   const dshWebDir = path.join(nmScopeDir, 'dsh-web');
   const dshWebIndexPath = path.join(dshWebDir, 'lib/index.js');
   const dshWebAssetPath = path.join(assetsDir, 'dsh-web-index.js');
-  if (fs.existsSync(dshWebDir) && fs.existsSync(dshWebAssetPath)) {
+  if (!isDsh030Plus && fs.existsSync(dshWebDir) && fs.existsSync(dshWebAssetPath)) {
     const existingWebCode = fs.existsSync(dshWebIndexPath)
       ? fs.readFileSync(dshWebIndexPath, 'utf8')
       : '';
@@ -545,7 +564,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   const uiSettingsWebSearchDir = path.join(nmScopeDir, 'dsh-client-ui-settings-web-search');
   const uiSettingsWebSearchClient = path.join(uiSettingsWebSearchDir, 'lib/client.js');
   const uiSettingsWebSearchAsset = path.join(assetsDir, 'ui-settings-web-search-client.js');
-  if (fs.existsSync(uiSettingsWebSearchDir) && fs.existsSync(uiSettingsWebSearchAsset)) {
+  if (!isDsh030Plus && fs.existsSync(uiSettingsWebSearchDir) && fs.existsSync(uiSettingsWebSearchAsset)) {
     const existingWebSearchCode = fs.existsSync(uiSettingsWebSearchClient)
       ? fs.readFileSync(uiSettingsWebSearchClient, 'utf8')
       : '';
@@ -612,7 +631,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
           zhAnchor,
           zhAnchor +
             '"appearance.preset2":`极简橙`,' +
-            '"appearance.preset3":`预设 3`,',
+            '"appearance.preset3":`液态玻璃`,',
         );
         changed = true;
       }
@@ -622,10 +641,21 @@ const FETCH_PROVIDER_DESCRIPTION = {
           enAnchor,
           enAnchor +
             '"appearance.preset2":`Minimal Orange`,' +
-            '"appearance.preset3":`Preset 3`,',
+            '"appearance.preset3":`Liquid Glass`,',
         );
         changed = true;
       }
+    }
+    // Upgrade: preset-3 was renamed from '预设 3' to 液态玻璃 (Liquid Glass) —
+    // the display name lives in the upstream locale table, so already-patched
+    // bundles need the same rename in place.
+    if (code.includes('"appearance.preset3":`预设 3`,')) {
+      code = code.replace('"appearance.preset3":`预设 3`,', '"appearance.preset3":`液态玻璃`,');
+      changed = true;
+    }
+    if (code.includes('"appearance.preset3":`Preset 3`,')) {
+      code = code.replace('"appearance.preset3":`Preset 3`,', '"appearance.preset3":`Liquid Glass`,');
+      changed = true;
     }
     // Performance: strip universal *, :before, :after corner-shape superellipse & body * universal custom-property recalculation
     if (code.includes('*,:before,:after{corner-shape:var(--dsw-corner-shape)}')) {
@@ -683,6 +713,21 @@ const FETCH_PROVIDER_DESCRIPTION = {
       changed = true;
     } else if (code.includes(bootOrig)) {
       code = code.replace(bootOrig, bootPatched);
+      changed = true;
+    }
+    // V3 2026-12-15: 默认主题回归官方 stock——localStorage 为空时不再兜底
+    // preset-2，改用持久化的 settings 偏好（light/dark/system；preset 只活在
+    // localStorage，从不写入 settings），未知 id 也直接落回 settings 偏好。
+    const adoptPatchedV3 =
+      'const savedPref=(()=>{try{const raw=typeof window!=="undefined"?window.localStorage?.getItem("dsh_harness_theme_choice"):null;if(!raw)return section.preference;const ch=JSON.parse(raw);if(ch?.id){const known=ch.id==="system"||!Array.isArray(this.themes)||this.themes.some(t=>t.id===ch.id);if(known)return ch.id;return section.preference}return section.preference}catch{}return section.preference})();this.preference=savedPref;this.fontSizes=fontSizes;this.fontFamilies=fontFamilies;this.publish()';
+    if (code.includes(adoptPatched)) {
+      code = code.replace(adoptPatched, adoptPatchedV3);
+      changed = true;
+    }
+    const bootPatchedV3 =
+      'function bootstrapPreference(){if(typeof document===`undefined`)return DEFAULT_PREFERENCE;try{const raw=window.localStorage?.getItem("dsh_harness_theme_choice");if(!raw)return DEFAULT_PREFERENCE;const ch=JSON.parse(raw);if(typeof ch?.id===`string`&&/^(light|dark|system|preset-[0-9]+)$/.test(ch.id))return ch.id}catch{}return DEFAULT_PREFERENCE}';
+    if (code.includes(bootPatched)) {
+      code = code.replace(bootPatched, bootPatchedV3);
       changed = true;
     }
     if (changed) {
@@ -867,7 +912,7 @@ const FETCH_PROVIDER_DESCRIPTION = {
   const uiSettingsGeneralDir = path.join(nmScopeDir, 'dsh-client-ui-settings-general');
   const uiSettingsGeneralClient = path.join(uiSettingsGeneralDir, 'lib/client.js');
   const uiSettingsGeneralAsset = path.join(assetsDir, 'ui-settings-general-client.js');
-  if (fs.existsSync(uiSettingsGeneralDir) && fs.existsSync(uiSettingsGeneralAsset)) {
+  if (!isDsh030Plus && fs.existsSync(uiSettingsGeneralDir) && fs.existsSync(uiSettingsGeneralAsset)) {
     const existingGeneral = fs.existsSync(uiSettingsGeneralClient)
       ? fs.readFileSync(uiSettingsGeneralClient, 'utf8')
       : '';
@@ -2318,9 +2363,18 @@ function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): void {
 
   const patchesSource = fs.readFileSync(path.join(rootDir, 'src/utils/dsh-client-patches.ts'), 'utf8');
   const sshSource = fs.readFileSync(path.join(rootDir, 'ssh/client-ui.ts'), 'utf8');
+  // Locate the two exports by name instead of hardcoding line numbers — the
+  // CSS block above the runtime template grows with every style addition and
+  // a stale line boundary used to break the whole plugin build.
+  const sshSourceLines = sshSource.split('\n');
+  const sshRuntimeStartLine =
+    sshSourceLines.findIndex((line) => line.startsWith('export const SSH_CLIENT_RUNTIME_COMPONENTS')) + 1;
+  if (sshRuntimeStartLine <= 0) {
+    throw new Error('Could not locate SSH_CLIENT_RUNTIME_COMPONENTS in ssh/client-ui.ts');
+  }
 
   const sshBlock = evalTemplate(
-    extractTemplateBlock(sshSource, 56, sshSource.split('\n').length),
+    extractTemplateBlock(sshSource, sshRuntimeStartLine, sshSourceLines.length),
   );
   const tabsBlock = evalTemplate(
     extractNamedTemplateBlock(patchesSource, 'BROWSER_TASK_TABS_COMPONENT'),
@@ -2335,7 +2389,7 @@ function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): void {
   const evalJsExpression = (expr: string): string =>
     // eslint-disable-next-line no-new-func -- build-time const materialization
     new Function('return (' + expr + ');')() as string;
-  const sshCssSourceLines = sshSource.split('\n').slice(0, 55);
+  const sshCssSourceLines = sshSourceLines.slice(0, sshRuntimeStartLine - 1);
   const sshCssExpr = sshCssSourceLines
     .join('\n')
     .replace(/^export const SSH_CLIENT_CSS_APPEND\s*=/, '')

@@ -100,26 +100,38 @@ var clsx = function () {
 /*__BLOCK_GROUP_BAR__*/
 
 var CSS_EXTRA = [
-  String.raw`.wSkVaW_header{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;column-gap:8px!important}`,
-  String.raw`.wSkVaW_headerLeading{grid-column:1!important;grid-row:1!important}`,
-  /* Tabs strip must not track the row height: the header's row-1 track is 34px in
-  hero/blank views (headerBlank sets min-height:0) but stretches to 66px in active
-  conversations (header min-height:76px, viewTabs occupy row 2). align-self:center
-  therefore shifted the strip 16px down in active views; start pins it to the same
-  top row in every view so switching normal <-> group conversations never moves it. */
-  String.raw`.wSkVaW_header>[data-dsh-harness-tabs-anchor]{grid-column:2!important;grid-row:1!important;flex:1 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;height:34px;align-self:start}`,
-  String.raw`[data-dsh-harness-tabs-anchor]>[data-dsh-harness-portal="tabs-bar"]{display:flex;align-items:center;flex:1 1 auto;min-width:0;height:100%}`,
-  String.raw`.wSkVaW_header .wSkVaW_titleRow{grid-column:3!important;grid-row:1!important;flex:none!important;justify-content:flex-end!important;padding-inline-start:0!important;display:flex!important;align-items:center!important}`,
-  String.raw`.wSkVaW_header .wSkVaW_titleCluster{display:none!important}`,
-  String.raw`.wSkVaW_header .wSkVaW_viewTabs{grid-column:2 / -1!important;grid-row:2!important}`,
-  // Hide the top-right session name (conversation header crumbs) — the tabs
-  // already name every conversation.
-  String.raw`.wSkVaW_crumbs{display:none!important}`,
-  // Upstream alignment: the Agent preset label (标准模式…) lives in the header
-  // actions exactly where upstream renders it; no composer-mirror dock.
-  // Keep right-side header utility controls cleanly inside the clip edge.
-  String.raw`.wSkVaW_headerUtilities{margin-right:0!important}`,
-  String.raw`.wSkVaW_headerCorner{margin-right:0!important}`,
+  // App-level top bar (user request): the title strip holds ONLY the session tab
+  // strip. It is portalled to <body> (see the tabs-bar mount's findAnchor) and
+  // spans from the sidebar's right edge to the window buttons, so the sidebar
+  // keeps its own top row (新会话 + 收起侧边栏) at the very top where it always
+  // was, and the native min/max/close block keeps a reserved corner instead of
+  // sitting on top of another control (it used to cover the right panel's strip).
+  String.raw`:root{--dsh-app-tabbar-height:48px;--dsh-window-controls-width:150px}`,
+  String.raw`[data-dsh-harness-tabs-anchor="1"]{position:fixed;top:0;left:var(--dsh-tabbar-left,0px);right:0;height:var(--dsh-app-tabbar-height);box-sizing:border-box;display:flex;align-items:center;padding:0 12px 0 10px;z-index:50;-webkit-app-region:drag}`,
+  // Desktop shell only: the native min/max/close block owns the top-right corner.
+  String.raw`body[data-dsh-desktop="1"] [data-dsh-harness-tabs-anchor="1"]{padding-right:var(--dsh-window-controls-width)}`,
+  String.raw`[data-dsh-harness-tabs-anchor="1"]>[data-dsh-harness-portal="tabs-bar"]{display:flex;align-items:center;flex:1 1 auto;min-width:0;height:100%}`,
+  // Conversation + right panel start under the title strip; the sidebar is lifted
+  // back to y=0 so its logo/new-session row lines up with the strip.
+  String.raw`.pI_x6G_frame{padding-top:var(--dsh-app-tabbar-height)!important}`,
+  String.raw`.pI_x6G_sidebarCol{margin-top:calc(-1 * var(--dsh-app-tabbar-height))!important}`,
+  // Sidebar top row alignment (user request): the tab strip, the collapse toggle
+  // and 新会话 share one baseline — every item is centered in the strip. The
+  // sidebar root's 6px top padding plus the bundle's pinned `top:9px` rule
+  // otherwise drop that row below the strip center, so lift the logo row by
+  // (padding 6px − half the strip's growth past 40px) and re-pin the button at
+  // (strip − 34px) / 2. The `html body` prefix out-specifies the sidebar bundle's
+  // own `!important` rule (same class specificity, injected in another <style>).
+  String.raw`html body .hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_logoRow{position:relative!important;top:calc(-6px + (var(--dsh-app-tabbar-height) - 40px) / 2)!important}`,
+  String.raw`html body .hHd-Xa_root:not(.hHd-Xa_collapsed) .hHd-Xa_newSession{top:calc((var(--dsh-app-tabbar-height) - 34px) / 2)!important}`,
+  // Conversation header keeps the upstream layout (title row above the view
+  // pills). The patched header only wraps the slot, so promote the wrapper's
+  // children to header grid items via display:contents. Blank views (hero /
+  // group room) keep the upstream empty header.
+  String.raw`.wSkVaW_header>.wSkVaW_titleRow{display:contents!important}`,
+  String.raw`.wSkVaW_header.wSkVaW_headerBlank .wSkVaW_titleRow{display:none!important}`,
+  // Let tabs shrink (browser-style) instead of clipping under the sticky "+".
+  String.raw`[data-dsh-harness-tabs-anchor="1"] [data-dsh-harness-portal="tabs-bar"] .wSkVaW_browserTab{flex:0 1 168px!important;min-width:112px!important}`,
   // Upstream header geometry: 76px when the session view tabs are present, otherwise
   // auto with a 10px bottom pad — exactly what the official .wSkVaW_header rules do.
   // The old fixed 54px band (a fork hack) is gone; only the border/transition stay.
@@ -144,11 +156,21 @@ var CSS_EXTRA = [
   // FIX 1: Settings dialog is portalled to <body>; make sure Electron's frameless
   // drag region never swallows clicks on its controls (close X in particular).
   String.raw`[data-shortcut-modal="settings"],.VOzbGW_overlay,.VOzbGW_panel,.VOzbGW_panel *{-webkit-app-region:no-drag!important}`,
+  // Light-theme tooltips (user request): upstream paints every tooltip on the
+  // inverse surface (#2c2c2e), so hovering the sidebar's 收起侧边栏 button popped
+  // a black plate over the light UI. Light themes get a light bubble with a
+  // hairline + soft shadow; dark themes keep the stock dark bubble.
+  String.raw`body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]){--dsw-alias-tooltip-bg:var(--dsw-alias-bg-layer-1,#FFFFFF)!important;--dsw-alias-tooltip-label:var(--dsw-alias-label-primary,#1F2329)!important;--dsw-alias-tooltip-key-bg:rgba(15,23,42,.06)!important}`,
+  String.raw`body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]) [role="tooltip"]{border:1px solid var(--dsw-alias-border-l3,rgba(15,23,42,.10));box-shadow:0 8px 20px -8px rgba(15,23,42,.24)}`,
   // FIX 4: tooltip shortcut-key badge shipped by dsh is dark-on-dark in light
-  // themes ("打开侧边栏 Ctrl+Shift+B"). Give it a readable light chip everywhere
+  // themes ("收起侧边栏 Ctrl+Alt+B"). Give it a readable light chip everywhere
   // except the genuinely dark liquid-glass/gray-dark presets.
-  String.raw`[role="tooltip"] [class*="_keys_"],[class*="_tooltip_"][class*="_joined_"]{background:rgba(15,23,42,.08)!important;color:#1f2430!important;border:1px solid rgba(15,23,42,.12)!important}`,
-  String.raw`body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) [role="tooltip"] [class*="_keys_"],body[data-ds-dark-theme]:not([data-dsh-theme-id="preset-2"]) [class*="_tooltip_"][class*="_joined_"]{background:rgba(255,255,255,.14)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.18)!important}`,
+  // CSS-module class names changed shape across upstream builds (`_keys_ab12` →
+  // `i0VJLG_keys`), so match the suffix only — the old `_keys_` selector stopped
+  // matching and the badge fell back to its near-black default (a solid dark
+  // block behind the tooltip label).
+  String.raw`[role="tooltip"] [class*="_keys"],[role="tooltip"] [class*="_joined"]{background:rgba(15,23,42,.08)!important;color:#1f2430!important;border:1px solid rgba(15,23,42,.12)!important;box-shadow:none!important}`,
+  String.raw`body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="preset-2"]) [role="tooltip"] [class*="_keys"],body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="preset-2"]) [role="tooltip"] [class*="_joined"]{background:rgba(255,255,255,.14)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.18)!important}`,
   // Global-nav sidebar toggle: the native expand/collapse control lives in the
   // conversation header corner, which the opened right panel itself can cover —
   // once that happens there is no visible way to close the panel. A permanent
@@ -373,7 +395,10 @@ globalThis.__dshCreateNewTab = function (_opt, opts) {
       gStore.bindSessionToRoom(optKey, opts.roomId);
     }
   } else {
-    if (!tabStore.order.includes(optKey)) tabStore.order.push(optKey);
+    // New conversations go to the front of the strip — and, since the sidebar
+    // list mirrors tab order, to the top of the sidebar — so the new tab and
+    // its sidebar row appear together in the same position right away.
+    if (!tabStore.order.includes(optKey)) tabStore.order.unshift(optKey);
   }
   tabStore.optimisticActiveId = optKey;
   tabStore.emit(true);
@@ -411,12 +436,14 @@ globalThis.__dshCreateNewTab = function (_opt, opts) {
     try {
       var snap = uw.sessions && uw.sessions.list && uw.sessions.list.getSnapshot();
       var ids = (snap && snap.ids) || [];
-      var newId = ids.find(function (id) { return !prevIds.has(id); }) || null;
+      var claimed = tabStore.claimedOptSessions || (tabStore.claimedOptSessions = new Set());
+      var newId = ids.find(function (id) { return !prevIds.has(id) && !claimed.has(id); }) || null;
       var selId = "";
       try { selId = uw.selection.getSnapshot().sessionId || ""; } catch (_e) {}
-      if (!newId && selId && !prevIds.has(selId)) newId = selId;
+      if (!newId && selId && !prevIds.has(selId) && !claimed.has(selId)) newId = selId;
       if (newId) {
         resolved = true;
+        claimed.add(newId);
         cleanupResolve();
         if (opts && opts.roomId && tabStore.closedIds.has("__room__:" + opts.roomId)) {
           cleanupOptKey();
@@ -556,7 +583,7 @@ function mountLuminexTheme() {
     style.textContent = LUMINEX_CSS + CSS_EXTRA;
     document.head.appendChild(style);
   }
-  var saved = "preset-2";
+  var saved = ""; // 默认官方 stock 主题（2026-12-15 用户要求浅/深色回归默认值）
   try {
     var choiceRaw = window.localStorage.getItem("dsh_harness_theme_choice");
     if (choiceRaw) {
@@ -565,10 +592,18 @@ function mountLuminexTheme() {
       else if (choice && choice.id) saved = choice.id;
     }
   } catch (_e) {}
-  if (saved) try {
-    luminexRuntime.syncDshLuminexBackground(saved);
-  } catch (e) {
-    harnessLog("[dsh-harness] kind", e); console.error("[dsh-harness] luminex runtime:", e);
+  if (document.body) {
+    if (saved) {
+      document.body.removeAttribute("data-dsh-stock-mode");
+      try {
+        luminexRuntime.syncDshLuminexBackground(saved);
+      } catch (e) {
+        harnessLog("[dsh-harness] kind", e); console.error("[dsh-harness] luminex runtime:", e);
+      }
+    } else {
+      document.body.setAttribute("data-dsh-stock-mode", "1");
+      document.body.removeAttribute("data-dsh-theme-id");
+    }
   }
 }
 
@@ -580,6 +615,42 @@ function mountLuminexTheme() {
 globalThis.__dshTriggerSessionTransition = function () {};
 
 var activePortals = [];
+// 模块级运行期资源登记（interval/observer/host/root）：插件热重载（服务重启改写
+// artifact → 前端 graph sync → replace）创建全新模块作用域，旧作用域的定时器、
+// 观察器和 portal DOM 无人清理——每重载一次就叠一份（横排三份标签条的根因）。
+// apply() 入口先 dispose 上一代，再开始本代。
+function glueRuntimeFresh() {
+  // 代数计数器：每次 apply（页面首载或热重载重执行）+1，供诊断确认热重载真实发生
+  try { globalThis.__dshGlueGen = (globalThis.__dshGlueGen || 0) + 1; } catch (_e) {}
+  return { gen: globalThis.__dshGlueGen, intervals: [], observers: [], portals: {} };
+}
+if (!globalThis.__dshGlueRuntime) globalThis.__dshGlueRuntime = glueRuntimeFresh();
+function glueRuntimeRegister(kind, handle) {
+  var rt = globalThis.__dshGlueRuntime;
+  if (!rt) return;
+  rt[kind].push(handle);
+}
+function glueRuntimeDisposePrevious() {
+  var rt = globalThis.__dshGlueRuntime;
+  if (!rt) return;
+  for (var i = 0; i < rt.intervals.length; i++) {
+    try { clearInterval(rt.intervals[i]); } catch (_e) {}
+  }
+  for (var j = 0; j < rt.observers.length; j++) {
+    try { rt.observers[j].disconnect(); } catch (_e) {}
+  }
+  for (var name in rt.portals) {
+    try { rt.portals[name].dispose(); } catch (_e) {}
+  }
+  try {
+    document.querySelectorAll('[data-dsh-harness-portal]').forEach(function (el) { el.remove(); });
+  } catch (_e) {}
+  globalThis.__dshGlueRuntime = glueRuntimeFresh();
+}
+// 跨模块重载的 portal 清理登记：插件热重载（服务重启改写 artifact → artifactRevision
+// 变化 → dsh-client-modules 重新加载本文件）会创建全新的模块作用域，旧的
+// host/reactRoot 引用随之丢失而 DOM 残留——每重载一次就在 anchor 里叠一份
+// tabs-bar（用户窗口横排三份标签条的根因）。全局登记让新作用域能卸载旧 root。
 function portalMount(options) {
   var host = null;
   var reactRoot = null;
@@ -600,10 +671,24 @@ function portalMount(options) {
       return true;
     }
     unmount();
+    // 新建前按名字清场：任何散落的同名旧 host（上一代残留、异常路径残留），
+    // 否则 anchor（flex 横排容器）里旧新 bar 并排叠加。
+    try {
+      document.querySelectorAll('[data-dsh-harness-portal="' + options.name + '"]').forEach(function (el) {
+        if (el !== host) el.remove();
+      });
+    } catch (_e) {}
     host = document.createElement(options.hostTag || "div");
     host.setAttribute("data-dsh-harness-portal", options.name);
     insertHost(anchor, host);
     reactRoot = react_dom.createRoot(host);
+    if (globalThis.__dshGlueRuntime) {
+      globalThis.__dshGlueRuntime.portals[options.name] = {
+        dispose: function () {
+          try { if (reactRoot) reactRoot.unmount(); } catch (_e) {}
+        },
+      };
+    }
     reactRoot.render(
       react.createElement(HarnessErrorBoundary, { name: options.name }, options.render()),
     );
@@ -615,6 +700,10 @@ function portalMount(options) {
     } catch (_e) {}
     try {
       if (host && host.isConnected) host.remove();
+    } catch (_e) {}
+    try {
+      var rt = globalThis.__dshGlueRuntime;
+      if (rt && rt.portals && rt.portals[options.name] && reactRoot && rt.portals[options.name].dispose === null) delete rt.portals[options.name];
     } catch (_e) {}
     reactRoot = null;
     host = null;
@@ -631,13 +720,14 @@ function portalMount(options) {
     });
   });
   function start() {
-    setInterval(function () {
+    glueRuntimeRegister('intervals', setInterval(function () {
       try {
         if (!host || !host.isConnected) tryMount();
       } catch (_e) {}
-    }, 100);
+    }, 100));
     if (document.body) {
       tryMount();
+      glueRuntimeRegister('observers', observer);
       observer.observe(document.body, { childList: true, subtree: true });
     } else {
       document.addEventListener("DOMContentLoaded", function () {
@@ -663,6 +753,59 @@ function portalMount(options) {
 // ---------------------------------------------------------------------------
 // Browser task tabs bar portal (above the conversation header).
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Room tab close confirmation: closing a room tab deletes the whole group on
+// the server (removeRoomOptimistic → DELETE /rooms/:id). An accidental × click
+// must not wipe a group, so gate it behind an explicit in-app dialog
+// (Esc / backdrop / 取消 abort; 删除群组 proceeds). 2026-12-15 用户要求。
+// ---------------------------------------------------------------------------
+function showRoomCloseConfirm(roomName, onConfirm) {
+  if (typeof document === "undefined" || !document.body) { onConfirm(); return; }
+  try {
+    document.querySelectorAll('[data-dsh-room-confirm="1"]').forEach(function (el) { el.remove(); });
+  } catch (_e) {}
+  var wrap = document.createElement("div");
+  wrap.setAttribute("data-dsh-room-confirm", "1");
+  wrap.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,22,.45);display:flex;align-items:center;justify-content:center;";
+  var card = document.createElement("div");
+  card.style.cssText = "background:var(--dsw-alias-bg-1,#ffffff);color:var(--dsw-alias-text-1,#21313d);border-radius:14px;padding:20px 22px;width:min(400px,86vw);box-shadow:0 16px 48px rgba(0,0,0,.28);font-size:14px;line-height:1.65;";
+  var title = document.createElement("div");
+  title.style.cssText = "font-weight:600;font-size:15px;margin-bottom:6px;";
+  title.textContent = "删除群组「" + roomName + "」？";
+  var desc = document.createElement("div");
+  desc.style.cssText = "opacity:.72;margin-bottom:18px;";
+  desc.textContent = "关闭房间标签会永久删除该协同群（含其消息记录），此操作不可撤销。";
+  var btnRow = document.createElement("div");
+  btnRow.style.cssText = "display:flex;gap:10px;justify-content:flex-end;";
+  var cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.textContent = "取消";
+  cancelBtn.style.cssText = "padding:7px 18px;border-radius:9px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer;font-size:13px;";
+  var delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.textContent = "删除群组";
+  delBtn.style.cssText = "padding:7px 18px;border-radius:9px;border:none;background:#e5484d;color:#fff;cursor:pointer;font-size:13px;font-weight:600;";
+  var close = function () {
+    try { document.removeEventListener("keydown", onKey, true); } catch (_e) {}
+    try { wrap.remove(); } catch (_e) {}
+  };
+  var onKey = function (e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+  };
+  cancelBtn.addEventListener("click", close);
+  wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
+  delBtn.addEventListener("click", function () { close(); onConfirm(); });
+  document.addEventListener("keydown", onKey, true);
+  btnRow.appendChild(cancelBtn);
+  btnRow.appendChild(delBtn);
+  card.appendChild(title);
+  card.appendChild(desc);
+  card.appendChild(btnRow);
+  wrap.appendChild(card);
+  document.body.appendChild(wrap);
+  try { cancelBtn.focus(); } catch (_e) {}
+}
+
 function mountTabsBar(ctx) {
   if (!globalThis.__dshBrowserTabsStore) getDshBrowserTabsStore();
   var helpers = resolveWorkspaceHelpers(ctx);
@@ -678,6 +821,7 @@ function mountTabsBar(ctx) {
     return function (cb) {
       var unsub = null;
       var poll = null;
+      if (typeof glueRuntimeRegister === 'function') { /* poll 由 attach 成功后自行 clearInterval，登记防泄漏 */ }
       var attach = function () {
         try {
           var st = ref();
@@ -767,7 +911,7 @@ function mountTabsBar(ctx) {
           harnessLog("open session", e);
         }
       };
-      var closeTabFn = function (id, currentTabIds, activeSessionId) {
+      var closeTabFnRaw = function (id, currentTabIds, activeSessionId) {
         var tabStore = getDshBrowserTabsStore();
         var gStore = globalThis.__dshGroupHubStore;
         var uw = svc.uiWorkspace || {};
@@ -844,6 +988,17 @@ function mountTabsBar(ctx) {
         }
         tabStore.emit(true);
       };
+      // 房间标签的关闭先过确认弹层：× 一点就服务端删房间太危险（2026-12-15 用户要求）
+      var closeTabFn = function (id, currentTabIds, activeSessionId) {
+        var isRoomTabId = typeof id === "string" && id.indexOf("__room__:") === 0;
+        if (!isRoomTabId) return closeTabFnRaw(id, currentTabIds, activeSessionId);
+        var roomIdForConfirm = id.slice("__room__:".length);
+        var gStoreC = globalThis.__dshGroupHubStore || (typeof getDshGroupHubStore === "function" ? getDshGroupHubStore() : null);
+        var roomRow = ((gStoreC && gStoreC.rooms) || []).find(function (r) { return r && r.id === roomIdForConfirm; });
+        showRoomCloseConfirm((roomRow && roomRow.name) || "该协同群", function () {
+          closeTabFnRaw(id, currentTabIds, activeSessionId);
+        });
+      };
       globalThis.__dshCloseTab = closeTabFn;
       return react.createElement(BrowserTaskTabsBar, {
         sessionId: void 0,
@@ -883,22 +1038,68 @@ function mountTabsBar(ctx) {
       });
     },
     findAnchor: function () {
-      var cls = ConversationRoot_module_css_default;
-      var headerCls = (cls.header || "wSkVaW_header").split(" ")[0];
-      var header = document.querySelector("header." + headerCls);
-      if (!header) return null;
-      var wrapper = header.querySelector(':scope > [data-dsh-harness-tabs-anchor="1"]');
-      if (!wrapper) {
-        wrapper = document.createElement("div");
-        wrapper.setAttribute("data-dsh-harness-tabs-anchor", "1");
-        var leadingCls = (cls.headerLeading || "wSkVaW_headerLeading").split(" ")[0];
-        var leading = header.querySelector(":scope > ." + leadingCls);
-        if (leading && leading.nextSibling) header.insertBefore(wrapper, leading.nextSibling);
-        else header.appendChild(wrapper);
+      // App-level top bar: the session tab strip is the ONLY thing in it. It sits
+      // at <body> level — outside the conversation header — so the header renders
+      // the upstream title row + view pills and the native window buttons keep
+      // their reserved top-right corner without overlapping any control.
+      if (!document.body) return null;
+      var existing = document.querySelector('body > [data-dsh-harness-tabs-anchor="1"]');
+      if (existing) {
+        syncTabBarLeft(existing);
+        return existing;
       }
-      return wrapper;
+      // Drop the legacy in-header anchor from older builds.
+      var stale = document.querySelector('header > [data-dsh-harness-tabs-anchor="1"]');
+      if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+      var bar = document.createElement("div");
+      bar.setAttribute("data-dsh-harness-tabs-anchor", "1");
+      document.body.appendChild(bar);
+      syncTabBarLeft(bar);
+      return bar;
     },
   });
+}
+
+// The title strip starts at the sidebar's right edge (its left part belongs to
+// the sidebar's own logo/new-session row), so its inset follows the live column
+// width — sidebar resize and collapse both move it.
+var tabBarLeftObserver = null;
+function syncTabBarLeft(bar) {
+  var side = document.querySelector(".pI_x6G_sidebarCol");
+  if (!side) {
+    // Layout not mounted yet: retry briefly instead of pinning left:0 forever.
+    if (!bar.__dshTabBarRetry) {
+      bar.__dshTabBarRetry = setInterval(function () {
+        if (syncTabBarLeft(bar)) {
+          clearInterval(bar.__dshTabBarRetry);
+          bar.__dshTabBarRetry = 0;
+        }
+      }, 200);
+      setTimeout(function () {
+        if (bar.__dshTabBarRetry) {
+          clearInterval(bar.__dshTabBarRetry);
+          bar.__dshTabBarRetry = 0;
+        }
+      }, 20000);
+    }
+    return false;
+  }
+  var apply = function () {
+    try {
+      var w = Math.round(side.getBoundingClientRect().width);
+      bar.style.setProperty("--dsh-tabbar-left", Math.max(0, w) + "px");
+    } catch (_e) {}
+  };
+  apply();
+  try {
+    if (tabBarLeftObserver) tabBarLeftObserver.disconnect();
+    if (typeof ResizeObserver === "function") {
+      tabBarLeftObserver = new ResizeObserver(apply);
+      glueRuntimeRegister('observers', tabBarLeftObserver);
+      tabBarLeftObserver.observe(side);
+    }
+  } catch (_e) {}
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -1059,6 +1260,10 @@ function mountConversationInsets(ctx) {
     document.body.appendChild(drawerHost);
     var barRoot = react_dom.createRoot(barHost);
     var drawerRoot = react_dom.createRoot(drawerHost);
+    if (globalThis.__dshGlueRuntime) {
+      globalThis.__dshGlueRuntime.portals['group-room-bar'] = { dispose: function () { try { barRoot.unmount(); } catch (_e) {} } };
+      globalThis.__dshGlueRuntime.portals['ssh-drawer'] = { dispose: function () { try { drawerRoot.unmount(); } catch (_e) {} } };
+    }
     var renderHosts = function () {
       barRoot.render(
         react.createElement(HarnessErrorBoundary, { name: 'group-room-bar' }, react.createElement(GroupRoomBarHost)),
@@ -1131,6 +1336,9 @@ function mountConversationInsets(ctx) {
     var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () { scheduleSync(); }) : null;
     var barObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () { scheduleSync(); }) : null;
     var styleObs = typeof MutationObserver !== 'undefined' ? new MutationObserver(function () { scheduleSync(); }) : null;
+    if (ro) glueRuntimeRegister('observers', ro);
+    if (barObs) glueRuntimeRegister('observers', barObs);
+    if (styleObs) glueRuntimeRegister('observers', styleObs);
     if (barObs) barObs.observe(barHost);
     function scheduleSync() {
       if (rafId) return;
@@ -1146,7 +1354,7 @@ function mountConversationInsets(ctx) {
     }
     globalThis.__dshRequestInsetSync = settle;
     window.addEventListener('resize', function () { settle(250); });
-    setInterval(scheduleSync, 1500);
+    glueRuntimeRegister('intervals', setInterval(scheduleSync, 1500));
     settle(900);
   }
 
@@ -1171,7 +1379,7 @@ function syncThemeAttrs(snapshot) {
       pref = svc.theme.getTheme().preference || "";
     }
   } catch (_e) {}
-  var isPreset = pref === "preset-2" || pref === "preset-3";
+  var isPreset = pref === "preset-2" || pref === "preset-3" || pref === "preset-4";
   if (explicit) {
     // Only an actual user pick in the settings records the choice.
     try {
@@ -1183,31 +1391,37 @@ function syncThemeAttrs(snapshot) {
         window.localStorage.removeItem("dsh_appearance_preset");
       }
     } catch (_e) {}
+    if (document.body) {
+      if (isPreset) document.body.removeAttribute("data-dsh-stock-mode");
+      else document.body.setAttribute("data-dsh-stock-mode", "1");
+    }
   }
   if (!explicit) {
-    // Boot/inject-time sync: honor the recorded choice, default 预设 1.
+    // Boot/inject-time sync: honor the recorded choice, default = 官方 stock
+    // 主题（2026-12-15 用户要求浅色/深色回归官方默认值）。stock 模式给 body 打
+    // data-dsh-stock-mode，LUMINEX CSS 的官方主题润色规则全部带 :not 守卫旁路。
     var mode = "";
+    var recId = "";
     try {
       var raw = window.localStorage.getItem("dsh_harness_theme_choice");
-      if (raw) mode = (JSON.parse(raw) || {}).mode || "";
+      if (raw) { var rec = JSON.parse(raw) || {}; mode = rec.mode || ""; recId = rec.id || ""; }
     } catch (_e) {}
-    if (mode === "stock") {
-      if (document.body) {
+    if (document.body) {
+      if (mode === "preset" && recId) {
+        document.body.removeAttribute("data-dsh-stock-mode");
+        try {
+          luminexRuntime.syncDshLuminexBackground(recId);
+        } catch (_e) {}
+      } else {
+        document.body.setAttribute("data-dsh-stock-mode", "1");
         document.body.removeAttribute("data-dsh-theme-id");
       }
-      return;
     }
-    pref = mode === "preset" ? "" : "preset-2";
-    if (mode === "preset") {
-      try {
-        var rec = JSON.parse(window.localStorage.getItem("dsh_harness_theme_choice") || "{}");
-        pref = rec.id || "preset-2";
-      } catch (_e) { pref = "preset-2"; }
-    }
+    return;
   }
-  if ((isPreset || !explicit) && document.body) {
+  if (isPreset && document.body) {
     try {
-      luminexRuntime.syncDshLuminexBackground(pref || "preset-2");
+      luminexRuntime.syncDshLuminexBackground(pref);
     } catch (_e) {}
   } else if (pref && document.body) {
     document.body.removeAttribute("data-dsh-theme-id");
@@ -1359,9 +1573,9 @@ function mountNavSidebarToggle() {
     else more.parentElement.appendChild(btn);
     sync();
   }
-  setInterval(function () {
+  glueRuntimeRegister('intervals', setInterval(function () {
     try { ensure(); } catch (_e) {}
-  }, 350);
+  }, 350));
   window.addEventListener("resize", function () {
     requestAnimationFrame(function () { try { ensure(); } catch (_e) {} });
   });
@@ -1518,13 +1732,15 @@ function mountSidebarFolderDrag() {
     // Re-apply the saved order when this list's own children change; the
     // document-wide observer below only discovers list areas (it used to re-run
     // this for every frame with any DOM mutation, e.g. per keystroke).
-    new MutationObserver(function () {
+    var orderObs = new MutationObserver(function () {
       if (listArea.__dshOrderRaf) return;
       listArea.__dshOrderRaf = requestAnimationFrame(function () {
         listArea.__dshOrderRaf = 0;
         if (listArea.isConnected) syncListAreaOrder(listArea);
       });
-    }).observe(listArea, { childList: true, subtree: true });
+    });
+    glueRuntimeRegister('observers', orderObs);
+    orderObs.observe(listArea, { childList: true, subtree: true });
 
     // Capture-phase dragstart suppression so native HTML5 DnD never hijacks Default workspace headers
     listArea.addEventListener("dragstart", function (e) {
@@ -1782,6 +1998,7 @@ function mountSidebarFolderDrag() {
   var start = function () {
     scheduleScan(true);
     var observer = new MutationObserver(function () { scheduleScan(false); });
+    glueRuntimeRegister('observers', observer);
     if (document.body) {
       observer.observe(document.body, { childList: true, subtree: true });
     }
@@ -1791,8 +2008,11 @@ function mountSidebarFolderDrag() {
   else document.addEventListener("DOMContentLoaded", start);
 }
 
-var inject = ["slots", "locale"];
+var inject = ["slots", "locale", "configForms"];
 function apply(ctx) {
+  // 插件热重载（artifact rev 变化 → replace → 重新 import 本文件）时，上一代
+  // 作用域的 interval/observer/portal 全部还在跑——先整体清掉再开始本代。
+  try { glueRuntimeDisposePrevious(); } catch (_e) {}
   try {
     svc.slots = ctx.slots;
     svc.locale = ctx.locale;
@@ -1836,6 +2056,13 @@ function apply(ctx) {
               var uwNow = svc.uiWorkspace || {};
               var snap = uwNow.selection && uwNow.selection.getSnapshot && uwNow.selection.getSnapshot();
               var id = (snap && snap.sessionId) || "";
+              // 新建标签占位在途时，selection 可能仍停留在创建前的旧会话上；
+              // 此时不要清掉 optimisticActiveId，否则高亮会先闪回旧会话再跳回新标签（顶部栏抖动）。
+              var optActiveNow = tabsStore.optimisticActiveId;
+              if (id && optActiveNow) {
+                var optMetaNow = tabsStore.optimisticTabs && tabsStore.optimisticTabs.get(optActiveNow);
+                if (optMetaNow && optMetaNow.knownIds && optMetaNow.knownIds.has(id)) return;
+              }
               if (id && (tabsStore.activeSessionId !== id || globalThis.__dshMainRetainedSessionId !== id || tabsStore.optimisticActiveId !== void 0)) {
                 var gStoreNow = globalThis.__dshGroupHubStore;
                 var boundRoomNow = gStoreNow && typeof gStoreNow.getRoomForSession === "function" ? gStoreNow.getRoomForSession(id) : null;
@@ -1923,6 +2150,72 @@ function apply(ctx) {
     mountConversationInsets(ctx);
   } catch (e) {
     harnessLog("conversation-insets", e);
+  }
+  // Upstream alignment (user request): the 轨迹 view pill reads the developer-
+  // tools toggle, which upstream keeps VOLATILE — it resets to off on every
+  // reload, so the pill would vanish after each refresh. Re-enable it once per
+  // client boot (this also restores the full Agent preset list and per-turn
+  // code diffs, exactly what the official "显示代码工作视图" setting does).
+  // The config form is registered by a later module, so poll until it exists
+  // instead of calling during apply. Opt out: localStorage dsh_harness_flags
+  // = {"devViews":false}.
+  // 自愈兜底（防误杀版）：portal 家族里只有 tabs-bar 的正确位置是 body>tabs-anchor，
+  // preset-seat-dock 挂在页头、group-room-bar/ssh-drawer 挂在对话内容内部——
+  // 它们的「在位」各有各的契约，本巡检一概不管位置，只处理唯一的通用异常：
+  // 同名 host 出现「真重复」（任何合法状态都只该有一份）。重复时保留最合适的一
+  // 份（tabs-bar 优先认锚点内的，否则认任一已连接的），其余清掉；tabs-bar 单份
+  // 漂位时原样搬回锚点（移动 DOM 不重挂 React，零损失），绝不杀唯一在位者。
+  // 上游对话 DOM 不带 data-dsh-harness-portal 属性，天然在打击范围之外。
+  glueRuntimeRegister('intervals', setInterval(function () {
+    try {
+      var byName = {};
+      document.querySelectorAll('[data-dsh-harness-portal]').forEach(function (el) {
+        var name = el.getAttribute('data-dsh-harness-portal') || '';
+        (byName[name] = byName[name] || []).push(el);
+      });
+      var tabsAnchor = document.querySelector('body > [data-dsh-harness-tabs-anchor="1"]');
+      for (var name in byName) {
+        var list = byName[name];
+        if (list.length <= 1) {
+          if (name === 'tabs-bar' && tabsAnchor && list[0].isConnected && list[0].parentElement !== tabsAnchor) {
+            tabsAnchor.appendChild(list[0]);
+            harnessLog('portal self-heal', 'tabs-bar moved back into anchor');
+          }
+          continue;
+        }
+        var keep = null;
+        for (var i = 0; i < list.length; i++) {
+          if (name === 'tabs-bar' && tabsAnchor && list[i].parentElement === tabsAnchor) { keep = list[i]; break; }
+          if (keep === null && list[i].isConnected) keep = list[i];
+        }
+        for (var j = 0; j < list.length; j++) {
+          if (list[j] !== keep) {
+            harnessLog('portal self-heal', name + ': duplicate removed (' + list.length + ' -> 1)');
+            list[j].remove();
+          }
+        }
+      }
+    } catch (_e) {}
+  }, 5000));
+  if (FLAGS.devViews !== false) try {
+    var enableDevViews = function () {
+      try {
+        var form = ctx.configForms && ctx.configForms.developerTools;
+        if (form && typeof form.setEnabled === "function") {
+          void Promise.resolve(form.setEnabled(true)).then(function () { harnessLog("devviews", "setEnabled(true) ok"); }, function (err) { harnessLog("devviews", err); });
+          return true;
+        }
+      } catch (_e) { harnessLog("devviews", _e); }
+      return false;
+    };
+    if (!enableDevViews()) {
+      var devViewsTimer = setInterval(function () {
+        if (enableDevViews()) clearInterval(devViewsTimer);
+      }, 250);
+      setTimeout(function () { clearInterval(devViewsTimer); }, 20000);
+    }
+  } catch (e) {
+    harnessLog("devviews", e);
   }
 }
 exports.apply = apply;
@@ -2292,6 +2585,7 @@ function mountProviderPicker() {
 
   try {
     var observer = new MutationObserver(schedule);
+    glueRuntimeRegister('observers', observer);
     observer.observe(document.body, { childList: true, subtree: true });
   } catch (e) {
     harnessLog("provider-picker-observer", e);
