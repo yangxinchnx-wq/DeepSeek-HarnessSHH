@@ -1,0 +1,9 @@
+{
+  "id": "rea-dashboard",
+  "name": "REA 仪表盘 / 逆向引擎",
+  "description": "REA 逆向分析侧栏面板与 /api/rea-dashboard/* 接口；注册 REA stdio MCP、挂载切换与 dsh web 重启。",
+  "enabled": true,
+  "order": 60,
+  "server": "server.ts",
+  "client": "client.js"
+}
