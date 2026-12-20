@@ -1,5 +1,8 @@
 node_modules/
 build/
+# electron/build is builder's buildResources (app icons) — ship it.
+!electron/build/
+!electron/build/**
 dist/
 dist-desktop/
 coverage/
