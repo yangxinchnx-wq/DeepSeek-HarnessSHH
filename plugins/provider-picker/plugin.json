@@ -1,0 +1,9 @@
+{
+  "id": "provider-picker",
+  "name": "模型提供商选择器",
+  "description": "把上游原生 select 替换为带品牌图标、搜索与分组的 Cherry 风格下拉。",
+  "enabled": true,
+  "order": 30,
+  "server": "",
+  "client": "client.js"
+}

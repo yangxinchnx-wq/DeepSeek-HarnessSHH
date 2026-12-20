@@ -1,0 +1,9 @@
+{
+  "id": "brand-policy",
+  "name": "品牌隐藏策略",
+  "description": "隐藏官方侧栏 logo/文字品牌（默认停用，启用需把 enabled 设为 true 或 localStorage dsh_harness_flags.brand=true）。",
+  "enabled": false,
+  "order": 40,
+  "server": "",
+  "client": "client.js"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "nav-sidebar-toggle",
+  "name": "左导航右栏开关",
+  "description": "在左导航「更多」后注入右栏开关按钮（已由上游 header 原生开关取代，默认停用）。",
+  "enabled": false,
+  "order": 70,
+  "server": "",
+  "client": "client.js"
+}

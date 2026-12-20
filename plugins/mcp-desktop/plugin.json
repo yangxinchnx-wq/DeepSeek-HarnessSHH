@@ -1,0 +1,8 @@
+{
+  "id": "mcp-desktop",
+  "name": "MCP Desktop 设置",
+  "description": "本地 MCP 桌面配置存储与 /api/mcp-settings 接口。",
+  "enabled": true,
+  "order": 97,
+  "client": ""
+}

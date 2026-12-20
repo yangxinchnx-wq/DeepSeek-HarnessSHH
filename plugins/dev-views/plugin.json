@@ -1,0 +1,9 @@
+{
+  "id": "dev-views",
+  "name": "轨迹 / 开发者视图自愈",
+  "description": "每次客户端启动把上游易失的 developerTools 开关重新打开，恢复轨迹视图 pill 与逐轮代码 diff。",
+  "enabled": true,
+  "order": 90,
+  "server": "",
+  "client": "client.js"
+}

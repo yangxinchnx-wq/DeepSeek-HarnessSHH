@@ -17,6 +17,8 @@ directories:
 # via asarUnpack-friendly globs below (native modules need real files on disk).
 files:
   - electron/main.mjs
+  - electron/lib/**/*
+  - electron/preload.cjs
   - package.json
 
 extraResources:
@@ -26,7 +28,7 @@ extraResources:
     filter:
       - server.ts
       - src/**
-      - ssh/**
+      - plugins/**
       - vendor/**
       - public/**
       - tsconfig.json
@@ -34,6 +36,10 @@ extraResources:
     to: server/node_modules
     filter:
       - "**/*"
+      # Electron runtime ships once via electronDist (app shell); the server
+      # subprocess never requires the electron package — don't duplicate 362MB.
+      - "!electron"
+      - "!electron/**"
 
 asar: true
 
@@ -48,3 +54,16 @@ nsis:
 # Native modules (node-pty, koffi) were built for the system Node ABI and the
 # server runs under a spawned Node process, not Electron's ABI — skip rebuild.
 npmRebuild: false
+
+# Self-hosted update feed for the in-app updater (electron/lib/updater.mjs).
+# Point this at the directory that will hold latest.yml + the NSIS installer
+# from dist-desktop-YXX/ (the *stable* channel). develop/nightly channels are
+# sibling directories: <this-url>/../develop/, <this-url>/../nightly/.
+# IMPORTANT: never point it at the official DeepSeek feed — that ships the
+# genuine shell and would replace this fork's patched server tree on update.
+# At runtime the URL can be overridden per install via DSH_UPDATE_FEED_URL or
+# userData/dsh-updater.json.
+publish:
+  - provider: generic
+    url: "https://REPLACE-WITH-YOUR-FEED-HOST/dsh-yxx/stable/"
+    channel: latest

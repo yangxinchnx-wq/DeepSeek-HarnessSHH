@@ -1,0 +1,9 @@
+{
+  "id": "group-hub",
+  "name": "协同群组 / Superagent Hub",
+  "description": "群组协同面板、群房间条、侧栏群组分区；服务端提供 /api/superagent-groups、/api/superagent-connectors 与多 Agent 接力。",
+  "enabled": true,
+  "order": 50,
+  "server": "server.ts",
+  "client": "client.js"
+}

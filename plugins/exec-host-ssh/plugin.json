@@ -1,0 +1,9 @@
+{
+  "id": "exec-host-ssh",
+  "name": "SSH 执行主机入口",
+  "description": "官方 exec-host 的临时入口：全局面板「SSH 主机」弹窗 + /api/dsh-exec-host/ssh-hosts 读写 ~/.ssh/config。",
+  "enabled": true,
+  "order": 80,
+  "server": "server.ts",
+  "client": "client.js"
+}

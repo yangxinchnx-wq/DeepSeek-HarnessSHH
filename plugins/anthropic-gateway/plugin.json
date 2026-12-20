@@ -1,0 +1,8 @@
+{
+  "id": "anthropic-gateway",
+  "name": "本地 Anthropic 网关",
+  "description": "127.0.0.1:3082 的 /v1/messages 兜底网关：有真实 Key 时透传 DeepSeek，否则走群组接力或本地/Gemini 回复。",
+  "enabled": true,
+  "order": 95,
+  "client": ""
+}

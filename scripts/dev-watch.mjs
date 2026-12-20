@@ -5,18 +5,18 @@
 // upstream @deepseek-ai bundles (see src/utils/dsh-upstream-sync.ts). Running
 // `npm run dev:watch` keeps that sync in step with the sources: on every save
 // it re-runs the sync and then POSTs to the Electron shell's loopback reload
-// endpoint (electron/main.mjs) to reload the window — no server restart, no
-// manual refresh.
+// endpoint (electron/lib/dev-reload.mjs) to reload the window — no server
+// restart, no manual refresh.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-// Loopback endpoint served by the Electron shell in dev (see electron/main.mjs).
+// Loopback endpoint served by the Electron shell in dev (see electron/lib/dev-reload.mjs).
 const RELOAD_URL = 'http://127.0.0.1:47821/reload';
-// The shell proxies the web app on this port (electron/main.mjs honours PORT too).
+// The shell proxies the web app on this port (electron/lib/config.mjs honours PORT too).
 const APP_URL = `http://127.0.0.1:${process.env.PORT || 3000}/`;
-const WATCH_DIRS = ['vendor/dsh-harness-community', 'vendor/dsh-superagent', 'src/utils'];
+const WATCH_DIRS = ['plugins', 'vendor/dsh-harness-community', 'vendor/dsh-superagent', 'src/utils'];
 const SOURCE_FILE = /\.(ts|js|mjs|cjs|json|css|ya?ml|html)$/i;
 const DEBOUNCE_MS = 350;
 // dsh-client-modules re-stats the served artifacts on its own watch cycle, so

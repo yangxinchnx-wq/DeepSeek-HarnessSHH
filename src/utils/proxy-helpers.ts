@@ -68,6 +68,8 @@ export function rewriteProxyHeaders(
 
 export const DEFAULT_MODEL_PROVIDER = 'yy';
 export const DEFAULT_MODEL_ID = 'sensenova-6.8-flash-lite';
+/** Placeholder key used when no real DeepSeek API key is configured; routes to the local gateway. */
+export const LOCAL_GATEWAY_KEY = 'dsh-local-gateway-key';
 
 /** One stdio MCP server written into the generated `mcp-manager` config. */
 export interface ProfileMcpServerSpec {

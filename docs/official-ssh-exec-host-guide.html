@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>官方 SSH（执行主机 exec-host）界面位置示意</title>
+<style>
+  :root{
+    --bg:#f2f4f8; --card:#ffffff; --ink:#1f2430; --muted:#6b7385; --line:#e4e8ef;
+    --accent:#4176e6; --accent-soft:#eaf1ff; --green:#10b981; --green-soft:#e8f8f1;
+    --orange:#f97316; --orange-soft:#fff3e8; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; padding:32px 20px 80px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 8px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:0 6px 24px rgba(31,36,48,.05);margin-bottom:22px}
+  .card h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
+  .card p.lead{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  code,kbd{font-family:Consolas,"Cascadia Mono",monospace;background:#f0f2f6;border:1px solid #e2e6ee;border-radius:6px;padding:1px 6px;font-size:12.5px}
+  pre{background:#171b24;color:#dfe6f3;border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.7;overflow:auto;margin:12px 0 4px}
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:13px}
+
+  /* 顶部状态开关 */
+  .toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 22px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;box-shadow:0 4px 16px rgba(31,36,48,.04)}
+  .toolbar .tlabel{font-weight:600;font-size:14px}
+  .switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-size:13.5px}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .switch .track{width:44px;height:24px;border-radius:99px;background:#cfd5e2;transition:.18s;position:relative;flex:none}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.18s}
+  .switch input:checked + .track{background:var(--green)}
+  .switch input:checked + .track::after{transform:translateX(20px)}
+  .toolbar .state-hint{font-size:12.5px;color:var(--muted);margin-left:auto}
+  .state-hint b.on{color:var(--green)} .state-hint b.off{color:#ef4444}
+
+  body.no-host .host-dependent{display:none !important}
+  body.no-host .no-host-only{display:block !important}
+  .no-host-only{display:none}
+
+  /* 模拟应用窗口 */
+  .appwin{display:flex;flex-direction:column;border:1px solid #dde2ec;border-radius:14px;overflow:hidden;background:#fff;font-size:12.5px}
+  .apptop{height:38px;background:#fbfcfe;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:8px}
+  .apptop .dot{width:8px;height:8px;border-radius:50%;background:#d3d9e6}
+  .tabpill{height:26px;border-radius:999px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+  .tabpill.active{background:var(--accent-soft);border-color:#bcd1ff;color:#1d4ed8;font-weight:600}
+  .appbody{display:flex;min-height:430px}
+  /* 侧栏 */
+  .side{width:190px;background:#f7f9fc;border-right:1px solid var(--line);padding:12px 10px;flex:none;color:#3c4354}
+  .newbtn{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;height:30px;font-weight:600;font-size:12.5px;margin-bottom:12px}
+  .navitem{padding:6px 8px;border-radius:8px;color:#4a5265}
+  .side .group-label{font-size:11px;color:#98a0b3;margin:12px 0 4px;padding:0 6px;letter-spacing:.4px}
+  .side .row{padding:5px 8px;border-radius:8px;display:flex;justify-content:space-between;gap:6px}
+  .side .row.sel{background:#e9eef9;font-weight:600}
+  .side .row .dim{color:#a0a8ba;font-size:11px}
+  .sep{height:1px;background:var(--line);margin:10px 4px}
+  /* 主区 */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}
+  .sesshead{height:46px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+  .sesshead .title{font-weight:600;color:#2a3140}
+  .sesshead .right{display:flex;gap:10px;color:#9aa2b4;font-size:11.5px}
+  .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 28px 30px;position:relative}
+  .hero .brand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;letter-spacing:.5px;margin-bottom:22px}
+  .hero .brand .logo{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#1f2430 0 50%,#4176e6 50% 100%)}
+  .metarow{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;color:#4a5265}
+  .metarow .left{display:flex;gap:14px;align-items:center}
+  .metarow .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:8px}
+  .metarow .pill:hover{background:#f2f5fa}
+  .composer{width:100%;max-width:620px;border:1px solid #dfe4ee;border-radius:16px;box-shadow:0 4px 18px rgba(31,36,48,.07);background:#fff;padding:12px 14px 10px}
+  .composer .ph{color:#9aa2b4;font-size:12.5px;padding:4px 2px 14px}
+  .composer .ctrls{display:flex;align-items:center;justify-content:space-between;color:#5b6377;font-size:12px}
+  .composer .ctrls .l,.composer .ctrls .r{display:flex;align-items:center;gap:10px}
+  .cbtn{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:#6b7385;background:#fff}
+  .send{width:26px;height:26px;border-radius:50%;background:#c9cfdc;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+
+  /* 高亮标注 */
+  .target{position:relative;outline:2px solid var(--accent);outline-offset:4px;border-radius:10px;background:var(--accent-soft)}
+  .target.soft{outline-color:var(--green);background:var(--green-soft)}
+  .pin{position:absolute;top:-11px;right:-11px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(65,118,230,.4);z-index:3}
+  .pin.green{background:var(--green);box-shadow:0 2px 6px rgba(16,185,129,.4)}
+  .host-select{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;color:#374151;font-weight:500}
+  .caret{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #8b93a6;display:inline-block}
+
+  /* 图例 / 说明卡 */
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .lg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfcfe;font-size:13px}
+  .lg .tag{display:inline-flex;align-items:center;gap:6px;font-weight:700;margin-bottom:4px}
+  .lg .tag .pin{position:static;box-shadow:none}
+  .lg small{color:var(--muted);display:block;font-size:12.2px;margin-top:4px}
+  .badge-red{display:inline-block;background:#fdecec;color:#d93025;border-radius:6px;padding:1px 7px;font-weight:600;font-size:12px}
+  .empty-note{display:flex;align-items:center;gap:8px;margin-top:12px;background:#fff8ed;border:1px dashed #f5c27a;border-radius:10px;padding:10px 12px;color:#8a5a12;font-size:12.8px}
+
+  /* 会话面板模拟 */
+  .twocol{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+  .panel{width:360px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 8px 26px rgba(31,36,48,.08);overflow:hidden}
+  .panel .phead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:13.5px}
+  .panel .phead .close{color:#a0a8ba;font-size:15px}
+  .psection{padding:10px 14px 12px;border-bottom:1px solid #eef1f6}
+  .psection .stitle{font-size:12px;color:#7b8497;font-weight:700;letter-spacing:.3px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .prow{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;font-size:12.5px;color:#2c3342;position:relative}
+  .prow + .prow{margin-top:4px}
+  .prow .ico{width:22px;height:22px;border-radius:6px;background:#f1f4fa;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#5b6b8c}
+  .prow .txt{display:flex;flex-direction:column;min-width:0}
+  .prow .txt .sub{color:#9aa2b4;font-size:11px;margin-top:1px}
+  .prow.hostrow{background:var(--green-soft);border:1px solid #b7e6d0}
+  .prow.dimrow{color:#7b8497;background:#fafbfd}
+  .psection .fhint{font-size:11.5px;color:#9aa2b4;margin-top:8px}
+  .side-notes{display:flex;flex-direction:column;gap:12px}
+  .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfcfe;font-size:13px}
+  .note b{display:block;margin-bottom:2px}
+  .note.hl{border-color:#b7e6d0;background:#f2fbf7}
+
+  /* 流程 */
+  .flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+  .step{flex:1;min-width:180px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfcfe;position:relative}
+  .step .sn{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#1f2430;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-bottom:6px}
+  .step b{display:block;font-size:13px}
+  .step span{font-size:12.3px;color:var(--muted)}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:#98a2b8;font-weight:700;font-size:15px;background:var(--bg);padding:0 2px;z-index:2}
+  .footer{color:#9aa2b4;font-size:12px;text-align:center;margin-top:28px}
+  @media (max-width:860px){.twocol{grid-template-columns:1fr}.legend{grid-template-columns:1fr}.step:not(:last-child)::after{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>官方 SSH（执行主机 exec-host）界面位置示意</h1>
+  <p class="sub">自研的输入框「SSH」胶囊已删除；下面画的是官方 <code>@deepseek-ai/dsh-client-ui-exec-host</code> 的真实入口位置与显示条件。侧栏现在多了一个临时入口「SSH 主机」，可在弹窗里把 Host 写入 <code>~/.ssh/config</code>（等官方出入口后再替换）。</p>
+
+  <div class="toolbar">
+    <span class="tlabel">显示条件模拟：</span>
+    <label class="switch" title="切换 ~/.ssh/config 是否有 Host 别名">
+      <input type="checkbox" id="hostToggle" checked>
+      <span class="track"></span>
+      <span id="toggleText">~/.ssh/config 已配置 Host 别名（如 <code>Host dev</code>）</span>
+    </label>
+    <span class="state-hint" id="stateHint"></span>
+  </div>
+
+  <!-- ============ 1. 新建会话界面 ============ -->
+  <div class="card">
+    <h2><span class="num">1</span> 入口①：输入框行右侧的「主机」选择器</h2>
+    <p class="lead">新建一个空白会话（hero 页）时出现，位于「默认工作区 / 标准模式」同一行的最右侧。它由官方 <code>ExecHostOption</code> 渲染。</p>
+
+    <div class="appwin">
+      <div class="apptop">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span style="flex:1"></span>
+        <span class="tabpill active">新建协同群 6</span>
+        <span class="tabpill">新会话</span>
+        <span class="tabpill">+</span>
+      </div>
+      <div class="appbody">
+        <div class="side">
+          <div class="newbtn">＋ 新会话</div>
+          <div class="navitem">插件</div>
+          <div class="navitem">Superagent</div>
+          <div class="navitem">破甲控制台 (dsh-purge)</div>
+          <div class="navitem">更多</div>
+          <div class="sep"></div>
+          <div class="group-label">工作区</div>
+          <div class="row"><span>默认工作区</span></div>
+          <div class="row"><span>自动化任务</span></div>
+          <div class="row"><span>群组</span></div>
+          <div class="row sel"><span>新建协同群 6</span><span class="dim">4A·4B</span></div>
+        </div>
+        <div class="main">
+          <div class="sesshead">
+            <span class="title">新建协同群 6</span>
+            <span class="right"><span>4A·4B · 自动接力</span><span>展开</span></span>
+          </div>
+          <div class="hero">
+            <div class="brand"><span class="logo"></span>探索未至之境</div>
+            <div class="metarow">
+              <div class="left">
+                <span class="pill">▣ 默认工作区</span>
+                <span class="pill">◇ 标准模式</span>
+              </div>
+              <div class="host-dependent" style="position:relative">
+                <span class="host-select target" style="padding:3px 10px">▤ 本机 <span class="caret"></span><span class="pin">1</span></span>
+              </div>
+            </div>
+            <div class="composer">
+              <div class="ph">描述你想要构建的内容，/ 调用指令，@ 文件或对话</div>
+              <div class="ctrls">
+                <div class="l">
+                  <span class="cbtn">＋</span>
+                  <span>完全权限</span>
+                </div>
+                <div class="r">
+                  <span>回退</span>
+                  <span>sensenova-6.8-flash-lite</span>
+                  <span class="send">↑</span>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:16px;font-size:12px;color:#98a2b8">原先自研的「SSH」胶囊在这里（现已删除）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="lg">
+        <div class="tag"><span class="pin">1</span> 主机选择器（本机 / 各执行主机）</div>
+        点开「本机 ⌄」菜单会列出「本机」和 <code>~/.ssh/config</code> 中的每台主机（如 <code>dev</code>）。选择某台主机后，会弹出<b>该主机上的目录浏览器</b>；打开后，这个新会话的工具调用（文件读写、shell、搜索）就在那台机器上指定目录里运行。
+        <small>它只是「会话的工具调用在哪跑」，本窗口的文件树/终端/diff 仍显示本机项目。</small>
+      </div>
+      <div class="lg">
+        <div class="tag" style="color:#8a5a12"><span class="pin" style="background:#f59e0b;box-shadow:none">!</span> 没有配置任何 Host 时</div>
+        主机列表为 0，官方代码直接不渲染此控件（<code>selection === null &amp;&amp; hosts.length === 0 → return null</code>），所以界面上完全看不到它。
+        <div class="empty-note no-host-only">当前模拟状态：未配置 Host → ① 主机选择器被隐藏，界面与现在一致。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 2. 会话面板「环境」 ============ -->
+  <div class="card">
+    <h2><span class="num">2</span> 入口②：会话面板里的「环境」分栏</h2>
+    <p class="lead">「环境」是官方<b>会话面板</b>（Chat 视图右侧的悬浮信息面板，由会话标题栏上的开关打开）内置的第一个分栏，永远排第一、不可拖动。它由各插件往槽位里加「行」组成。</p>
+
+    <div class="twocol">
+      <div class="panel">
+        <div class="phead"><span>会话面板</span><span class="close">×</span></div>
+
+        <div class="psection">
+          <div class="stitle">环境</div>
+          <div class="prow">
+            <span class="ico">▣</span>
+            <span class="txt"><b>工作目录</b><span class="sub">默认工作区 · ~/Documents/deepseek-harness-default-workspace</span></span>
+          </div>
+          <div class="prow dimrow">
+            <span class="ico">⑂</span>
+            <span class="txt"><b>检出</b><span class="sub">forge 套件贡献（可选，order 20）</span></span>
+          </div>
+          <div class="prow dimrow">
+            <span class="ico">±</span>
+            <span class="txt"><b>本地变更</b><span class="sub">forge 套件贡献（可选，order 30）</span></span>
+          </div>
+          <div class="prow hostrow host-dependent" style="position:relative">
+            <span class="ico" style="background:#d9f2e5;color:#0f8a5f">◈</span>
+            <span class="txt"><b>执行主机：本机</b><span class="sub">未选择主机时显示「本机」；选了 dev 则显示 dev · /home/ubuntu/project</span></span>
+            <span class="pin green">2</span>
+          </div>
+          <div class="fhint">没有注册主机且未选过主机时，「执行主机」这一行不显示（其余「工作目录」行照常显示）。</div>
+        </div>
+
+        <div class="psection" style="border-bottom:none">
+          <div class="stitle" style="color:#a8b0c2">子智能体 / 后台任务 …</div>
+          <div class="prow dimrow"><span class="ico">…</span><span class="txt"><b>其它分栏</b><span class="sub">由各插件注册，可拖动排序；「环境」始终第一</span></span></div>
+        </div>
+      </div>
+
+      <div class="side-notes">
+        <div class="note">
+          <b>「环境」= 这个会话的运行环境信息</b>
+          不是一个按钮，而是一个信息汇总分栏：工作目录、检出/本地变更（若装了 forge）、以及<b>工具调用跑在哪台执行主机</b>。
+        </div>
+        <div class="note hl">
+          <b>「执行主机」行 = 我们刚接入的官方 SSH 那一行</b>
+          由 <code>@deepseek-ai/dsh-client-ui-exec-host</code> 注册（<code>data-session-panel-exec-host</code>）。它跟着会话的 <code>workingDirectoryHost</code> 投影走：显示「本机」或某台主机 + 它的目录；主机失效时显示主机句柄并提示不可用。
+        </div>
+        <div class="note">
+          <b>为什么之前完全看不到「环境」</b>
+          之前的界面里你可能没打开会话面板；打开后如果没有 SSH 主机，「环境」依然存在，里面只有「工作目录」这一行，「执行主机」行被隐藏。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 3. 工作流程 ============ -->
+  <div class="card">
+    <h2><span class="num">3</span> 从配置到生效的流程</h2>
+    <p class="lead">官方 SSH 不是「连接服务器看监控」，而是把工具调用的执行位置切到远程主机。</p>
+    <div class="flow">
+      <div class="step"><span class="sn">1</span><b>写 ~/.ssh/config</b><span>加入具体 <code>Host dev</code>（含 HostName / User / 端口 / IdentityFile）。保存后官方发现进程自动重新读取。</span></div>
+      <div class="step"><span class="sn">2</span><b>新建会话看「本机 ⌄」</b><span>输入框行右侧出现主机选择器，点开能看到「本机」和 <code>dev</code>。</span></div>
+      <div class="step"><span class="sn">3</span><b>选择 dev 并挑目录</b><span>弹出 dev 上的目录浏览器（起点是登录用户家目录），点「打开」确认目录。</span></div>
+      <div class="step"><span class="sn">4</span><b>工具调用在 dev 执行</b><span>文件/Shell/搜索在 dev 的该目录运行；会话面板「环境」里出现执行主机行。</span></div>
+    </div>
+  </div>
+
+  <!-- ============ 4. 配置示例与要求 ============ -->
+  <div class="card">
+    <h2><span class="num">4</span> 配置示例与官方要求</h2>
+    <p class="lead">文件位置：<code>C:\Users\zh180\.ssh\config</code>（当前是空文件）。</p>
+    <pre><code>Host dev
+  HostName 192.168.1.100
+  User ubuntu
+  Port 22
+  IdentityFile ~/.ssh/id_ed25519</code></pre>
+    <div class="legend">
+      <div class="lg">
+        <b>目标机器要求</b>
+        有 SSH 服务端、受支持的登录 shell（Linux/macOS 用 POSIX shell，原生 Windows 用 PowerShell）。首次使用会自动在远端准备受管 Node（默认 24.22.3，可改 <code>bootstrap.node</code> 或指定 <code>ssh.node</code>）。
+      </div>
+      <div class="lg">
+        <b>主机密钥</b>
+        主机密钥必须已在 <code>known_hosts</code> 里，或事先固定到 <code>ssh.hostKeys</code>；未知密钥会报「主机密钥不受信任」，密钥变化会拒绝连接。
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">文件：docs/official-ssh-exec-host-guide.html · 开关可切换「是否配置了 Host」看两种界面状态</div>
+</div>
+
+<script>
+  (function(){
+    var toggle = document.getElementById('hostToggle');
+    var text = document.getElementById('toggleText');
+    var hint = document.getElementById('stateHint');
+    function apply(){
+      var on = toggle.checked;
+      document.body.classList.toggle('no-host', !on);
+      text.innerHTML = on
+        ? '~/.ssh/config 已配置 Host 别名（如 <code>Host dev</code>）'
+        : '~/.ssh/config 为空（没有 Host 别名）';
+      hint.innerHTML = on
+        ? '① 主机选择器显示，② 执行主机行显示'
+        : '<b class="off">① 隐藏</b> · <b class="off">② 执行主机行隐藏</b>（工作目录行仍在）';
+    }
+    toggle.addEventListener('change', apply);
+    apply();
+  })();
+</script>
+</body>
+</html>

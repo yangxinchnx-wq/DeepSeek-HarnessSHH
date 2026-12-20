@@ -7,7 +7,7 @@
 //   node scripts/upstream-upgrade.mjs               # upgrade + verify + build installer
 //
 // The mods themselves live in this repo (vendor/dsh-harness-community,
-// src/utils/dsh-client-patches.ts, ssh/client-ui.ts); upstream only provides the
+// src/utils/dsh-client-patches.ts); upstream only provides the
 // @deepseek-ai/* packages, so an upgrade is a dependency bump plus a patch
 // sanity check before the (slow) packaging step.
 import { spawn } from 'node:child_process';
@@ -27,7 +27,11 @@ const dependencies = pkg.dependencies || {};
 
 function run(command, commandArgs) {
   return new Promise((resolve) => {
-    const child = spawn(command, commandArgs, { cwd: root, stdio: 'inherit' });
+    // Node on Windows refuses to spawn .cmd shims without a shell (EINVAL).
+    const useShell = process.platform === 'win32' && /\.cmd$/i.test(command);
+    const child = useShell
+      ? spawn([command, ...commandArgs].join(' '), { cwd: root, stdio: 'inherit', shell: true })
+      : spawn(command, commandArgs, { cwd: root, stdio: 'inherit' });
     child.on('error', () => resolve(1));
     child.on('exit', (code) => resolve(code ?? 1));
   });
@@ -86,16 +90,33 @@ if (checkOnly) {
 const meta = await fetchJson(`${REGISTRY}/@deepseek-ai%2Fdsh/${target}`);
 const upstreamDeps = { ...(meta.dependencies || {}), ...(meta.peerDependencies || {}), '@deepseek-ai/dsh': target };
 
+async function registryVersionExists(name, version) {
+  try {
+    const res = await fetch(`${REGISTRY}/${encodeURIComponent(name)}/${version}`, { cache: 'no-store' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 const nextDependencies = { ...dependencies };
 const changed = [];
-for (const name of Object.keys(dependencies)) {
-  const pinned = upstreamDeps[name];
-  if (!name.startsWith('@deepseek-ai/') || !pinned) continue;
-  const version = String(pinned).replace(/^[~^]/, '');
-  if (version !== dependencies[name]) {
-    nextDependencies[name] = version;
-    changed.push(`${name}  ${dependencies[name]} -> ${version}`);
+for (const [name, currentPin] of Object.entries(dependencies)) {
+  if (!name.startsWith('@deepseek-ai/')) continue;
+  let version = null;
+  if (upstreamDeps[name]) {
+    version = String(upstreamDeps[name]).replace(/^[~^]/, '');
+  } else if (name.startsWith('@deepseek-ai/dsh-') && currentPin === current) {
+    // Packages pinned to the previous dsh release move in lockstep with it.
+    version = target;
+    if (!(await registryVersionExists(name, version))) {
+      console.warn(`[upgrade] skip ${name}: ${version} is not published on the registry`);
+      continue;
+    }
   }
+  if (!version || version === currentPin) continue;
+  nextDependencies[name] = version;
+  changed.push(`${name}  ${currentPin} -> ${version}`);
 }
 if (changed.length === 0) {
   console.log('[upgrade] upstream release pins the same versions — nothing to install');

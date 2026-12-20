@@ -1,0 +1,9 @@
+{
+  "id": "theme",
+  "name": "Luminex 主题",
+  "description": "主题 CSS / 运行时（Luminex 预设、浅色 tooltip、stock 主题桥接）。",
+  "enabled": true,
+  "order": 10,
+  "server": "",
+  "client": "client.js"
+}

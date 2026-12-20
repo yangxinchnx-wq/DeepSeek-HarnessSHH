@@ -27,7 +27,7 @@ compatibility for plugins, plugin-recommendation/connector state fixes,
 damaged-session-frame recovery, a keyless mock-model WebWorker preview, plus
 alpha.4's experimental auto-resume plugin, bulk workspace archiving and
 startup/render performance work. The fork keeps its own additions on top —
-the `dsh-harness-community` client plugin, group hub / MCP / SSH APIs, proxy
+the `dsh-harness-community` client plugin, group hub / MCP APIs, proxy
 gateway, Luminex themes and the Electron shell — reapplied idempotently at
 boot by `src/utils/dsh-upstream-sync.ts`.
 
@@ -39,19 +39,21 @@ boot by `src/utils/dsh-upstream-sync.ts`.
 - `npm run desktop:build` — NSIS installer via electron-builder (config in
   `electron-builder.yml`; server tree ships under `resources/server`). Note:
   large output since the full `node_modules` is bundled with the server.
-- Shell code: `electron/main.mjs`.
+- Shell code: `electron/main.mjs`（入口/生命周期编排） + `electron/lib/`（启动策略、服务子进程、就绪探测、主题叠加层、拖拽钩子、窗口、开发热重载）。
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `server.ts` | Express host: group-hub / MCP-desktop / SSH APIs, Anthropic gateway, dsh spawn |
-| `src/utils/dsh-upstream-sync.ts` | Boot-time upstream sync + patch layer + **harness plugin builder** |
+| `AGENTS.md` | AI 协作导航：拆分后的模块地图、约定与验证命令 |
+| `server.ts` | Express host: local plugin host, group-hub / MCP-desktop APIs, Anthropic gateway, dsh spawn |
+| `electron/main.mjs` + `electron/lib/` | Electron shell 入口（生命周期编排）与拆分模块：`config`、`app-policies`、`server-process`、`server-readiness`、`theme-overlay`、`window-drag`、`window`、`dev-reload` |
+| `plugins/<id>/` + `src/utils/local-plugins.ts` | 本地功能插件（`plugin.json` + `client.js` / `server.ts`）；用 `npm run plugins -- list/enable/disable` 管理 |
+| `src/utils/dsh-upstream-sync.ts` + `src/utils/dsh-upstream-sync/` | Boot-time upstream sync 入口；各节上游补丁（`web-search-split.ts`、`mcp-manager.ts`、`purge-community-bundle.ts` 等）与 **harness plugin builder** 按节拆分为独立模块 |
 | `vendor/dsh-harness-community/` | Official client plugin (groups sidebar, browser tabs, Luminex theme, tooltips) |
 | `vendor/dsh-superagent/` | Vendored Superagent console (Windows path fixes, MCP breadcrumb) |
-| `src/utils/dsh-client-patches.ts` | Source of truth for the plugin's ported UI blocks |
-| `src/utils/luminex-theme.ts` | Luminex theme CSS/runtime generators |
-| `ssh/` | SSH drawer client components + manager |
+| `src/utils/dsh-client-patches.ts` + `src/utils/dsh-client-patches/` | 客户端补丁入口；按上游 bundle 拆分的补丁模块与 UI 模板（`templates.ts` 等） |
+| `plugins/theme/lib/luminex-theme.ts` | Luminex theme CSS/runtime generators（`theme` 插件的库模块，含 `design-tokens.ts`） |
 | `workspaces/` | Runtime workspace state |
 
 ## Performance diagnostics
@@ -71,7 +73,8 @@ A slow click can be localised from logs and DevTools without guesswork:
 4. **Startup race** — Console → `modules.entries.state.syncing`; if true while
    clicking, wait for the `dsh web:` log line before opening the panel.
 5. **Isolation switches** — `DSH_DISABLE_HARNESS_PLUGIN=1` boots without the UI
-   plugin; `DSH_ALLOW_GPU=1` re-enables hardware compositing for A/B comparison.
+   plugin; `DSH_DISABLE_GPU=1` falls back to software rendering for A/B comparison
+   (GPU compositing is the default; see `electron/lib/app-policies.mjs`).
 
 ## Architecture notes
 

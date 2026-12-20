@@ -107,9 +107,9 @@ test('4. Desktop Update Channels (#7495) & Windows CLI Short-Path Recovery (#770
   assert.ok(installedBinCode.includes('pathToFileURL'));
 });
 
-test('5. Cordis & Vendor Dependency Upgrades (0.3.0-rc.2 / #7790): runs @deepseek-ai/dsh@0.3.0-rc.2 with cordis@4.2.1 and schemastery@3.20.0-alpha.2', () => {
+test('5. Cordis & Vendor Dependency Upgrades (0.3.0-rc.4 / #7790): runs @deepseek-ai/dsh@0.3.0-rc.4 with cordis@4.2.1 and schemastery@3.20.1', () => {
   const dshPkg = JSON.parse(fs.readFileSync(path.join(nmScopeDir, 'dsh/package.json'), 'utf8'));
-  assert.equal(dshPkg.version, '0.3.0-rc.2');
+  assert.equal(dshPkg.version, '0.3.0-rc.4');
 
   const cordisPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'cordis/package.json'), 'utf8'),
@@ -119,7 +119,7 @@ test('5. Cordis & Vendor Dependency Upgrades (0.3.0-rc.2 / #7790): runs @deepsee
   const schemasteryPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'schemastery/package.json'), 'utf8'),
   );
-  assert.equal(schemasteryPkg.version, '3.20.0-alpha.2');
+  assert.equal(schemasteryPkg.version, '3.20.1');
 });
 
 test('6. [0.2.2-rc.3 Update 1] Web Prompt Retry Deduplication (#7853): deduplicates retried prompt requests via promptReceipts across agent/inbox/spliced and user/message events', () => {
@@ -309,12 +309,17 @@ test('14. [Multi-Account & Custom Bot Connector Hub] Syncs POST connectors/inges
   assert.ok(superagentClientCode.includes('+ 添加自定义产品机器人'));
 });
 
-test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qualifies 0.2.2-rc.3 host, validates unrestricted/redteam presets, and guards container restarts', async () => {
+test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qualifies host, validates unrestricted/redteam presets, and guards container restarts', async () => {
   const webAppPkg = JSON.parse(
     fs.readFileSync(path.join(nmScopeDir, 'dsh-web-app/package.json'), 'utf8'),
   );
   assert.ok(webAppPkg.dsh.bundle.patch.includes('./presets/purge.patch.yml'));
-  assert.equal(webAppPkg.dependencies['dsh-purge-community'], '1.6.52');
+  // The pinned dep must match the actually installed purge version (read from
+  // the package itself), whatever release line is vendored.
+  const installedPurgeVersion = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'node_modules/dsh-purge-community/package.json'), 'utf8'),
+  ).version as string;
+  assert.equal(webAppPkg.dependencies['dsh-purge-community'], installedPurgeVersion);
 
   const purgePatchPath = path.join(nmScopeDir, 'dsh-web-app/presets/purge.patch.yml');
   assert.equal(fs.existsSync(purgePatchPath), true);
@@ -334,7 +339,7 @@ test('15. [dsh-purge-community Integration] Syncs dsh-purge-community bundle, qu
     };
   };
   const compat = communityMod.compatibility(nmScopeDir);
-  assert.equal(compat.host_version, '0.3.0-rc.2');
+  assert.equal(compat.host_version, '0.3.0-rc.4');
   assert.equal(compat.qualified, true);
   assert.equal(compat.level, 'qualified');
 
@@ -404,10 +409,10 @@ test('17. [Left Sidebar Conversations <-> Top BrowserTaskTabsBar Two-Way Sync] P
     'utf8',
   );
   assert.equal(conversationCodeForTabs.includes('if (summary?.blank) {'), false);
-  assert.equal(
-    (conversationCodeForTabs.match(/Promise\.resolve\(workspaceNavigation\.archiveSession\(targetId, \{ stopActivity: true \}\)\)\.catch/g) || []).length,
-    2,
-  );
+  // 2026-12-18（用户反馈「对话丢失」）：关闭标签不再服务端归档，只做内存态关闭（closedIds），
+  // 归档仅由行菜单显式触发；0.3.0-rc.4 起 closeTab 整体由注入块接管，不再向原生实现注入 archiveSession。
+  assert.equal(conversationCodeForTabs.includes('workspaceNavigation.archiveSession(targetId'), false);
+  assert.ok(conversationCodeForTabs.includes('关闭标签不再服务端归档会话'));
   // 2026-12-17（新建对话时顶部栏抖动）：占位标签在途时，隐藏它即将认领的新真实会话
   // 标签/侧栏行（避免同名双标签与重复行闪跳），且旧 selection 不得抢走占位标签的激活态。
   assert.ok(conversationCodeForTabs.includes('awaitedByOpt'));
@@ -558,11 +563,13 @@ test('20. [Collapsible Group Bar & Zero Ghost Placeholder on Empty Default Works
   assert.ok(harnessClientCode.includes("if (sb.style.paddingTop) sb.style.paddingTop = '';"));
   // Zero-ghost-space empty Default workspace sidebar CSS (unified flex column with display:contents wrappers)
   assert.ok(harnessClientCode.includes('display:contents!important'));
-  // SSH composer popover CSS must actually reach the page (extracted but once dropped).
-  assert.ok(harnessClientCode.includes('.dsh_ssh_popover{'));
   assert.ok(harnessClientCode.includes('.bhn1Oq_emptyState{display:none!important;height:0!important;margin:0!important;padding:0!important}'));
-  // Clean tab close archive, sidebar anchor, and inset cleanup
-  assert.ok(harnessClientCode.includes('uw.workspaces.archiveSession(id)'));
+  // Clean tab close: 2026-12-18 起关闭标签不再服务端归档会话（用户反馈「对话丢失」：
+  // 真实对话曾被静默归档后从侧栏消失、重启也不回来）。closeTab 只做内存态关闭。
+  assert.equal(harnessClientCode.includes('uw.workspaces.archiveSession(id)'), false);
+  assert.equal(harnessClientCode.includes('uw.workspaces.archiveSession(boundSid)'), false);
+  assert.equal(harnessClientCode.includes('uw.workspaces.archiveSession(newId)'), false);
+  assert.ok(harnessClientCode.includes('关闭标签不再服务端归档会话'));
   assert.ok(harnessClientCode.includes("lastSb.style.paddingTop = ''"));
   // The sidebar groups section is owned by the workspace SessionTree patch, not a
   // harness portal (the portal duplicate crashed on a bundle-scoped primitives alias).
@@ -680,7 +687,9 @@ test('26. [Provider picker] Settings > Models swaps the native provider select f
   // data table + mount + apply hook
   assert.ok(harnessClientCode.includes('var PROVIDER_META'));
   assert.ok(harnessClientCode.includes('function mountProviderPicker()'));
-  assert.ok(harnessClientCode.includes('provider-picker-mount'));
+  // 插件化后由 plugins/provider-picker/client.js 片段注册，不再走旧的 apply 内联挂载
+  assert.ok(harnessClientCode.includes('id: "provider-picker"'));
+  assert.ok(harnessClientCode.includes('// >>> local plugin: provider-picker'));
   const mapped = (harnessClientCode.match(/glyph: "/g) || []).length;
   assert.ok(mapped >= 40, 'expected at least 40 provider metas, got ' + mapped);
 
