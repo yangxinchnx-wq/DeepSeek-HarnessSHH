@@ -7,6 +7,13 @@ import {
 } from '../../../plugins/theme/lib/luminex-theme.ts';
 import { getEnabledClientFragments } from '../local-plugins.ts';
 
+// Custom tabs CSS (BROWSER_TAB_CSS_APPEND) — quoted string-concat const,
+// evaluated as a JS expression inside buildHarnessClientPlugin. The regex
+// matches a bare-LF blank-line boundary, exported so the test suite can lock
+// the CRLF-normalize contract.
+export const BROWSER_TAB_CSS_APPEND_SOURCE_RE =
+  /const BROWSER_TAB_CSS_APPEND\s*=\s*([\s\S]*?);\n\n(?:export )?const BROWSER_TASK_TABS_COMPONENT/;
+
 function evalTemplate(inner: string, scope: Record<string, string> = {}): string {
   const keys = Object.keys(scope);
   // eslint-disable-next-line no-new-func -- build-time template materialization
@@ -65,11 +72,16 @@ export function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): v
   if (!fs.existsSync(gluePath)) return;
 
   // dsh-client-patches 已拆分为入口 + 目录模块，模板抽取按文本拼接全部源文件。
+  // Windows clones check out with CRLF (core.autocrlf); the template extraction
+  // below matches bare-LF boundaries (`;\n\n`), so normalize every file to LF
+  // before the scans — otherwise a fresh Windows clone fatals at boot sync
+  // (repro: clean clone -> npm install -> npm run dev).
+  const readText = (p: string): string => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   const patchesDir = path.join(rootDir, 'src/utils/dsh-client-patches');
   const patchesSource = [
-    fs.readFileSync(path.join(rootDir, 'src/utils/dsh-client-patches.ts'), 'utf8'),
+    readText(path.join(rootDir, 'src/utils/dsh-client-patches.ts')),
     ...(fs.existsSync(patchesDir) ? fs.readdirSync(patchesDir).filter((n) => n.endsWith('.ts')).sort() : []).map(
-      (n) => fs.readFileSync(path.join(patchesDir, n), 'utf8'),
+      (n) => readText(path.join(patchesDir, n)),
     ),
   ].join('\n\n');
   const tabsBlock = evalTemplate(extractNamedTemplateBlock(patchesSource, 'BROWSER_TASK_TABS_COMPONENT'));
@@ -82,9 +94,7 @@ export function buildHarnessClientPlugin(rootDir: string, nmScopeDir: string): v
   const evalJsExpression = (expr: string): string =>
     // eslint-disable-next-line no-new-func -- build-time const materialization
     new Function('return (' + expr + ');')() as string;
-  const browserCssMatch = patchesSource.match(
-    /const BROWSER_TAB_CSS_APPEND\s*=\s*([\s\S]*?);\n\n(?:export )?const BROWSER_TASK_TABS_COMPONENT/,
-  );
+  const browserCssMatch = patchesSource.match(BROWSER_TAB_CSS_APPEND_SOURCE_RE);
   if (!browserCssMatch) {
     throw new Error('Could not locate BROWSER_TAB_CSS_APPEND in dsh-client-patches.ts');
   }

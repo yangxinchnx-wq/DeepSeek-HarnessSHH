@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDshUpstreamSync } from './dsh-upstream-sync.ts';
 import { applyDshClientPatches } from './dsh-client-patches.ts';
+import { BROWSER_TAB_CSS_APPEND_SOURCE_RE } from './dsh-upstream-sync/harness-client-plugin.ts';
 
 const rootDir = process.cwd();
 const nmScopeDir = path.join(rootDir, 'node_modules/@deepseek-ai');
@@ -720,4 +721,20 @@ test('27. [Composer boot race] Slot entries retry while a service is still booti
   assert.ok(rendererCode.includes('el<10000?250:1000'));
   // A missing closing brace here once broke the whole renderer bundle; keep the guard.
   assert.ok(rendererCode.includes('catch(_e){}}}render(){'));
+});
+
+test('28. [Windows clone CRLF] boot-sync template extraction survives core.autocrlf checkouts (bare-LF regex requires LF-normalized sources)', () => {
+  const templatesPath = path.join(rootDir, 'src/utils/dsh-client-patches/templates.ts');
+  const lfSource = fs.readFileSync(templatesPath, 'utf8').replace(/\r\n/g, '\n');
+  const crlfSource = lfSource.replace(/\n/g, '\r\n');
+
+  // Baseline: the LF source matches.
+  assert.ok(BROWSER_TAB_CSS_APPEND_SOURCE_RE.test(lfSource), 'LF source must match');
+  // The trap: a Windows checkout (CRLF) does NOT match the bare-LF regex...
+  assert.ok(!BROWSER_TAB_CSS_APPEND_SOURCE_RE.test(crlfSource), 'raw CRLF source must NOT match (that is the historical fatal)');
+  // ...which is why harness-client-plugin normalizes CRLF -> LF before scanning.
+  const normalized = crlfSource.replace(/\r\n/g, '\n');
+  const m = normalized.match(BROWSER_TAB_CSS_APPEND_SOURCE_RE);
+  assert.ok(m, 'CRLF source must match after LF normalization (repro: clean clone -> npm run dev)');
+  assert.ok(m![1].includes('.wSkVaW_browserTabsBar'), 'extracted group must be the real CSS const body');
 });
