@@ -45,39 +45,77 @@ function applyLuminexCssToThemeBundle(content: string): string {
  * the fresh-bundle rewrite and the already-patched-bundle upgrade can never
  * drift apart.
  */
-const PRESET3_GLASS_ICON_FN = [
-  'function Preset3GlassIcon() {',
+const PRESET3_LIGHT_GRAY_ICON_FN = [
+  'function Preset3LightGrayIcon() {',
+  '	return (0, react_jsx_runtime.jsx)("span", {',
+  '		className: "dsh_preset3_cube_icon",',
+  '		"data-testid": "preset3-cube-icon",',
+  '		children: (0, react_jsx_runtime.jsxs)("svg", {',
+  '			className: "dsh_preset3_cube_svg",',
+  '			width: "16",',
+  '			height: "16",',
+  '			viewBox: "0 0 24 24",',
+  '			fill: "none",',
+  '			children: [',
+  '				(0, react_jsx_runtime.jsx)("rect", {',
+  '					x: "4",',
+  '					y: "4",',
+  '					width: "16",',
+  '					height: "16",',
+  '					rx: "4",',
+  '					stroke: "currentColor",',
+  '					strokeWidth: "1.8"',
+  '				}),',
+  '				(0, react_jsx_runtime.jsx)("line", {',
+  '					x1: "10",',
+  '					y1: "4.5",',
+  '					x2: "10",',
+  '					y2: "19.5",',
+  '					stroke: "currentColor",',
+  '					strokeWidth: "1.6"',
+  '				})',
+  '			]',
+  '		})',
+  '	});',
+  '}',
+].join('\n');
+
+/**
+ * The preset-4 (新拟态) theme-cube icon, styled after Style #02 (`02-neumorphism.html`)
+ * convex tactile squircle with soft blue-purple glow ring.
+ */
+const PRESET4_NEUMORPHISM_ICON_FN = [
+  'function Preset4NeumorphismIcon() {',
   '	return (0, react_jsx_runtime.jsxs)("span", {',
-  '		className: "dsh_preset3_glass_icon",',
-  '		"data-testid": "preset3-glass-icon",',
+  '		className: "dsh_preset4_cube_icon",',
+  '		"data-testid": "preset4-neumorphism-icon",',
   '		children: [',
   '			(0, react_jsx_runtime.jsx)("span", {',
-  '				className: "dsh_preset3_glass_glow",',
+  '				className: "dsh_preset4_cube_glow",',
   '				"aria-hidden": "true"',
   '			}),',
   '			(0, react_jsx_runtime.jsxs)("svg", {',
-  '				className: "dsh_preset3_glass_svg",',
+  '				className: "dsh_preset4_cube_svg",',
   '				width: "16",',
   '				height: "16",',
   '				viewBox: "0 0 24 24",',
   '				fill: "none",',
   '				children: [',
   '					(0, react_jsx_runtime.jsx)("rect", {',
-  '						x: "4",',
-  '						y: "4",',
-  '						width: "16",',
-  '						height: "16",',
-  '						rx: "5",',
+  '						x: "3.5",',
+  '						y: "3.5",',
+  '						width: "17",',
+  '						height: "17",',
+  '						rx: "5.5",',
   '						stroke: "currentColor",',
-  '						strokeWidth: "2",',
-  '						strokeLinecap: "round",',
-  '						strokeLinejoin: "round"',
+  '						strokeWidth: "1.8"',
   '					}),',
-  '					(0, react_jsx_runtime.jsx)("path", {',
-  '						d: "M7.6 15.2c1.9-3.1 3.6-4.6 5-4.6 1.1 0 2 1 2.7 2.9",',
+  '					(0, react_jsx_runtime.jsx)("circle", {',
+  '						cx: "12",',
+  '						cy: "12",',
+  '						r: "3.5",',
   '						stroke: "currentColor",',
-  '						strokeWidth: "2",',
-  '						strokeLinecap: "round"',
+  '						strokeWidth: "2"',
   '					})',
   '				]',
   '			})',
@@ -110,13 +148,68 @@ export function patchThemeClient(rootDir: string): void {
   let content = fs.readFileSync(filePath, 'utf8');
   if (content.includes('syncDshLuminexBackground')) {
     let renamed = false;
-    // Tooltip matcher in the locale layer — light-gray only. Fresh bundles get
-    // the new matcher here; the 2026-12-20 cleanup retired every legacy alias.
+    // Upgrade any legacy Preset3GlassIcon definition & cube reference to Preset3LightGrayIcon.
+    const nextCubeFn = indentBlock(PRESET3_LIGHT_GRAY_ICON_FN, '\t\t');
+    const legacyCubeRe = /\t\tfunction Preset3GlassIcon\(\) \{[\s\S]*?\n\t\t\}/;
+    if (legacyCubeRe.test(content)) {
+      content = content.replace(legacyCubeRe, nextCubeFn);
+      renamed = true;
+    } else {
+      const currentCubeRe = /\t\tfunction Preset3LightGrayIcon\(\) \{[\s\S]*?\n\t\t\}/;
+      const curMatch = currentCubeRe.exec(content);
+      if (curMatch && curMatch[0] !== nextCubeFn) {
+        content = content.replace(currentCubeRe, nextCubeFn);
+        renamed = true;
+      }
+    }
+    if (content.includes('Icon: Preset3GlassIcon')) {
+      content = content.replace('Icon: Preset3GlassIcon', 'Icon: Preset3LightGrayIcon');
+      renamed = true;
+    }
+    // Ensure Preset4NeumorphismIcon and the preset-4 cube entry exist in already-patched bundles.
+    const preset4Fn = indentBlock(PRESET4_NEUMORPHISM_ICON_FN, '\t\t');
+    const existingPreset4Re = /\t\tfunction Preset4NeumorphismIcon\(\) \{[\s\S]*?\n\t\t\}/;
+    const p4Match = existingPreset4Re.exec(content);
+    if (p4Match) {
+      if (p4Match[0] !== preset4Fn) {
+        content = content.replace(existingPreset4Re, preset4Fn);
+        renamed = true;
+      }
+    } else if (content.includes('const CUBES = [')) {
+      content = content.replace('\t\tconst CUBES = [', `${preset4Fn}\n\t\tconst CUBES = [`);
+      renamed = true;
+    }
+    const cubesPreset3Tail =
+      '\t\t\t{\n\t\t\t\tid: "preset-3",\n\t\t\t\tlabelKey: "appearance.system",\n\t\t\t\tzhLabel: "浅灰",\n\t\t\t\tenLabel: "Light Gray",\n\t\t\t\tIcon: Preset3LightGrayIcon\n\t\t\t}\n\t\t];';
+    const cubesPreset4Tail =
+      '\t\t\t{\n\t\t\t\tid: "preset-3",\n\t\t\t\tlabelKey: "appearance.system",\n\t\t\t\tzhLabel: "极简灰",\n\t\t\t\tenLabel: "Minimal Gray",\n\t\t\t\tIcon: Preset3LightGrayIcon\n\t\t\t},\n\t\t\t{\n\t\t\t\tid: "preset-4",\n\t\t\t\tlabelKey: "appearance.preset4",\n\t\t\t\tzhLabel: "浅灰",\n\t\t\t\tenLabel: "Light Gray",\n\t\t\t\tIcon: Preset4NeumorphismIcon\n\t\t\t}\n\t\t];';
+    if (content.includes(cubesPreset3Tail) && !content.includes('id: "preset-4"')) {
+      content = content.replace(cubesPreset3Tail, cubesPreset4Tail);
+      renamed = true;
+    } else {
+      const p3LegacyRe =
+        /(id:\s*"preset-3",\s*labelKey:\s*"[^"]+",\s*)zhLabel:\s*"浅灰",\s*enLabel:\s*"Light Gray"/;
+      if (p3LegacyRe.test(content)) {
+        content = content.replace(p3LegacyRe, '$1zhLabel: "极简灰",\n\t\t\t\tenLabel: "Minimal Gray"');
+        renamed = true;
+      }
+      const p4LegacyRe =
+        /(id:\s*"preset-4",\s*labelKey:\s*"[^"]+",\s*)zhLabel:\s*"(?:新拟态|默认精修|默认拟物|极简白)",\s*enLabel:\s*"(?:Neumorphism|Refined Default|Default Neumorphism|Minimal White)"/;
+      if (p4LegacyRe.test(content)) {
+        content = content.replace(p4LegacyRe, '$1zhLabel: "浅灰",\n\t\t\t\tenLabel: "Light Gray"');
+        renamed = true;
+      }
+    }
+    // Tooltip matcher in the locale layer — preset-3 and preset-4 descriptions.
+    const tip3Desc =
+      '"切换至极简灰主题：极简中性浅灰建筑感配色，明确边框分隔各功能区，单层轻投影与系统默认字体。"';
+    const tip4Desc =
+      '"切换至浅灰主题：保持默认组件形态与全铺布局，以清晰浅雾灰与纯黑白灰构成极简三色调，叠加顶部白色浮雕高光与立体阴影。"';
     const tip3Old = ': `切换当前界面外观为「${label}」主题配色方案。`,';
-    const tip3New =
-      ': label.includes("浅灰") || label.includes("Light Gray")\n\t\t\t\t\t\t\t\t\t? "切换至浅灰主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
-    if (content.includes(tip3Old) && !content.includes('label.includes("浅灰")')) {
-      content = content.replace(tip3Old, tip3New);
+    const tip34New =
+      `: label.includes("极简灰") || label.includes("Minimal Gray")\n\t\t\t\t\t\t\t\t\t? ${tip3Desc}\n\t\t\t\t\t\t\t\t\t: label.includes("浅灰") || label.includes("Light Gray")\n\t\t\t\t\t\t\t\t\t\t? ${tip4Desc}\n\t\t\t\t\t\t\t\t\t\t: \`切换当前界面外观为「\${label}」主题配色方案。\`,`;
+    if (content.includes(tip3Old) && !content.includes('label.includes("极简灰")') && !content.includes('label.includes("浅灰")')) {
+      content = content.replace(tip3Old, tip34New);
       renamed = true;
     }
     // Upgrade: stale/removed theme ids (e.g. preset-1 removed by the CSS strip)
@@ -219,7 +312,8 @@ export function patchThemeClient(rootDir: string): void {
 				]
 			});
 		}
-${indentBlock(PRESET3_GLASS_ICON_FN, `\t\t`)}
+${indentBlock(PRESET3_LIGHT_GRAY_ICON_FN, `\t\t`)}
+${indentBlock(PRESET4_NEUMORPHISM_ICON_FN, `\t\t`)}
 		const CUBES = [
 			{
 				id: "light",
@@ -246,9 +340,16 @@ ${indentBlock(PRESET3_GLASS_ICON_FN, `\t\t`)}
 			{
 				id: "preset-3",
 				labelKey: "appearance.system",
+				zhLabel: "极简灰",
+				enLabel: "Minimal Gray",
+				Icon: Preset3LightGrayIcon
+			},
+			{
+				id: "preset-4",
+				labelKey: "appearance.preset4",
 				zhLabel: "浅灰",
 				enLabel: "Light Gray",
-				Icon: Preset3GlassIcon
+				Icon: Preset4NeumorphismIcon
 			}
 		];
 		/**
@@ -284,8 +385,8 @@ ${indentBlock(PRESET3_GLASS_ICON_FN, `\t\t`)}
   // (fresh bundles have no preset-specific copy yet).
   const themeTipOld = ': `切换当前界面外观为「${label}」主题配色方案。`,';
   const themeTipNew =
-    ': label.includes("浅灰") || label.includes("Light Gray")\n\t\t\t\t\t\t\t\t\t? "切换至浅灰主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
-    if (content.includes(themeTipOld) && !content.includes('label.includes("浅灰")')) {
+    ': label.includes("极简灰") || label.includes("Minimal Gray")\n\t\t\t\t\t\t\t\t\t? "切换至极简灰主题：极简中性浅灰建筑感配色，明确边框分隔各功能区，单层轻投影与系统默认字体。"\n\t\t\t\t\t\t\t\t\t: label.includes("浅灰") || label.includes("Light Gray")\n\t\t\t\t\t\t\t\t\t\t? "切换至浅灰主题：保持默认组件形态与全铺布局，以清晰浅雾灰与纯黑白灰构成极简三色调，叠加顶部白色浮雕高光与立体阴影。"\n\t\t\t\t\t\t\t\t\t\t: `切换当前界面外观为「${label}」主题配色方案。`,';
+  if (content.includes(themeTipOld) && !content.includes('label.includes("极简灰")')) {
     content = content.replace(themeTipOld, themeTipNew);
   }
   const luminexRuntimeCode = buildLuminexCanvasRuntimeCode();

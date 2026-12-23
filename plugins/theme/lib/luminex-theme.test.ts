@@ -5,10 +5,14 @@ import {
   PRESET2_ID,
   PRESET2_THEME_TOKENS,
   PRESET3_ID,
+  PRESET3_SURFACE_TOKENS,
   PRESET3_THEME_TOKENS,
-  PRESET3_GLASS_TOKENS,
+  PRESET4_ID,
+  PRESET4_SURFACE_TOKENS,
+  PRESET4_THEME_TOKENS,
   buildPreset2Css,
   buildPreset3Css,
+  buildPreset4Css,
   buildLuminexPresetCss,
   buildLuminexCanvasRuntimeCode,
 } from './luminex-theme.ts';
@@ -39,154 +43,241 @@ test('buildPreset2Css implements Soft Neumorphism + Frosted Acrylic Light Mode O
   assert.ok(css.includes('.dsh_preset2_well_svg{width:16px!important;height:16px!important'), 'Preset 2 icon SVG must have explicit non-zero dimensions');
 });
 
-test('buildPreset3Css implements 浅灰 (Light Gray): Aurora tokens plus a controlled glass material on the navigation layer and one floating card', () => {
+test('buildPreset3Css implements rebuilt 浅灰 (Light Gray): architectural monochrome surfaces, crisp 1px borders, zero layout hacks, zero blur, and default typography', () => {
   const css = buildPreset3Css();
   assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET3_ID}"]`));
 
-  // Aurora palette — the single source of truth for this theme.
+  // Clean cool neutral gray monochrome palette with charcoal #2E3035 primary CTA.
   assert.ok(
-    css.includes('#FAF9F6') && css.includes('#FFFFFF') && css.includes('#1A1A1A') && css.includes('#6B7280') && css.includes('#4F46E5'),
-    'Aurora surface, content and accent colours must all be present',
+    css.includes('#E5E7EB') &&
+      css.includes('#ECEEF2') &&
+      css.includes('#F7F8FA') &&
+      css.includes('#F1F3F6') &&
+      css.includes('#FFFFFF') &&
+      css.includes('#EFF1F5') &&
+      css.includes('#E3E6EC') &&
+      css.includes('#CDD2DA') &&
+      css.includes('#181A1F') &&
+      css.includes('#525760') &&
+      css.includes('#2E3035'),
+    'Rebuilt architectural grayscale palette and #2E3035 CTA must be present',
   );
+  assert.ok(!css.includes('#4F46E5'), 'Chromatic indigo accent must not exist');
+  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 3 must not leak Preset 2 warm orange');
+  assert.ok(
+    !css.includes('#D4D7DD') &&
+      !css.includes('#CACED5') &&
+      !css.includes('#DCDFE5') &&
+      !css.includes('dsh_preset3_glass_icon'),
+    'All legacy Preset 3 palette values and glass icon classes must be deleted',
+  );
+
+  // Full token coverage without font overrides.
   assert.ok(
     Object.keys(PRESET3_THEME_TOKENS).length > 80,
-    'Preset 3 (浅灰) must override the full default-light token set so the whole UI follows the palette',
+    'Preset 3 must override the full light token map cleanly',
   );
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-bg-base'], '#FAF9F6');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-primary'], '#1A1A1A');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-secondary'], '#6B7280');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-state-business-primary'], '#4F46E5');
-  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-brand-primary'], '#4F46E5');
-
-  // The glass block from DESIGN.md — one set of numbers, used everywhere.
-  assert.equal(PRESET3_GLASS_TOKENS['--glass-blur'], '16px');
-  assert.equal(PRESET3_GLASS_TOKENS['--glass-alpha'], '0.14');
-  assert.equal(PRESET3_GLASS_TOKENS['--glass-border'], '0.28');
-  assert.equal(PRESET3_GLASS_TOKENS['--glass-shadow'], '0.22');
-  assert.equal(PRESET3_GLASS_TOKENS['--glass-saturate'], '1.6');
-  assert.ok(css.includes('--glass-blur:16px'), 'Glass tokens must be published on the theme root');
-  assert.ok(css.includes('backdrop-filter:blur(16px) saturate(1.6)'), 'Glass must use the documented blur + saturate');
+  assert.equal(PRESET3_SURFACE_TOKENS['--canvas-bg'], '#E5E7EB');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-bg-base'], '#E5E7EB');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-label-primary'], '#181A1F');
+  assert.equal(PRESET3_THEME_TOKENS['--dsw-alias-button-primary-fill'], '#2E3035');
   assert.ok(
-    css.indexOf('-webkit-backdrop-filter:blur(16px) saturate(1.6)') <
-      css.indexOf('backdrop-filter:blur(16px) saturate(1.6)'),
-    'The -webkit-backdrop-filter prefix must be written before the unprefixed property',
+    Object.keys(PRESET3_THEME_TOKENS).every((key) => !key.includes('font')),
+    'Preset 3 token map must not override font tokens',
   );
 
-  // The glass has to be VISIBLE: a white overlay on a light canvas is
-  // invisible, so the fill is the cool neutral of the palette at the glass
-  // alpha, and a specular rim gives the panel a lit edge.
+  // 100% native default typography in CSS.
   assert.ok(
-    css.includes('rgba(107, 114, 128, 0.14)'),
-    'The glass fill must be the cool neutral tint at the glass alpha, not a white overlay',
-  );
-  assert.ok(
-    !css.includes('background-color:rgba(255,255,255,0.14)'),
-    'A white glass overlay on a light canvas reads as nothing at all',
-  );
-  assert.ok(
-    !css.includes("'+'"),
-    'The ruleset must not contain string-concat artifacts — an invalid box-shadow is silently dropped by the browser',
-  );
-  assert.ok(
-    css.includes('box-shadow:0 12px 40px rgba(26, 26, 26, 0.22)'),
-    'The glass must keep its contact shadow',
-  );
-  assert.ok(
-    css.includes('inset 0 1px 0 rgba(255, 255, 255, 0.95)'),
-    'Glass needs a specular rim so the panel reads as glass, not as a grey rectangle',
+    !/font-family|font-weight|font-size|line-height|letter-spacing/.test(css),
+    'Preset 3 CSS must not override any typography properties',
   );
 
-  // The selected-row marker must be a real element. An inset shadow on the
-  // row's 999px pill radius bends around the left cap and renders as a black
-  // crescent instead of a straight tick.
-  // The sidebar column repaints on every session switch. A backdrop-filter
-  // there is re-sampled per repaint and Chromium paints a black line along the
-  // rows in software rendering, so the column keeps the look but not the blur.
+  // Zero backdrop blur and zero negative-margin / titlebar coordinate fights against glue.js.
   assert.ok(
-    !/\.pI_x6G_sidebarCol\{[^}]*backdrop-filter/.test(css),
-    'The sidebar column must not carry backdrop-filter — it repaints on every session switch',
+    css.includes('backdrop-filter:none!important') &&
+      !/backdrop-filter:blur\(/.test(css) &&
+      !/\.pI_x6G_sidebarCol\{[^}]*backdrop-filter/.test(css),
+    'Preset 3 must disable frosted backdrop blur cleanly',
   );
   assert.ok(
-    !css.includes('inset 3px 0 0'),
-    'The selected-row marker must not be an inset shadow — on a pill radius it becomes a black crescent',
-  );
-  assert.ok(
-    !css.includes('YDXeBa_selected::before'),
-    'The selected row must carry no marker element — the white plate is the whole selected state',
-  );
-  assert.ok(
-    css.includes('.YDXeBa_sessionRow.YDXeBa_selected{background-color:#FFFFFF!important'),
-    'The selected row is a solid white plate on the glass column',
+    !css.includes('margin-top:-56px') &&
+      !css.includes('top:-4px') &&
+      !css.includes('top:5px') &&
+      !css.includes('+ 24px') &&
+      !css.includes(':has(.YDXeBa_sessionRow:hover)'),
+    'Preset 3 must respect glue.js native bar geometry with zero negative-margin or hover-dimming hacks',
   );
 
-  // Glass is a controlled exception: the navigation layer only. The composer
-  // follows the stock light dialog structure — it must not become a themed card.
-  assert.ok(css.includes('.pI_x6G_sidebarCol{'), 'The sidebar column is the glass navigation layer');
-  assert.ok(css.includes('.wSkVaW_header,'), 'The header is the second glass navigation edge');
-  assert.ok(!css.includes('.uV2eYG_card{'), 'The composer must follow the stock light dialog, not a themed glass card');
-  const glassRules = css.split('backdrop-filter:blur(16px) saturate(1.6)').length - 1;
-  assert.ok(glassRules <= 8, 'Glass must stay a controlled exception, not a house style');
+  // Crisp 1px borders, section dividers, framed tabs, and recessed input wells.
+  assert.ok(
+    css.includes('.pI_x6G_sidebarCol{background-color:#ECEEF2!important;background-image:none!important;border-right:1px solid #CDD2DA!important') &&
+      css.includes('.hHd-Xa_panelList{border-top:1px solid #DCE0E6!important;border-bottom:1px solid #DCE0E6!important') &&
+      css.includes('.hHd-Xa_footArea{border-top:1px solid #DCE0E6!important') &&
+      css.includes('.wSkVaW_body{border-radius:14px!important;background-color:#F7F8FA!important') &&
+      css.includes('.wSkVaW_header{background-color:#F1F3F6!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #DCE0E6!important}') &&
+      css.includes('.wSkVaW_browserTab{height:30px!important;border-radius:8px!important;background-color:#E3E6EC!important') &&
+      css.includes('.uV2eYG_scroll{background-color:#EFF1F5!important;border:1px solid #DCE0E6!important') &&
+      css.includes('.uV2eYG_primary{border-radius:9px!important;background-color:#2E3035!important') &&
+      css.includes('.hHd-Xa_panelRow[aria-current="page"]{background-color:#FFFFFF!important;background-image:none!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:0 1px 4px rgba(17, 24, 39,0.06),0 1px 2px rgba(17, 24, 39,0.04)!important'),
+    'Every zone must have crisp monochrome boundaries and framed idle/active surfaces while selected sidebar nav rows remain borderless',
+  );
 
-  // No body copy on glass.
+  // Solid tooltip + reduced motion + zero raw hex in builder + balanced braces.
   const tipRule = css.slice(css.indexOf('#dsh-themed-tooltip-card,body[data-dsh-theme-id'));
   assert.ok(
     tipRule.length > 0 && !tipRule.slice(0, tipRule.indexOf('}')).includes('backdrop-filter'),
-    'The hover explanation card carries body copy, so it must stay a solid surface',
+    'Hover explanation card must remain solid',
   );
+  assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'Must respect reduced motion');
 
-  // Degradation: no backdrop-filter support, reduced transparency, reduced motion.
-  assert.ok(
-    css.includes('@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)))'),
-    'Glass needs an @supports fallback',
-  );
-  assert.ok(css.includes('@media (prefers-reduced-transparency:reduce)'), 'Glass needs a reduced-transparency fallback');
-  assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'Glass must respect reduced motion');
-
-  // The stage wash is ONE scheme: the scroll-body ramp is phase-independent
-  // and window-anchored, and the live-conversation seat cover samples the
-  // same field — no hero-only variant, no canvas plate on the active seat.
-  assert.ok(
-    css.includes(`body[data-dsh-theme-id="${PRESET3_ID}"] .wSkVaW_scrollBody{background-color:`) &&
-      !css.includes('[data-phase="hero"] .wSkVaW_scrollBody{') &&
-      (css.match(/background-attachment:fixed/g) || []).length === 2,
-    'The wash must be one phase-independent window-anchored ramp shared by new sessions and live conversations',
-  );
-  // The studied wash recipe (定版): rested four-stop ramp with a cool
-  // secondary finish, plus the top-left skylight layer on BOTH surfaces so
-  // the frosted field reads identically on the stage and the seat cover.
-  assert.ok(
-    css.includes('linear-gradient(135deg') &&
-      css.includes(' 45%') && css.includes(' 72%') &&
-      css.includes('radial-gradient(farthest-corner at 0% 0%') &&
-      (css.match(/background-image:radial-gradient/g) || []).length === 2,
-    'The wash must keep the studied recipe: rested ramp + cool finish + skylight layer on both surfaces',
-  );
-  assert.ok(
-    css.includes('.wSkVaW_composerSeat::after') && css.includes('-webkit-mask-image:linear-gradient(180deg'),
-    'Live conversations hide scrolled text with the same wash on the seat ::after cover, softly faded at the top',
-  );
-
-  // Nothing from the retired Akane palette may survive.
-  assert.ok(!/#F44F62|#D23B4F|#302442|#111327|#DCD7D8/.test(css), 'The retired Akane palette must be gone');
-  assert.ok(
-    css.includes('--dsw-alias-bg-base:#FAF9F6!important'),
-    'The Aurora palette must reach the page through the token declarations',
-  );
-  // Source-level gate: the ruleset itself carries no raw hex — every colour is
-  // pulled from the token map, so the palette has exactly one home.
   const source = readFileSync(new URL('./luminex-theme.ts', import.meta.url), 'utf8');
   const regionStart = source.indexOf('export function buildPreset3Css');
   const region = source.slice(regionStart, source.indexOf("].join('');", regionStart));
-
   assert.ok(
     !/#[0-9a-fA-F]{3,8}\b/.test(region),
-    'The preset-3 ruleset must not carry raw hex — colours come from the token map',
+    'buildPreset3Css must not carry raw hex — colours come from design-tokens.ts',
   );
-  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 3 (浅灰) must not leak the preset-2 warm orange');
-  assert.ok(!css.includes('margin:18px 20px 18px 14px'), 'Preset 3 (浅灰) must not re-impose the stage card margins');
   assert.ok(
     (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
-    'Preset 3 (浅灰) CSS must have balanced braces',
+    'Preset 3 CSS must have balanced braces',
+  );
+});
+
+test('buildPreset4Css implements Light Gray black-white-gray triad on Stock Default shapes & edge-to-edge layout over #F8F8F8 stage, top bar, and sidebar with crisp white bevels, deeper relief shadows, charcoal CTAs, zero gradients, and default typography', () => {
+  const css = buildPreset4Css();
+  assert.ok(css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]`));
+
+  // Pure black, white, and light gray only (zero blue/warm tint) + charcoal #181818 on primary CTAs.
+  assert.ok(
+    css.includes('#F8F8F8') &&
+      css.includes('#EFEFEF') &&
+      css.includes('#DEDEDE') &&
+      css.includes('#EEEEEE') &&
+      css.includes('#FFFFFF') &&
+      css.includes('#F7F7F7') &&
+      css.includes('#E4E4E4') &&
+      css.includes('#DDDDDD') &&
+      css.includes('#E0E0E0') &&
+      css.includes('#E6E6E6') &&
+      css.includes('#C6C6C6') &&
+      css.includes('#A6A6A6') &&
+      css.includes('#333333') &&
+      css.includes('#262626') &&
+      css.includes('#303030') &&
+      css.includes('#666666') &&
+      css.includes('#181818') &&
+      css.includes('#0A0A0A') &&
+      css.includes('#000000'),
+    'Monochrome black-white-light-gray triad and charcoal CTA tones must be present',
+  );
+  assert.ok(
+    !css.includes('#4176E6') &&
+      !css.includes('#F5F7FA') &&
+      !css.includes('#EDF3FE') &&
+      !css.includes('#FAFAFA'),
+    'Preset 4 must have zero blue/cool-slate tints or near-white #FAFAFA leakage',
+  );
+  assert.ok(!/#FF6A2B|255,\s*106,\s*43/.test(css), 'Preset 4 must not leak Preset 2 warm orange');
+  assert.ok(
+    !/radial-gradient/.test(css) &&
+      css.includes('linear-gradient(135deg,#F8F8F8 30%,#EFEFEF 66%,#DEDEDE 100%)'),
+    'Preset 4 stage must use subtle bottom-right monochrome linear gradient without radial glows',
+  );
+
+  // Full-bleed edge-to-edge layout matching Stock Default with #F8F8F8 -> #DEDEDE stage, #F8F8F8 top bar & sidebar.
+  assert.ok(
+    css.includes('.pI_x6G_centerCol{background-color:#F8F8F8!important;background-image:linear-gradient(135deg,#F8F8F8 30%,#EFEFEF 66%,#DEDEDE 100%)!important;padding:0!important}') &&
+      css.includes('.wSkVaW_body{border-radius:0!important;background-color:#F8F8F8!important;background-image:linear-gradient(135deg,#F8F8F8 30%,#EFEFEF 66%,#DEDEDE 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:none!important;box-shadow:none!important}') &&
+      css.includes('.pI_x6G_sidebarCol{background-color:#F8F8F8!important;background-image:none!important;border-right:1px solid #E0E0E0!important') &&
+      css.includes('[data-dsh-harness-tabs-anchor="1"]{background-color:#F8F8F8!important') &&
+      !css.includes('padding:16px!important') &&
+      !css.includes('.hHd-Xa_panelList') &&
+      !css.includes('.hHd-Xa_footArea'),
+    'Preset 4 must use authentic Stock Default full-bleed edge-to-edge layout with bottom-right stage gradient and #F8F8F8 top bar/sidebar',
+  );
+
+  // Authentic Stock Default component shapes + crisp white top-edge bevels + deeper relief shadows + debossed wells.
+  assert.ok(
+    css.includes('inset 0 1.5px 0 rgba(255, 255, 255,0.98),inset 1px 0 0 rgba(255, 255, 255,0.72),0 8px 20px rgba(0, 0, 0,0.10),0 2px 5px rgba(0, 0, 0,0.07)') &&
+      css.includes('inset 0 2px 0 rgba(255, 255, 255,1),inset 1px 0 0 rgba(255, 255, 255,0.85),0 18px 42px rgba(0, 0, 0,0.18),0 8px 18px rgba(0, 0, 0,0.12),0 2px 6px rgba(0, 0, 0,0.08)') &&
+      css.includes('inset 0 1.5px 0 rgba(255, 255, 255,0.98),0 2px 6px rgba(0, 0, 0,0.09),0 1px 2px rgba(0, 0, 0,0.06)') &&
+      css.includes('inset 0 1px 0 rgba(255, 255, 255,0.75),0 6px 16px rgba(0, 0, 0,0.12),0 2px 4px rgba(0, 0, 0,0.08)') &&
+      css.includes('inset 0 2px 4px rgba(0, 0, 0,0.08),inset 0 -1px 0 rgba(255, 255, 255,0.88)') &&
+      css.includes('inset 0 1px 0 rgba(255, 255, 255,0.24),0 3px 8px rgba(0, 0, 0,0.24),0 1px 2px rgba(0, 0, 0,0.18)') &&
+      css.includes('.ve6bba_bubble,body[data-dsh-theme-id="preset-4"] .oRe1gG_bubble{background-color:#E4E4E4!important;background-image:none!important;border:1px solid #C6C6C6!important;box-shadow:inset 0 1.5px 0 rgba(255, 255, 255,0.98),0 2px 6px rgba(0, 0, 0,0.09),0 1px 2px rgba(0, 0, 0,0.06)!important;color:#262626!important}') &&
+      css.includes('.uV2eYG_card{border-radius:28px!important;background-color:#FFFFFF!important;background-image:none!important') &&
+      css.includes('.uV2eYG_scroll{background:transparent!important;background-image:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important}') &&
+      css.includes('.uV2eYG_add{border-radius:9999px!important;background-color:#FFFFFF!important;background-image:none!important') &&
+      css.includes('.uV2eYG_primary{border-radius:9999px!important;background-color:#181818!important') &&
+      css.includes('.wSkVaW_browserTabsBar{height:48px!important;padding:7px 6px!important;box-sizing:border-box!important}') &&
+      css.includes('.wSkVaW_browserTab{height:34px!important;border-radius:9999px!important;background-color:transparent!important;background-image:none!important;border:1px solid #E6E6E6!important') &&
+      css.includes('.wSkVaW_browserTabActive{height:34px!important;border-radius:9999px!important;background-color:#FFFFFF!important;background-image:none!important;border:1px solid #C6C6C6!important') &&
+      css.includes('.hHd-Xa_newSession,body[data-dsh-theme-id="preset-4"] .hHd-Xa_logoRow > .hHd-Xa_toggle{border-radius:9999px!important') &&
+      css.includes('.hHd-Xa_panelRow{border-radius:12px!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:none!important') &&
+      css.includes('.hHd-Xa_panelRow[aria-current="page"]{background-color:#FFFFFF!important;background-image:none!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:0 1px 4px rgba(0, 0, 0,0.06),0 1px 2px rgba(0, 0, 0,0.04)!important') &&
+      !css.includes('inset 0 0 0 1px #C6C6C6') &&
+      !css.includes('inset 0 0 0 1px #333333') &&
+      css.includes('.pI_x6G_sidebarCol :is(a,button,input,textarea,select,[role="button"],[role="treeitem"]):is(:focus,:focus-visible,:focus-within){outline:0 none transparent!important;outline-offset:0!important}') &&
+      css.includes('.YDXeBa_sessionRow{border-radius:9999px!important;border:1px solid transparent!important') &&
+      css.includes('.YDXeBa_sessionRow.YDXeBa_selected{border-radius:9999px!important;background-color:#FFFFFF!important;background-image:none!important;border:1px solid #C6C6C6!important') &&
+      css.includes('._8HJdBW_themeCube{border-radius:20px!important'),
+    'Components must keep Stock Default shapes with crisp white top bevels, deeper shadows, debossed wells, gray bubbles, soft gray active borders on sessions, borderless white selected nav cards, and zero black focus outlines in sidebar',
+  );
+
+  // Full token coverage without font overrides.
+  assert.ok(
+    Object.keys(PRESET4_THEME_TOKENS).length > 80,
+    'Preset 4 must override the full light token map cleanly',
+  );
+  assert.equal(PRESET4_SURFACE_TOKENS['--def-canvas'], '#F8F8F8');
+  assert.equal(PRESET4_SURFACE_TOKENS['--def-chrome'], '#F8F8F8');
+  assert.equal(PRESET4_SURFACE_TOKENS['--def-tab-border-idle'], '#E6E6E6');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-bg-base'], '#F8F8F8');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-specific-sidebar-fill'], '#F8F8F8');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-specific-input-major'], '#FFFFFF');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-specific-bubble'], '#E4E4E4');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-label-primary'], '#262626');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-button-primary-fill'], '#181818');
+  assert.equal(PRESET4_THEME_TOKENS['--dsw-alias-appearance-selected-border'], '#333333');
+  assert.ok(
+    Object.keys(PRESET4_THEME_TOKENS).every((key) => !key.includes('font')),
+    'Preset 4 token map must not override font tokens',
+  );
+
+  // 100% native default typography in CSS.
+  assert.ok(
+    !/font-family|font-weight|font-size|line-height|letter-spacing/.test(css),
+    'Preset 4 CSS must not override any typography properties',
+  );
+
+  // Zero backdrop blur and zero negative-margin fights against glue.js.
+  assert.ok(
+    css.includes('backdrop-filter:none!important') &&
+      !/backdrop-filter:blur\(/.test(css) &&
+      !/\.pI_x6G_sidebarCol\{[^}]*backdrop-filter/.test(css),
+    'Preset 4 must disable frosted backdrop blur cleanly',
+  );
+  assert.ok(
+    !css.includes('margin-top:-56px') &&
+      !css.includes('top:-4px') &&
+      !css.includes('top:5px'),
+    'Preset 4 must respect glue.js native bar geometry without negative-margin overrides',
+  );
+
+  // Cube icon, reduced motion, zero raw hex in builder, and balanced braces.
+  assert.ok(css.includes('.dsh_preset4_cube_icon{'), 'Must style Preset 4 theme cube icon');
+  assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'Must respect reduced motion');
+
+  const source = readFileSync(new URL('./luminex-theme.ts', import.meta.url), 'utf8');
+  const regionStart = source.indexOf('export function buildPreset4Css');
+  const region = source.slice(regionStart, source.indexOf("].join('');", regionStart));
+  assert.ok(
+    !/#[0-9a-fA-F]{3,8}\b/.test(region),
+    'buildPreset4Css must not carry raw hex — colours come from design-tokens.ts',
+  );
+  assert.ok(
+    (css.match(/\{/g) ?? []).length === (css.match(/\}/g) ?? []).length,
+    'Preset 4 CSS must have balanced braces',
   );
 });
 
@@ -200,6 +291,12 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     css.includes('html[data-input-modality="keyboard"] .YDXeBa_sessionRow:focus-visible') &&
       css.includes('outline:2px solid var(--dsw-focus-ring-color'),
     'Tree rows keep a themed (non-black) focus ring only for explicit keyboard navigation',
+  );
+  assert.ok(
+    css.includes('html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]') &&
+      css.includes('background-color:#FFFFFF!important;background-image:none!important;border:0 none transparent!important;border-width:0!important;border-color:transparent!important;outline:0 none transparent!important') &&
+      css.includes('box-shadow:0 1px 4px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04)!important;color:#181A1F!important'),
+    'All themes must strip sidebar nav outlines/borders and render selected nav buttons as a borderless pure-white card with ultra-light drop shadow',
   );
   assert.ok(
     css.includes('body,.pI_x6G_frame,.pI_x6G_sidebarCol,.pI_x6G_centerCol,.pI_x6G_rightbarCol,.wSkVaW_root,.wSkVaW_header,.wSkVaW_headerBlank,.wSkVaW_body,.wSkVaW_scrollBody,.hHd-Xa_root{transition:'),
@@ -303,9 +400,20 @@ test('buildLuminexPresetCss includes universal theme-switching, menu icon visibi
     'Shared CSS must ship the preset-3 ruleset and keep the stock light/dark fallbacks from overriding it',
   );
   assert.ok(
+    css.includes(`body[data-dsh-theme-id="${PRESET4_ID}"]{`) &&
+      css.includes(`:not([data-dsh-theme-id="${PRESET4_ID}"])`),
+    'Shared CSS must ship the preset-4 ruleset and keep the stock light/dark fallbacks from overriding it',
+  );
+  assert.ok(
+    runtimeCode.includes('label.includes("极简灰") || label.includes("Minimal Gray")') &&
+      runtimeCode.includes('极简灰'),
+    'Theme-cube tooltip must describe the preset-3 极简灰 theme',
+  );
+  assert.ok(
     runtimeCode.includes('label.includes("浅灰") || label.includes("Light Gray")') &&
-      runtimeCode.includes('浅灰'),
-    'Theme-cube tooltip must describe the preset-3 浅灰 theme',
+      runtimeCode.includes('浅灰') &&
+      runtimeCode.includes('themeId === "preset-4"'),
+    'Theme-cube tooltip and light-scheme sync must cover preset-4 浅灰',
   );
 });
 

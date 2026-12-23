@@ -24,7 +24,7 @@ function mountLuminexTheme() {
     if (choiceRaw) {
       var choice = JSON.parse(choiceRaw);
       if (choice && choice.mode === "stock") saved = "";
-      else if (choice && choice.id && /^(preset-[23]|light|dark|system)$/.test(choice.id)) saved = choice.id;
+      else if (choice && choice.id && /^(preset-[234]|light|dark|system)$/.test(choice.id)) saved = choice.id;
       else if (choice) {
         saved = "";
         try { window.localStorage.removeItem("dsh_appearance_preset"); } catch (_e) {}
@@ -60,7 +60,7 @@ function syncThemeAttrs(snapshot) {
       pref = svc.theme.getTheme().preference || "";
     }
   } catch (_e) {}
-  var isPreset = pref === "preset-2" || pref === "preset-3";
+  var isPreset = pref === "preset-2" || pref === "preset-3" || pref === "preset-4";
   if (explicit) {
     // Only an actual user pick in the settings records the choice.
     try {

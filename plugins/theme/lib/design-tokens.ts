@@ -54,189 +54,384 @@ export const PRESET2_THEME_TOKENS: Readonly<Record<string, string>> = Object.fre
 });
 
 /**
- * Preset 3: 浅灰 (Light Gray) — the Aurora neutral field with a real
- * refractive glass material on the navigation layer and on the one floating
- * card.
+ * Preset 3: 浅灰 (Light Gray) — Clean Architectural Monochrome Workspace.
  *
- * Palette — Aurora (the single source of truth for this theme):
- * - surface-base      #FAF9F6  — the canvas; nothing stacks on top of it
- * - surface-raised    #FFFFFF  — cards, rows, menus
- * - surface-elevated  #FFFFFF  — overlays
- * - content-primary   #1A1A1A  — headings and body ink
- * - content-secondary #6B7280  — captions and secondary text
- * - action-primary    #4F46E5  — the single accent (one per screen)
- * - status-danger     #EF4444
- * Every other value is a derivation of those seven (color-mix / alpha), never
- * an invented hex.
- *
- * Material — the Aurora `glass` block: blur 16, alpha 0.14, border 0.28,
- * shadow 0.22, saturate 1.6. Glass is a controlled exception: it lives on the
- * navigation layer (sidebar + header) and on one floating card (the composer).
- * Body copy never sits on glass, glass never nests inside glass, and the whole
- * material degrades to solid surfaces without backdrop-filter or under
- * prefers-reduced-transparency.
+ * Designed from scratch with cool neutral grays, subtle single-elevation depth,
+ * crisp 1px structural borders, zero backdrop blur, and 100% default typography:
+ * - Outer frame / canvas : #E5E7EB  (matte fog gray, zero glare)
+ * - Chrome (sidebar/tabs): #ECEEF2  (cool architectural gray)
+ * - Main stage sheet     : #F7F8FA  (soft matte paper-white; header #F1F3F6)
+ * - Raised cards & active: #FFFFFF  (composer, menus, active tab/row)
+ * - Recessed input wells : #EFF1F5  (idle tab slots #E3E6EC)
+ * - Ink hierarchy        : #181A1F primary, #525760 secondary, #787E88 tertiary
+ * - Action primary CTA   : #2E3035  (hover #1B1D21, press #111317, ink #FFFFFF)
  */
-export const PRESET3_THEME_TOKENS: Readonly<Record<string, string>> = Object.freeze({
-  // Surfaces — Aurora base, raised plate, quiet well tint
-  '--dsw-alias-bg-base': '#FAF9F6',
-  '--dsw-alias-bg-layer-1': '#FFFFFF',
-  '--dsw-alias-bg-layer-2': '#FFFFFF',
-  '--dsw-alias-bg-layer-3': 'color-mix(in srgb, #1A1A1A 4%, #FAF9F6)',
-  '--dsw-alias-bg-module-platform': 'color-mix(in srgb, #1A1A1A 3%, #FAF9F6)',
-  '--dsw-alias-bg-overlay': 'rgba(255, 255, 255, 0.88)',
-  '--dsw-alias-bg-multi-select': 'color-mix(in srgb, #1A1A1A 4%, #FAF9F6)',
-  '--dsw-alias-bg-skeleton': 'rgba(26, 26, 26, 0.06)',
-  '--dsw-alias-bg-document-preview': 'color-mix(in srgb, #1A1A1A 4%, #FAF9F6)',
-  '--dsw-alias-bg-document-selection': 'color-mix(in srgb, #4F46E5 22%, transparent)',
-  '--dsw-alias-bg-presentation-stage': '#1A1A1A',
-  '--dsw-alias-bg-mask-1': 'rgba(26, 26, 26, 0.24)',
-  '--dsw-alias-bg-mask-2': 'rgba(26, 26, 26, 0.12)',
-  '--dsw-alias-bg-mask-3': 'rgba(26, 26, 26, 0.48)',
-  '--dsw-alias-bg-mask-photo': 'rgba(26, 26, 26, 0.88)',
-  '--dsw-alias-bg-mask-drop': 'rgba(255, 255, 255, 0.70)',
+export const PRESET3_SURFACE_TOKENS: Readonly<Record<string, string>> = Object.freeze({
+  '--canvas-bg': '#E5E7EB',
+  '--chrome-bg': '#ECEEF2',
+  '--chrome-hover': '#E2E5EA',
+  '--stage-bg': '#F7F8FA',
+  '--header-bg': '#F1F3F6',
+  '--card-bg': '#FFFFFF',
+  '--tab-idle-bg': '#E3E6EC',
+  '--well-bg': '#EFF1F5',
+  '--line-subtle': '#DCE0E6',
+  '--line-border': '#CDD2DA',
+  '--line-strong': '#B7BDC8',
+  '--ink-primary': '#181A1F',
+  '--ink-secondary': '#525760',
+  '--ink-tertiary': '#787E88',
+  '--cta-fill': '#2E3035',
+  '--cta-hover': '#1B1D21',
+  '--cta-press': '#111317',
+  '--cta-ink': '#FFFFFF',
+  '--shadow-slate': '#111827',
+});
 
-  // Hairlines — ink at 6/8/10/14%
-  '--dsw-alias-border-l1': 'rgba(26, 26, 26, 0.06)',
-  '--dsw-alias-border-l2': 'rgba(26, 26, 26, 0.08)',
-  '--dsw-alias-border-l2-darkmode-thin': 'rgba(26, 26, 26, 0.08)',
-  '--dsw-alias-border-l3': 'rgba(26, 26, 26, 0.10)',
-  '--dsw-alias-border-l4': 'rgba(26, 26, 26, 0.14)',
-  '--dsw-alias-border-selected': 'color-mix(in srgb, #4F46E5 55%, transparent)',
+export const PRESET3_THEME_TOKENS: Readonly<Record<string, string>> = Object.freeze({
+  // Surfaces — opaque neutral matte tiers
+  '--dsw-alias-bg-base': '#E5E7EB',
+  '--dsw-alias-bg-layer-1': '#FFFFFF',
+  '--dsw-alias-bg-layer-2': '#ECEEF2',
+  '--dsw-alias-bg-layer-3': '#E3E6EC',
+  '--dsw-alias-bg-module-platform': '#EFF1F5',
+  '--dsw-alias-bg-overlay': '#FFFFFF',
+  '--dsw-alias-bg-multi-select': '#E3E6EC',
+  '--dsw-alias-bg-skeleton': 'rgba(17, 24, 39, 0.07)',
+  '--dsw-alias-bg-document-preview': '#EFF1F5',
+  '--dsw-alias-bg-document-selection': 'rgba(17, 24, 39, 0.14)',
+  '--dsw-alias-bg-presentation-stage': '#181A1F',
+  '--dsw-alias-bg-mask-1': 'rgba(17, 24, 39, 0.24)',
+  '--dsw-alias-bg-mask-2': 'rgba(17, 24, 39, 0.12)',
+  '--dsw-alias-bg-mask-3': 'rgba(17, 24, 39, 0.48)',
+  '--dsw-alias-bg-mask-photo': 'rgba(17, 24, 39, 0.88)',
+  '--dsw-alias-bg-mask-drop': 'rgba(236, 238, 242, 0.90)',
+
+  // Hairlines — crisp neutral component dividers
+  '--dsw-alias-border-l1': '#DCE0E6',
+  '--dsw-alias-border-l2': '#CDD2DA',
+  '--dsw-alias-border-l2-darkmode-thin': '#D5D9E0',
+  '--dsw-alias-border-l3': '#CDD2DA',
+  '--dsw-alias-border-l4': '#B7BDC8',
+  '--dsw-alias-border-selected': '#2E3035',
   '--dsw-alias-border-inverted': 'rgba(0, 0, 0, 0)',
   '--dsw-alias-border-inverted2': 'rgba(0, 0, 0, 0)',
 
-  // Brand & buttons — one accent, indigo, with white ink
-  '--dsw-alias-brand-primary': '#4F46E5',
-  '--dsw-alias-brand-primary-new-colorprimary-new-color': '#4F46E5',
+  // Brand & buttons — pure charcoal monochrome
+  '--dsw-alias-brand-primary': '#2E3035',
+  '--dsw-alias-brand-primary-new-colorprimary-new-color': '#2E3035',
   '--dsw-alias-brand-primary-invert': '#FFFFFF',
-  '--dsw-alias-brand-text': '#4F46E5',
-  '--dsw-alias-button-primary-fill': '#4F46E5',
-  '--dsw-alias-button-primary-hover': 'color-mix(in srgb, #4F46E5 88%, #1A1A1A)',
-  '--dsw-alias-button-primary-dimmed': 'color-mix(in srgb, #4F46E5 16%, #FFFFFF)',
-  '--dsw-alias-button-info-fill': '#4F46E5',
-  '--dsw-alias-button-info-hover': 'color-mix(in srgb, #4F46E5 88%, #1A1A1A)',
-  '--dsw-alias-button-contrast-fill': '#1A1A1A',
-  '--dsw-alias-button-elevated-fill': 'rgba(255, 255, 255, 0.72)',
-  '--dsw-alias-button-floating-fill': 'rgba(255, 255, 255, 0.66)',
-  '--dsw-alias-button-floating-hover': 'rgba(255, 255, 255, 0.86)',
-  '--dsw-alias-button-ghost-active-border': 'rgba(26, 26, 26, 0.32)',
-  '--dsw-alias-button-ghost-active-fill': 'color-mix(in srgb, #1A1A1A 6%, #FFFFFF)',
-  '--dsw-alias-button-ghost-active-hover': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-button-tool-bar-fill-invisible': 'rgba(26, 26, 26, 0.36)',
-  '--dsw-alias-button-tool-bar-fill': 'rgba(26, 26, 26, 0.50)',
-  '--dsw-alias-button-tool-bar-hover': 'rgba(26, 26, 26, 0.60)',
-  '--dsw-alias-appearance-selected-fill': 'color-mix(in srgb, #4F46E5 12%, #FFFFFF)',
-  '--dsw-alias-appearance-selected-border': 'color-mix(in srgb, #4F46E5 60%, transparent)',
+  '--dsw-alias-brand-text': '#181A1F',
+  '--dsw-alias-button-primary-fill': '#2E3035',
+  '--dsw-alias-button-primary-hover': '#1B1D21',
+  '--dsw-alias-button-primary-dimmed': 'rgba(17, 24, 39, 0.08)',
+  '--dsw-alias-button-info-fill': '#2E3035',
+  '--dsw-alias-button-info-hover': '#1B1D21',
+  '--dsw-alias-button-contrast-fill': '#181A1F',
+  '--dsw-alias-button-elevated-fill': '#FFFFFF',
+  '--dsw-alias-button-floating-fill': '#FFFFFF',
+  '--dsw-alias-button-floating-hover': '#FFFFFF',
+  '--dsw-alias-button-ghost-active-border': '#B7BDC8',
+  '--dsw-alias-button-ghost-active-fill': '#FFFFFF',
+  '--dsw-alias-button-ghost-active-hover': '#FFFFFF',
+  '--dsw-alias-button-tool-bar-fill-invisible': 'rgba(24, 26, 31, 0.42)',
+  '--dsw-alias-button-tool-bar-fill': 'rgba(24, 26, 31, 0.56)',
+  '--dsw-alias-button-tool-bar-hover': 'rgba(24, 26, 31, 0.78)',
+  '--dsw-alias-appearance-selected-fill': '#FFFFFF',
+  '--dsw-alias-appearance-selected-border': '#2E3035',
 
-  // Cards, charts, illustration
+  // Cards, charts & illustrations
   '--dsw-alias-card-fill': '#FFFFFF',
-  '--dsw-alias-card-fill-hover': 'color-mix(in srgb, #1A1A1A 3%, #FFFFFF)',
-  '--dsw-alias-card-tile-fill': 'rgba(255, 255, 255, 0.55)',
-  '--dsw-alias-chart-messages': '#4F46E5',
-  '--dsw-alias-chart-system': '#6B7280',
-  '--dsw-alias-chart-tools': '#1A1A1A',
-  '--dsw-alias-illustration-background': 'color-mix(in srgb, #1A1A1A 4%, #FAF9F6)',
-  '--dsw-alias-illustration-backing': 'color-mix(in srgb, #1A1A1A 8%, #FAF9F6)',
-  '--dsw-alias-illustration-detail': 'color-mix(in srgb, #1A1A1A 8%, #FAF9F6)',
-  '--dsw-alias-illustration-surface': 'color-mix(in srgb, #1A1A1A 3%, #FFFFFF)',
-  '--dsw-alias-illustration-inset': 'color-mix(in srgb, #1A1A1A 3%, #FFFFFF)',
-  '--dsw-alias-illustration-shadow': 'color-mix(in srgb, #1A1A1A 3%, #FFFFFF)',
+  '--dsw-alias-card-fill-hover': '#FFFFFF',
+  '--dsw-alias-card-tile-fill': '#F1F3F6',
+  '--dsw-alias-chart-messages': '#2E3035',
+  '--dsw-alias-chart-system': '#787E88',
+  '--dsw-alias-chart-tools': '#181A1F',
+  '--dsw-alias-illustration-background': '#EFF1F5',
+  '--dsw-alias-illustration-backing': '#E5E7EB',
+  '--dsw-alias-illustration-detail': '#CDD2DA',
+  '--dsw-alias-illustration-surface': '#FFFFFF',
+  '--dsw-alias-illustration-inset': '#EFF1F5',
+  '--dsw-alias-illustration-shadow': '#D5D9E0',
 
   // Interactive states
-  '--dsw-alias-interactive-bg-hover': 'rgba(26, 26, 26, 0.05)',
-  '--dsw-alias-interactive-bg-hover-accent': 'color-mix(in srgb, #4F46E5 12%, transparent)',
-  '--dsw-alias-interactive-bg-hover-solid': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-interactive-bg-active': 'color-mix(in srgb, #4F46E5 18%, transparent)',
+  '--dsw-alias-interactive-bg-hover': '#E2E5EA',
+  '--dsw-alias-interactive-bg-hover-accent': '#F1F3F6',
+  '--dsw-alias-interactive-bg-hover-solid': '#E2E5EA',
+  '--dsw-alias-interactive-bg-active': '#FFFFFF',
 
-  // Typography & icons — ink primary, grey secondary
-  '--dsw-alias-label-primary': '#1A1A1A',
-  '--dsw-alias-label-primary-dimmed': 'color-mix(in srgb, #1A1A1A 86%, #FAF9F6)',
-  '--dsw-alias-label-primary-bluish': '#1A1A1A',
+  // Typography colors only (zero custom font family or weight overrides)
+  '--dsw-alias-label-primary': '#181A1F',
+  '--dsw-alias-label-primary-dimmed': '#525760',
+  '--dsw-alias-label-primary-bluish': '#181A1F',
   '--dsw-alias-label-primary-foreground': '#FFFFFF',
   '--dsw-alias-label-primary-inverted': '#FFFFFF',
-  '--dsw-alias-label-secondary': '#6B7280',
-  '--dsw-alias-label-tertiary': 'color-mix(in srgb, #6B7280 82%, #FAF9F6)',
-  '--dsw-alias-label-caption': 'color-mix(in srgb, #6B7280 82%, #FAF9F6)',
-  '--dsw-alias-label-dimmed': 'color-mix(in srgb, #6B7280 88%, #1A1A1A)',
+  '--dsw-alias-label-secondary': '#525760',
+  '--dsw-alias-label-tertiary': '#787E88',
+  '--dsw-alias-label-caption': '#787E88',
+  '--dsw-alias-label-dimmed': '#787E88',
   '--dsw-alias-label-on-color': '#FFFFFF',
-  '--dsw-alias-label-document-preview': '#1A1A1A',
-  '--dsw-alias-label-shimmer': 'color-mix(in srgb, #1A1A1A 30%, transparent)',
-  '--dsw-alias-label-deep-diving': 'color-mix(in srgb, #4F46E5 70%, #1A1A1A)',
-  '--dsw-alias-label-deep-diving-shimmer': 'color-mix(in srgb, #4F46E5 30%, #1A1A1A)',
-  '--dsw-alias-menu-icon': '#1A1A1A',
-  '--dsw-alias-link': '#4F46E5',
+  '--dsw-alias-label-document-preview': '#181A1F',
+  '--dsw-alias-label-shimmer': 'rgba(24, 26, 31, 0.28)',
+  '--dsw-alias-label-deep-diving': '#2E3035',
+  '--dsw-alias-label-deep-diving-shimmer': 'rgba(24, 26, 31, 0.38)',
+  '--dsw-alias-menu-icon': '#181A1F',
+  '--dsw-alias-link': '#181A1F',
 
   // Markdown / code surfaces
-  '--dsw-alias-markdown-code-block': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-markdown-code-block-banner': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-markdown-inline-code': 'color-mix(in srgb, #1A1A1A 3%, #FFFFFF)',
+  '--dsw-alias-markdown-code-block': '#EFF1F5',
+  '--dsw-alias-markdown-code-block-banner': '#E5E7EB',
+  '--dsw-alias-markdown-inline-code': '#EFF1F5',
   '--dsw-alias-markdown-code-segment-selected': '#FFFFFF',
-  '--dsw-alias-markdown-code-segment-unselected': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-markdown-placeholder': 'color-mix(in srgb, #1A1A1A 6%, #FFFFFF)',
-  '--dsw-alias-markdown-tag': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-markdown-citation': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-turn-trigger-bg': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-alias-turn-trigger-bg-hover': 'rgba(26, 26, 26, 0.05)',
+  '--dsw-alias-markdown-code-segment-unselected': '#E5E7EB',
+  '--dsw-alias-markdown-placeholder': '#E5E7EB',
+  '--dsw-alias-markdown-tag': '#EFF1F5',
+  '--dsw-alias-markdown-citation': '#EFF1F5',
+  '--dsw-alias-turn-trigger-bg': '#EFF1F5',
+  '--dsw-alias-turn-trigger-bg-hover': '#E3E6EC',
 
   // Scrollbars
-  '--dsw-alias-scrollbar-bg-l1': 'color-mix(in srgb, #1A1A1A 12%, #FFFFFF)',
-  '--dsw-alias-scrollbar-bg-l2': 'color-mix(in srgb, #1A1A1A 12%, #FFFFFF)',
-  '--dsw-alias-scrollbar-hover-l1': 'color-mix(in srgb, #1A1A1A 20%, #FFFFFF)',
-  '--dsw-alias-scrollbar-hover-l2': 'color-mix(in srgb, #1A1A1A 20%, #FFFFFF)',
+  '--dsw-alias-scrollbar-bg-l1': 'rgba(17, 24, 39, 0.16)',
+  '--dsw-alias-scrollbar-bg-l2': 'rgba(17, 24, 39, 0.16)',
+  '--dsw-alias-scrollbar-hover-l1': 'rgba(17, 24, 39, 0.28)',
+  '--dsw-alias-scrollbar-hover-l2': 'rgba(17, 24, 39, 0.28)',
 
-  // States — one accent carries the active state
-  '--dsw-alias-state-business-primary': '#4F46E5',
-  '--dsw-alias-state-business-tertiary': 'color-mix(in srgb, #4F46E5 16%, #FFFFFF)',
-  '--dsw-alias-state-done-primary': '#1A1A1A',
-  '--dsw-alias-state-idle-primary': 'color-mix(in srgb, #1A1A1A 24%, #FFFFFF)',
+  // States & focus ring
+  '--dsw-alias-state-business-primary': '#2E3035',
+  '--dsw-alias-state-business-tertiary': 'rgba(17, 24, 39, 0.08)',
+  '--dsw-alias-state-done-primary': '#181A1F',
+  '--dsw-alias-state-idle-primary': 'rgba(17, 24, 39, 0.28)',
   '--dsw-alias-switch-thumb': '#FFFFFF',
-  '--dsw-alias-trajectory-accent': '#4F46E5',
+  '--dsw-alias-trajectory-accent': '#2E3035',
+  '--dsw-focus-ring-color': 'rgba(46, 48, 53, 0.45)',
 
-  // Dark-on-light overlays (hovercard / toast / tooltip)
-  '--dsw-alias-hovercard-bg': '#1A1A1A',
+  // Toast / hovercard / tooltip
+  '--dsw-alias-hovercard-bg': '#181A1F',
   '--dsw-alias-hovercard-label-primary': '#FFFFFF',
-  '--dsw-alias-hovercard-label-secondary': 'color-mix(in srgb, #FFFFFF 72%, #1A1A1A)',
-  '--dsw-alias-hovercard-label-tertiary': 'color-mix(in srgb, #FFFFFF 60%, #1A1A1A)',
-  '--dsw-alias-hovercard-state-done': 'color-mix(in srgb, #4F46E5 55%, #FFFFFF)',
-  '--dsw-alias-toast-bg': '#1A1A1A',
+  '--dsw-alias-hovercard-label-secondary': 'rgba(255, 255, 255, 0.74)',
+  '--dsw-alias-hovercard-label-tertiary': 'rgba(255, 255, 255, 0.62)',
+  '--dsw-alias-hovercard-state-done': '#EDEDED',
+  '--dsw-alias-toast-bg': '#181A1F',
   '--dsw-alias-toast-label': '#FFFFFF',
-  '--dsw-alias-toast-action': 'color-mix(in srgb, #4F46E5 55%, #FFFFFF)',
-  '--dsw-alias-tooltip-bg': '#1A1A1A',
-  '--dsw-alias-tooltip-key-bg': 'color-mix(in srgb, #FFFFFF 18%, #1A1A1A)',
-  '--dsw-alias-tooltip-label': '#FFFFFF',
+  '--dsw-alias-toast-action': '#EDEDED',
+  '--dsw-alias-tooltip-bg': '#FFFFFF',
+  '--dsw-alias-tooltip-key-bg': '#EFF1F5',
+  '--dsw-alias-tooltip-label': '#181A1F',
 
-  // Component specifics — the sidebar is the glass navigation layer
-  '--dsw-specific-sidebar-fill': 'rgba(255, 255, 255, 0.14)',
-  '--dsw-specific-sidebar-nav-item-active': 'color-mix(in srgb, #4F46E5 16%, transparent)',
-  '--dsw-specific-sidebar-nav-item-active-accent': '#4F46E5',
-  '--dsw-specific-sidebar-glass-fill': 'rgba(255, 255, 255, 0.10)',
-  '--dsw-specific-sidebar-glass-hover': 'rgba(255, 255, 255, 0.16)',
+  // Component specifics
+  '--dsw-specific-sidebar-fill': '#ECEEF2',
+  '--dsw-specific-sidebar-nav-item-active': '#FFFFFF',
+  '--dsw-specific-sidebar-nav-item-active-accent': '#2E3035',
+  '--dsw-specific-sidebar-glass-fill': '#ECEEF2',
+  '--dsw-specific-sidebar-glass-hover': '#E2E5EA',
   '--dsw-specific-sidebar-glass-collapsed-fill': 'transparent',
-  '--dsw-specific-sidebar-glass-collapsed-hover': 'rgba(255, 255, 255, 0.12)',
-  '--dsw-specific-sidebar-tint': 'color-mix(in srgb, #4F46E5 8%, transparent)',
-  '--dsw-specific-sidebar-right-flash': '#4F46E5',
-  '--dsw-specific-bubble': 'color-mix(in srgb, #4F46E5 10%, #FFFFFF)',
-  '--dsw-specific-bubble-highlight': 'color-mix(in srgb, #4F46E5 16%, #FFFFFF)',
-  '--dsw-specific-file-upload-track': 'rgba(26, 26, 26, 0.10)',
-  '--dsw-specific-guide-hero': 'color-mix(in srgb, #1A1A1A 6%, #FAF9F6)',
-  '--dsw-specific-input-major': '#FFFFFF',
+  '--dsw-specific-sidebar-glass-collapsed-hover': '#FFFFFF',
+  '--dsw-specific-sidebar-tint': '#ECEEF2',
+  '--dsw-specific-sidebar-right-flash': '#2E3035',
+  '--dsw-specific-bubble': '#FFFFFF',
+  '--dsw-specific-bubble-highlight': '#FFFFFF',
+  '--dsw-specific-file-upload-track': 'rgba(17, 24, 39, 0.16)',
+  '--dsw-specific-guide-hero': '#EFF1F5',
+  '--dsw-specific-input-major': '#EFF1F5',
   '--dsw-specific-login-input': '#FFFFFF',
-  '--dsw-specific-selector': 'color-mix(in srgb, #1A1A1A 4%, #FFFFFF)',
-  '--dsw-specific-tip': 'color-mix(in srgb, #1A1A1A 5%, #FFFFFF)',
-  '--dsw-menu-surface-fill': 'rgba(255, 255, 255, 0.92)',
-  '--dsw-alias-menu-group-header-fill': 'rgba(255, 255, 255, 0.92)',
-  '--dsw-specific-menu': 'rgba(255, 255, 255, 0.92)',
+  '--dsw-specific-selector': '#FFFFFF',
+  '--dsw-specific-tip': '#FFFFFF',
+  '--dsw-menu-surface-fill': '#FFFFFF',
+  '--dsw-alias-menu-group-header-fill': '#FFFFFF',
+  '--dsw-specific-menu': '#FFFFFF',
 });
 
 /**
- * The Aurora `glass` block — the one controlled material exception of this
- * theme. Exported so the builder, the fallback rules and the tests all read
- * the same five numbers.
+ * Preset 4: 浅灰 (Light Gray) — Stock Default Layout & Component Shapes + Embossed Monochrome Triad.
+ *
+ * Built strictly from DeepSeek's native stock light full-bleed layout and exact
+ * component geometry, using a pure black-white-light-gray triad (0% color tint)
+ * with unified #F8F8F8 soft-white/light-gray surfaces and crisp white top-bevel + shadow relief:
+ * - Main stage, top bar & sidebar : #F8F8F8 (bright, airy off-white gray)
+ * - Raised composer, buttons, tabs: #FFFFFF (crisp ceramic white with top catchlight)
+ * - Soft gray bubbles/wells/hover : #E4E4E4 / #EEEEEE / #DDDDDD
+ * - Hairlines & active border     : #E0E0E0 subtle, #E6E6E6 idle tab, #C6C6C6 border, #A6A6A6 strong, #333333 active
+ * - Ink hierarchy                 : #262626 primary, #303030 body, #666666 secondary, #808080 muted
+ * - Black primary CTA             : #181818 primary, #0A0A0A hover, #000000 press, #FFFFFF ink
  */
-export const PRESET3_GLASS_TOKENS: Readonly<Record<string, string>> = Object.freeze({
-  '--glass-blur': '16px',
-  '--glass-alpha': '0.14',
-  '--glass-border': '0.28',
-  '--glass-shadow': '0.22',
-  '--glass-saturate': '1.6',
+export const PRESET4_SURFACE_TOKENS: Readonly<Record<string, string>> = Object.freeze({
+  '--def-canvas': '#F8F8F8',
+  '--def-chrome': '#F8F8F8',
+  '--def-chrome-hover': '#EEEEEE',
+  '--def-stage': '#F8F8F8',
+  '--def-stage-mid': '#EFEFEF',
+  '--def-stage-corner': '#DEDEDE',
+  '--def-card': '#FFFFFF',
+  '--def-card-hover': '#F7F7F7',
+  '--def-well': '#E4E4E4',
+  '--def-slot': '#DDDDDD',
+  '--def-border-subtle': '#E0E0E0',
+  '--def-tab-border-idle': '#E6E6E6',
+  '--def-border': '#C6C6C6',
+  '--def-border-strong': '#A6A6A6',
+  '--def-border-active': '#333333',
+  '--def-ink-primary': '#262626',
+  '--def-ink-body': '#303030',
+  '--def-ink-secondary': '#666666',
+  '--def-ink-muted': '#808080',
+  '--def-accent': '#181818',
+  '--def-accent-hover': '#0A0A0A',
+  '--def-accent-press': '#000000',
+  '--def-accent-ink': '#FFFFFF',
+  '--def-highlight-rgb': '255, 255, 255',
+  '--def-shadow-rgb': '0, 0, 0',
 });
+
+export const PRESET4_THEME_TOKENS: Readonly<Record<string, string>> = Object.freeze({
+  // Surfaces — unified #F8F8F8 stage, top bar & sidebar + #FFFFFF raised surfaces
+  '--dsw-alias-bg-base': '#F8F8F8',
+  '--dsw-alias-bg-layer-1': '#FFFFFF',
+  '--dsw-alias-bg-layer-2': '#F8F8F8',
+  '--dsw-alias-bg-layer-3': '#E4E4E4',
+  '--dsw-alias-bg-module-platform': '#E4E4E4',
+  '--dsw-alias-bg-overlay': '#FFFFFF',
+  '--dsw-alias-bg-multi-select': '#E4E4E4',
+  '--dsw-alias-bg-skeleton': 'rgba(0, 0, 0, 0.06)',
+  '--dsw-alias-bg-document-preview': '#EEEEEE',
+  '--dsw-alias-bg-document-selection': 'rgba(24, 24, 24, 0.14)',
+  '--dsw-alias-bg-presentation-stage': '#111111',
+  '--dsw-alias-bg-mask-1': 'rgba(0, 0, 0, 0.24)',
+  '--dsw-alias-bg-mask-2': 'rgba(0, 0, 0, 0.12)',
+  '--dsw-alias-bg-mask-3': 'rgba(0, 0, 0, 0.48)',
+  '--dsw-alias-bg-mask-photo': 'rgba(0, 0, 0, 0.88)',
+  '--dsw-alias-bg-mask-drop': 'rgba(248, 248, 248, 0.92)',
+
+  // Crisp neutral monochrome structural borders
+  '--dsw-alias-border-l1': '#E0E0E0',
+  '--dsw-alias-border-l2': '#C6C6C6',
+  '--dsw-alias-border-l2-darkmode-thin': '#D4D4D4',
+  '--dsw-alias-border-l3': '#C6C6C6',
+  '--dsw-alias-border-l4': '#A6A6A6',
+  '--dsw-alias-border-selected': '#333333',
+  '--dsw-alias-border-inverted': 'rgba(0, 0, 0, 0)',
+  '--dsw-alias-border-inverted2': 'rgba(0, 0, 0, 0)',
+
+  // Brand & buttons — pure black / charcoal #181818 for true monochrome triad
+  '--dsw-alias-brand-primary': '#181818',
+  '--dsw-alias-brand-primary-new-colorprimary-new-color': '#181818',
+  '--dsw-alias-brand-primary-invert': '#FFFFFF',
+  '--dsw-alias-brand-text': '#262626',
+  '--dsw-alias-button-primary-fill': '#181818',
+  '--dsw-alias-button-primary-hover': '#0A0A0A',
+  '--dsw-alias-button-primary-dimmed': 'rgba(24, 24, 24, 0.12)',
+  '--dsw-alias-button-info-fill': '#181818',
+  '--dsw-alias-button-info-hover': '#0A0A0A',
+  '--dsw-alias-button-contrast-fill': '#181818',
+  '--dsw-alias-button-elevated-fill': '#FFFFFF',
+  '--dsw-alias-button-floating-fill': '#FFFFFF',
+  '--dsw-alias-button-floating-hover': '#F7F7F7',
+  '--dsw-alias-button-ghost-active-border': '#333333',
+  '--dsw-alias-button-ghost-active-fill': '#FFFFFF',
+  '--dsw-alias-button-ghost-active-hover': '#F7F7F7',
+  '--dsw-alias-button-tool-bar-fill-invisible': 'rgba(38, 38, 38, 0.38)',
+  '--dsw-alias-button-tool-bar-fill': 'rgba(38, 38, 38, 0.54)',
+  '--dsw-alias-button-tool-bar-hover': 'rgba(38, 38, 38, 0.76)',
+  '--dsw-alias-appearance-selected-fill': '#FFFFFF',
+  '--dsw-alias-appearance-selected-border': '#333333',
+
+  // Cards, charts & illustrations — zero color tints
+  '--dsw-alias-card-fill': '#FFFFFF',
+  '--dsw-alias-card-fill-hover': '#F7F7F7',
+  '--dsw-alias-card-tile-fill': '#E4E4E4',
+  '--dsw-alias-chart-messages': '#181818',
+  '--dsw-alias-chart-system': '#808080',
+  '--dsw-alias-chart-tools': '#666666',
+  '--dsw-alias-illustration-background': '#E4E4E4',
+  '--dsw-alias-illustration-backing': '#C6C6C6',
+  '--dsw-alias-illustration-detail': '#A6A6A6',
+  '--dsw-alias-illustration-surface': '#FFFFFF',
+  '--dsw-alias-illustration-inset': '#E4E4E4',
+  '--dsw-alias-illustration-shadow': '#C6C6C6',
+
+  // Interactive states — neutral monochrome surfaces
+  '--dsw-alias-interactive-bg-hover': '#EEEEEE',
+  '--dsw-alias-interactive-bg-hover-accent': '#F2F2F2',
+  '--dsw-alias-interactive-bg-hover-solid': '#EEEEEE',
+  '--dsw-alias-interactive-bg-active': '#FFFFFF',
+
+  // Typography colors only (100% native default fonts)
+  '--dsw-alias-label-primary': '#262626',
+  '--dsw-alias-label-primary-dimmed': '#303030',
+  '--dsw-alias-label-primary-bluish': '#262626',
+  '--dsw-alias-label-primary-foreground': '#FFFFFF',
+  '--dsw-alias-label-primary-inverted': '#FFFFFF',
+  '--dsw-alias-label-secondary': '#666666',
+  '--dsw-alias-label-tertiary': '#808080',
+  '--dsw-alias-label-caption': '#808080',
+  '--dsw-alias-label-dimmed': '#808080',
+  '--dsw-alias-label-on-color': '#FFFFFF',
+  '--dsw-alias-label-document-preview': '#262626',
+  '--dsw-alias-label-shimmer': 'rgba(0, 0, 0, 0.24)',
+  '--dsw-alias-label-deep-diving': '#303030',
+  '--dsw-alias-label-deep-diving-shimmer': 'rgba(0, 0, 0, 0.32)',
+  '--dsw-alias-menu-icon': '#333333',
+  '--dsw-alias-link': '#181818',
+
+  // Markdown / code surfaces
+  '--dsw-alias-markdown-code-block': '#E4E4E4',
+  '--dsw-alias-markdown-code-block-banner': '#DADADA',
+  '--dsw-alias-markdown-inline-code': '#E4E4E4',
+  '--dsw-alias-markdown-code-segment-selected': '#FFFFFF',
+  '--dsw-alias-markdown-code-segment-unselected': '#DADADA',
+  '--dsw-alias-markdown-placeholder': '#E4E4E4',
+  '--dsw-alias-markdown-tag': '#DDDDDD',
+  '--dsw-alias-markdown-citation': '#E4E4E4',
+  '--dsw-alias-turn-trigger-bg': '#E4E4E4',
+  '--dsw-alias-turn-trigger-bg-hover': '#DADADA',
+
+  // Scrollbars
+  '--dsw-alias-scrollbar-bg-l1': 'rgba(0, 0, 0, 0.16)',
+  '--dsw-alias-scrollbar-bg-l2': 'rgba(0, 0, 0, 0.16)',
+  '--dsw-alias-scrollbar-hover-l1': 'rgba(0, 0, 0, 0.30)',
+  '--dsw-alias-scrollbar-hover-l2': 'rgba(0, 0, 0, 0.30)',
+
+  // States & focus ring — pure charcoal black
+  '--dsw-alias-state-business-primary': '#181818',
+  '--dsw-alias-state-business-tertiary': '#E4E4E4',
+  '--dsw-alias-state-done-primary': '#111111',
+  '--dsw-alias-state-idle-primary': 'rgba(0, 0, 0, 0.26)',
+  '--dsw-alias-switch-thumb': '#FFFFFF',
+  '--dsw-alias-trajectory-accent': '#181818',
+  '--dsw-focus-ring-color': 'rgba(24, 24, 24, 0.45)',
+
+  // Toast / hovercard / tooltip
+  '--dsw-alias-hovercard-bg': '#111111',
+  '--dsw-alias-hovercard-label-primary': '#FFFFFF',
+  '--dsw-alias-hovercard-label-secondary': 'rgba(255, 255, 255, 0.76)',
+  '--dsw-alias-hovercard-label-tertiary': 'rgba(255, 255, 255, 0.62)',
+  '--dsw-alias-hovercard-state-done': '#D4D4D4',
+  '--dsw-alias-toast-bg': '#111111',
+  '--dsw-alias-toast-label': '#FFFFFF',
+  '--dsw-alias-toast-action': '#D4D4D4',
+  '--dsw-alias-tooltip-bg': '#FFFFFF',
+  '--dsw-alias-tooltip-key-bg': '#E4E4E4',
+  '--dsw-alias-tooltip-label': '#262626',
+
+  // Component specifics — #F8F8F8 stage/top bar/sidebar, white composer & pills, bordered gray bubbles
+  '--dsw-specific-sidebar-fill': '#F8F8F8',
+  '--dsw-specific-sidebar-nav-item-active': '#FFFFFF',
+  '--dsw-specific-sidebar-nav-item-active-accent': '#181818',
+  '--dsw-specific-sidebar-glass-fill': '#F8F8F8',
+  '--dsw-specific-sidebar-glass-hover': '#EEEEEE',
+  '--dsw-specific-sidebar-glass-collapsed-fill': 'transparent',
+  '--dsw-specific-sidebar-glass-collapsed-hover': '#FFFFFF',
+  '--dsw-specific-sidebar-tint': '#F8F8F8',
+  '--dsw-specific-sidebar-right-flash': '#333333',
+  '--dsw-specific-bubble': '#E4E4E4',
+  '--dsw-specific-bubble-highlight': '#D4D4D4',
+  '--dsw-specific-file-upload-track': 'rgba(0, 0, 0, 0.16)',
+  '--dsw-specific-guide-hero': '#EEEEEE',
+  '--dsw-specific-input-major': '#FFFFFF',
+  '--dsw-specific-login-input': '#F7F7F7',
+  '--dsw-specific-selector': '#FFFFFF',
+  '--dsw-specific-tip': '#FFFFFF',
+  '--dsw-menu-surface-fill': '#FFFFFF',
+  '--dsw-alias-menu-group-header-fill': '#FFFFFF',
+  '--dsw-specific-menu': '#FFFFFF',
+});
+

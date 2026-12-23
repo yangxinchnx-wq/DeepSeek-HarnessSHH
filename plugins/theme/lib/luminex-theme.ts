@@ -1,24 +1,24 @@
 export const PRESET2_ID = 'preset-2';
 export const PRESET3_ID = 'preset-3';
+export const PRESET4_ID = 'preset-4';
 
 import {
   PRESET2_THEME_TOKENS,
+  PRESET3_SURFACE_TOKENS,
   PRESET3_THEME_TOKENS,
-  PRESET3_GLASS_TOKENS,
+  PRESET4_SURFACE_TOKENS,
+  PRESET4_THEME_TOKENS,
 } from './design-tokens.ts';
 
 // Re-exported so existing importers keep working; the raw values live in
 // design-tokens.ts (the token source of truth).
 export {
   PRESET2_THEME_TOKENS,
+  PRESET3_SURFACE_TOKENS,
   PRESET3_THEME_TOKENS,
-  PRESET3_GLASS_TOKENS,
+  PRESET4_SURFACE_TOKENS,
+  PRESET4_THEME_TOKENS,
 };
-
-
-
-
-
 
 /** '#RRGGBB' -> 'r, g, b', so a token can be used inside an rgba() triple. */
 function rgbChannels(hex: string): string {
@@ -26,11 +26,6 @@ function rgbChannels(hex: string): string {
   if (!m) return '0, 0, 0';
   const n = Number.parseInt(m[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(', ');
-}
-
-/** The glass tint: Aurora content-secondary at the glass alpha. */
-function glassTint(alpha: string): string {
-  return 'rgba(' + rgbChannels(PRESET3_THEME_TOKENS['--dsw-alias-label-secondary']) + ', ' + alpha + ')';
 }
 
 function serializeTokensToCssDeclarations(tokens: Readonly<Record<string, string>>): string {
@@ -87,9 +82,9 @@ export function buildLuminexPresetCss(): string {
     // 1. Studio Backdrop & Atomic CSS Token Authority (prevents ThemePresenter from ever desyncing tokens)
 
     // 2. Main Stage Card (.wSkVaW_body) & Superagent Stage (.dt-page) — Clean Solid/Crisp Surface without white blurry haze or expensive backdrop-filter
-    `body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dt-page{background-color:#f8f9fb!important;color:#0f172a!important;--dsw-alias-label-primary:#0f172a!important;--dsw-alias-label-secondary:#475569!important;--dsw-alias-label-tertiary:#64748b!important;--dsw-alias-label-caption:#64748b!important;--dsw-alias-bg-layer-1:#ffffff!important;--dsw-alias-bg-layer-2:#f8fafc!important;--dsw-alias-bg-module-platform:#f1f5f9!important;--dsw-alias-border-l2:rgba(15,23,42,0.08)!important;--dsw-alias-border-l3:rgba(15,23,42,0.07)!important;--dsw-alias-border-l4:rgba(15,23,42,0.06)!important}`,
+    `body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dt-page{background-color:#f8f9fb!important;color:#0f172a!important;--dsw-alias-label-primary:#0f172a!important;--dsw-alias-label-secondary:#475569!important;--dsw-alias-label-tertiary:#64748b!important;--dsw-alias-label-caption:#64748b!important;--dsw-alias-bg-layer-1:#ffffff!important;--dsw-alias-bg-layer-2:#f8fafc!important;--dsw-alias-bg-module-platform:#f1f5f9!important;--dsw-alias-border-l2:rgba(15,23,42,0.08)!important;--dsw-alias-border-l3:rgba(15,23,42,0.07)!important;--dsw-alias-border-l4:rgba(15,23,42,0.06)!important}`,
     `body[data-dsh-theme-id="${PRESET2_ID}"] .dt-page{margin:14px 18px 14px 12px!important;height:calc(100% - 28px)!important;border-radius:24px!important;background-color:#f8f9fb!important;background-image:none!important;border:1px solid rgba(15,23,42,0.075)!important;box-shadow:0 8px 24px -8px rgba(15,23,42,0.06),0 2px 6px rgba(15,23,42,0.03)!important;transition:${syncTransition}}`,
-    `body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dt-page .dt-card,body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dt-page .dt-form.dt-block{background-color:#ffffff!important;border:1px solid rgba(15,23,42,0.08)!important;border-radius:16px!important;box-shadow:0 2px 8px -2px rgba(15,23,42,0.04)!important}`,
+    `body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dt-page .dt-card,body:not([data-dsh-stock-mode="1"]):not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dt-page .dt-form.dt-block{background-color:#ffffff!important;border:1px solid rgba(15,23,42,0.08)!important;border-radius:16px!important;box-shadow:0 2px 8px -2px rgba(15,23,42,0.04)!important}`,
     `main#dt-page > div > nav.dt-settings-nav{gap:2px!important;padding:6px!important}`,
     `main#dt-page > div > nav > button.dt-settings-link,main#dt-page > div > nav > button:nth-of-type(4),main#dt-page > div > nav > button:nth-of-type(5),main#dt-page > div > nav > button:nth-of-type(6){margin-top:0!important;margin-bottom:0!important;padding:4px 10px!important;min-height:28px!important;line-height:18px!important;font-size:13px!important;border-radius:7px!important}`,
     `main#dt-page > div > nav > div:nth-of-type(1){margin-top:4px!important;padding:6px 2px 2px!important;gap:2px!important}`,
@@ -118,6 +113,15 @@ export function buildLuminexPresetCss(): string {
     `html[data-input-modality="keyboard"] .YDXeBa_sessionRow:focus-visible,html[data-input-modality="keyboard"] .YDXeBa_projectRow:focus-visible,html[data-input-modality="keyboard"] .YDXeBa_searchResultRow:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe))!important;outline-offset:-2px!important}`,
     buildPreset2Css(),
     buildPreset3Css(),
+    buildPreset4Css(),
+    // 12. Universal Sidebar Navigation Button Reset & Unified Pure-White Borderless Selected Card (All Themes)
+    `html body .pI_x6G_sidebarCol :is(a,button,input,textarea,select,[role="button"],[role="treeitem"],[role="tab"],.hHd-Xa_panelRow,.hHd-Xa_panelUnpin,.hHd-Xa_panelEntry):is(:focus,:focus-visible,:focus-within,:active,[aria-current="page"],[aria-expanded="true"]){outline:0 none transparent!important;outline-width:0!important;outline-style:none!important;outline-color:transparent!important;outline-offset:0!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry,html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry.hHd-Xa_panelEntryActive,html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry:hover,html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry:has(:focus),html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry:has(:focus-visible),html body nav.hHd-Xa_panelList .hHd-Xa_panelEntry:has([aria-current="page"]){background:transparent!important;background-color:transparent!important;border:0 none transparent!important;border-color:transparent!important;box-shadow:none!important;outline:0 none transparent!important;outline-offset:0!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelRow,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:hover,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:focus,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:focus-visible,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:focus-within,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:active,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-expanded="true"],html body nav.hHd-Xa_panelList .hHd-Xa_panelUnpin:focus,html body nav.hHd-Xa_panelList .hHd-Xa_panelUnpin:focus-visible{border:0 none transparent!important;border-width:0!important;border-style:none!important;border-color:transparent!important;border-inline:0 none transparent!important;outline:0 none transparent!important;outline-width:0!important;outline-style:none!important;outline-color:transparent!important;outline-offset:0!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:not([aria-current="page"]):not(:hover){box-shadow:none!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:not([aria-current="page"]):hover,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow:not([aria-current="page"])[aria-expanded="true"]{background-color:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,0.05))!important;box-shadow:none!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"],html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]:hover,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]:focus,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]:focus-visible,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]:focus-within,html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"]:active{background-color:#FFFFFF!important;background-image:none!important;border:0 none transparent!important;border-width:0!important;border-color:transparent!important;outline:0 none transparent!important;outline-width:0!important;outline-style:none!important;outline-color:transparent!important;outline-offset:0!important;box-shadow:0 1px 4px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04)!important;color:#181A1F!important}`,
+    `html body nav.hHd-Xa_panelList .hHd-Xa_panelRow[aria-current="page"] :is(.hHd-Xa_panelGlyph,.hHd-Xa_panelTitle,.hHd-Xa_panelTrailing,svg){color:#181A1F!important}`,
   ].join('');
 }
 
@@ -305,9 +309,9 @@ export function buildPreset2Css(): string {
     `.dsh-preset-oval-scrollbar{position:absolute!important;top:10px!important;bottom:10px!important;right:5px!important;width:8px!important;border-radius:9999px!important;background:rgba(255,106,43,0.08)!important;box-shadow:inset 0 1px 2px rgba(255,106,43,0.10),inset 0 0 0 0.5px rgba(255,106,43,0.14)!important;z-index:10!important;cursor:pointer!important;user-select:none!important;transition:background .18s ease,box-shadow .18s ease!important}`,
     `.dsh-preset-oval-thumb{position:absolute!important;top:0!important;left:0!important;width:100%!important;min-height:36px!important;border-radius:9999px!important;background-color:rgba(255,106,43,0.34)!important;background-image:linear-gradient(180deg,rgba(255,158,108,0.48) 0%,rgba(255,106,43,0.68) 50%,rgba(255,158,108,0.48) 100%)!important;border:1px solid rgba(255,255,255,0.72)!important;box-shadow:0 2px 6px rgba(255,106,43,0.24),inset 0 1px 1.5px rgba(255,255,255,0.75)!important;box-sizing:border-box!important;cursor:grab!important;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease!important}`,
     `.dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,.dsh-preset-oval-thumb:hover{background-color:rgba(255,106,43,0.55)!important;background-image:linear-gradient(180deg,rgba(255,150,96,0.65) 0%,rgba(255,106,43,0.85) 50%,rgba(255,150,96,0.65) 100%)!important;box-shadow:0 3px 8px rgba(255,106,43,0.36),inset 0 1px 1.5px rgba(255,255,255,0.85)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dsh-preset-oval-scrollbar{background:rgba(255,255,255,0.06)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,0.42),inset 0 0 0 0.5px rgba(255,255,255,0.09)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dsh-preset-oval-thumb{background-color:rgba(148,163,184,0.34)!important;background-image:linear-gradient(180deg,rgba(203,213,225,0.42) 0%,rgba(148,163,184,0.28) 100%)!important;border:1px solid rgba(255,255,255,0.18)!important;box-shadow:0 2px 5px rgba(0,0,0,0.38),inset 0 1px 1px rgba(255,255,255,0.24)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .dsh-preset-oval-thumb:hover{background-color:rgba(203,213,225,0.48)!important;background-image:linear-gradient(180deg,rgba(226,232,240,0.56) 0%,rgba(148,163,184,0.42) 100%)!important;box-shadow:0 3px 7px rgba(0,0,0,0.45),inset 0 1px 1.5px rgba(255,255,255,0.32)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dsh-preset-oval-scrollbar{background:rgba(255,255,255,0.06)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,0.42),inset 0 0 0 0.5px rgba(255,255,255,0.09)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dsh-preset-oval-thumb{background-color:rgba(148,163,184,0.34)!important;background-image:linear-gradient(180deg,rgba(203,213,225,0.42) 0%,rgba(148,163,184,0.28) 100%)!important;border:1px solid rgba(255,255,255,0.18)!important;box-shadow:0 2px 5px rgba(0,0,0,0.38),inset 0 1px 1px rgba(255,255,255,0.24)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .dsh-preset-oval-thumb:hover{background-color:rgba(203,213,225,0.48)!important;background-image:linear-gradient(180deg,rgba(226,232,240,0.56) 0%,rgba(148,163,184,0.42) 100%)!important;box-shadow:0 3px 7px rgba(0,0,0,0.45),inset 0 1px 1.5px rgba(255,255,255,0.32)!important}`,
     `.dsh-preset-oval-thumb:active{cursor:grabbing!important}`,
     `.cubgiG_itemDesc{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}`,
     `.hHd-Xa_root:not(.hHd-Xa_collapsed) [data-testid^="workspace-group-room-"]:hover .YDXeBa_rowResting,.hHd-Xa_root:not(.hHd-Xa_collapsed) [data-testid^="workspace-group-room-"] .dsh-sidebar-group-stats{display:inline-flex!important;pointer-events:auto!important}`,
@@ -328,12 +332,12 @@ export function buildPreset2Css(): string {
     `.hHd-Xa_newSession .hHd-Xa_newSessionContent{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:100%!important;gap:8px!important;line-height:1!important;margin:0!important;padding:0!important}`,
     `.hHd-Xa_newSession .hHd-Xa_newSessionLabel{display:inline-flex!important;align-items:center!important;height:16px!important;line-height:16px!important;margin:0!important;padding:0!important}`,
     `.hHd-Xa_root.hHd-Xa_collapsed .hHd-Xa_newSession .hHd-Xa_newSessionContent{gap:0!important}`,
-    // Stock Light & preset-3 浅灰 consistent button surface for .hHd-Xa_newSession and .hHd-Xa_toggle
-    `body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_newSession,body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle{background-color:#ffffff!important;background-image:none!important;border:1px solid rgba(15,23,42,0.10)!important;border-radius:9999px!important;color:var(--dsw-alias-label-primary,#1f2329)!important;box-shadow:0 1px 3px rgba(15,23,42,0.05)!important}`,
-    `body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_newSession:hover,body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:#f8fafc!important;border-color:rgba(15,23,42,0.16)!important;box-shadow:0 2px 5px rgba(15,23,42,0.08)!important}`,
+    // Stock Light button surface for .hHd-Xa_newSession and .hHd-Xa_toggle
+    `body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_newSession,body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle{background-color:#ffffff!important;background-image:none!important;border:1px solid rgba(15,23,42,0.10)!important;border-radius:9999px!important;color:var(--dsw-alias-label-primary,#1f2329)!important;box-shadow:0 1px 3px rgba(15,23,42,0.05)!important}`,
+    `body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_newSession:hover,body:not([data-ds-dark-theme]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:#f8fafc!important;border-color:rgba(15,23,42,0.16)!important;box-shadow:0 2px 5px rgba(15,23,42,0.08)!important}`,
     // Stock Dark consistent button surface for .hHd-Xa_newSession and .hHd-Xa_toggle
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_newSession,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle{background-color:rgba(255,255,255,0.06)!important;background-image:none!important;border:1px solid rgba(255,255,255,0.10)!important;border-radius:9999px!important;color:var(--dsw-alias-label-primary,#f1f5f9)!important;box-shadow:0 2px 6px -1px rgba(0,0,0,0.24)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_newSession:hover,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:rgba(255,255,255,0.10)!important;border-color:rgba(255,255,255,0.16)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_newSession,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle{background-color:rgba(255,255,255,0.06)!important;background-image:none!important;border:1px solid rgba(255,255,255,0.10)!important;border-radius:9999px!important;color:var(--dsw-alias-label-primary,#f1f5f9)!important;box-shadow:0 2px 6px -1px rgba(0,0,0,0.24)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_newSession:hover,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:rgba(255,255,255,0.10)!important;border-color:rgba(255,255,255,0.16)!important}`,
 
     // 11. Universal Theme-Adaptive Floating Explanation Tooltip (#dsh-themed-tooltip-card & [role="tooltip"])
     `#dsh-themed-tooltip-card{position:fixed!important;left:0;top:0;z-index:2147483646!important;pointer-events:none!important;max-width:316px!important;min-width:168px!important;padding:10px 13px!important;border-radius:14px!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:5px!important;opacity:0;visibility:hidden;transform:translate3d(0,4px,0) scale(0.98);transition:opacity .14s cubic-bezier(.22,1,.36,1),transform .14s cubic-bezier(.22,1,.36,1),visibility .14s ease!important;font-family:var(--dsw-alias-font-sans,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif)!important;background-color:#ffffff!important;background-image:linear-gradient(145deg,#ffffff 0%,#f8fafc 100%)!important;border:1px solid rgba(15,23,42,0.11)!important;box-shadow:0 12px 28px -6px rgba(15,23,42,0.14),0 4px 10px -2px rgba(15,23,42,0.06),inset 0 1px 0 #ffffff!important;color:#0f172a!important}`,
@@ -355,12 +359,12 @@ export function buildPreset2Css(): string {
     `#dsh-themed-tooltip-card .dsh-tip-foot{display:none!important}`,
     `#dsh-themed-tooltip-card[data-has-foot="true"] .dsh-tip-foot{display:block!important;font-size:10.5px!important;line-height:1.35!important;color:#64748b!important;margin-top:2px!important;padding-top:6px!important;border-top:1px dashed rgba(15,23,42,0.09)!important}`,
     // Default Dark Theme Tooltip
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) [role="tooltip"]{background-color:#202532!important;background-image:linear-gradient(145deg,#262c3b 0%,#1b1f2b 100%)!important;border:1px solid rgba(255,255,255,0.12)!important;box-shadow:0 14px 32px -6px rgba(0,0,0,0.55),0 4px 12px rgba(0,0,0,0.32),inset 0 1px 0 rgba(255,255,255,0.10)!important;color:#f1f5f9!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-dot{background:#94a3b8!important;box-shadow:0 0 6px rgba(148,163,184,0.45)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-title,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-head{color:#f8fafc!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-tag{background:rgba(148,163,184,0.16)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,0.16)!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-desc,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-item{color:#cbd5e1!important}`,
-    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-cols,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-right,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]) #dsh-themed-tooltip-card .dsh-tip-foot{border-color:rgba(255,255,255,0.12)!important;color:#94a3b8!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) [role="tooltip"]{background-color:#202532!important;background-image:linear-gradient(145deg,#262c3b 0%,#1b1f2b 100%)!important;border:1px solid rgba(255,255,255,0.12)!important;box-shadow:0 14px 32px -6px rgba(0,0,0,0.55),0 4px 12px rgba(0,0,0,0.32),inset 0 1px 0 rgba(255,255,255,0.10)!important;color:#f1f5f9!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-dot{background:#94a3b8!important;box-shadow:0 0 6px rgba(148,163,184,0.45)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-title,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-head{color:#f8fafc!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-tag{background:rgba(148,163,184,0.16)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,0.16)!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-desc,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-item{color:#cbd5e1!important}`,
+    `body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-cols,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-col-right,body[data-ds-dark-theme]:not([data-dsh-stock-mode="1"]):not([data-dsh-theme-id="${PRESET2_ID}"]):not([data-dsh-theme-id="${PRESET3_ID}"]):not([data-dsh-theme-id="${PRESET4_ID}"]) #dsh-themed-tooltip-card .dsh-tip-foot{border-color:rgba(255,255,255,0.12)!important;color:#94a3b8!important}`,
     // preset-2 极简橙 Neumorphic Frosted Acrylic + Warm Orange Tooltip
     `body[data-dsh-theme-id="${PRESET2_ID}"] #dsh-themed-tooltip-card,body[data-dsh-theme-id="${PRESET2_ID}"] [role="tooltip"]{background-color:#EFEFF2!important;background-image:radial-gradient(120% 90% at 0% 0%,rgba(255,106,43,0.12) 0%,transparent 58%),linear-gradient(135deg,rgba(255,255,255,0.96) 0%,rgba(239,239,242,0.94) 100%)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;border:1px solid rgba(255,106,43,0.38)!important;border-radius:16px!important;box-shadow:6px 8px 20px rgba(166,168,179,0.38),-4px -4px 12px rgba(255,255,255,0.9),0 4px 14px rgba(255,106,43,0.14),inset 0 1px 1.5px #FFFFFF!important;color:#2B2D38!important}`,
     `body[data-dsh-theme-id="${PRESET2_ID}"] #dsh-themed-tooltip-card .dsh-tip-dot{background:#FF6A2B!important;box-shadow:0 0 8px rgba(255,106,43,0.65)!important}`,
@@ -373,208 +377,360 @@ export function buildPreset2Css(): string {
 
 /**
  * Generates the CSS ruleset for Preset 3 (`preset-3`):
- * 浅灰 (Light Gray) — the Aurora field with a real refractive material.
+ * 浅灰 (Light Gray) — Clean Architectural Monochrome Workspace.
  *
- * Material contract (Aurora `glass` block):
- * - The glass lives on the navigation layer (sidebar column + header) and on
- *   exactly one floating card (the composer). Nowhere else.
- * - Body copy never sits on glass: the chat stage stays on the canvas, the
- *   composer input well is a solid plate, menus and the hover card are solid.
- * - Glass never nests inside glass: every control that lives on a glass panel
- *   is a solid plate.
- * - Every glass rule degrades: without backdrop-filter, or under
- *   prefers-reduced-transparency, the panel becomes a solid surface with the
- *   same structure.
- *
- * Geometry is inherited from the stock light theme; this ruleset only swaps
- * colours, adds the glass material and draws the glass edges.
+ * Built cleanly on top of upstream/glue layout geometry (no negative-margin
+ * overrides or backdrop blur haze):
+ * - Eye-friendly matte cool-gray outer chrome and soft paper-white stage.
+ * - Distinct 1px borders and internal hairline dividers separating every zone.
+ * - Framed idle top tabs, recessed input wells, single-elevation cards, and
+ *   monochrome charcoal primary CTAs.
+ * - 100% native default typography: zero font-family or font-weight overrides.
  */
 export function buildPreset3Css(): string {
   const tokenDecls = Object.entries(PRESET3_THEME_TOKENS)
     .map(([key, value]) => `${key}:${value}!important`)
     .join(';');
-  const glassDecls = Object.entries(PRESET3_GLASS_TOKENS)
-    .map(([key, value]) => `${key}:${value}`)
-    .join(';');
 
-  // Every colour below comes from the token map — no raw hex in the ruleset.
-  const canvas = PRESET3_THEME_TOKENS['--dsw-alias-bg-base'];
-  const surface = PRESET3_THEME_TOKENS['--dsw-alias-bg-layer-1'];
-  const ink = PRESET3_THEME_TOKENS['--dsw-alias-label-primary'];
-  const secondary = PRESET3_THEME_TOKENS['--dsw-alias-label-secondary'];
-  const accent = PRESET3_THEME_TOKENS['--dsw-alias-brand-primary'];
-  const rgbOf = rgbChannels;
+  // Every colour comes from design-tokens.ts — zero raw hex inside this builder.
+  const canvasBg = PRESET3_SURFACE_TOKENS['--canvas-bg'];
+  const chromeBg = PRESET3_SURFACE_TOKENS['--chrome-bg'];
+  const chromeHover = PRESET3_SURFACE_TOKENS['--chrome-hover'];
+  const stageBg = PRESET3_SURFACE_TOKENS['--stage-bg'];
+  const headerBg = PRESET3_SURFACE_TOKENS['--header-bg'];
+  const cardBg = PRESET3_SURFACE_TOKENS['--card-bg'];
+  const tabIdleBg = PRESET3_SURFACE_TOKENS['--tab-idle-bg'];
+  const wellBg = PRESET3_SURFACE_TOKENS['--well-bg'];
+  const lineSubtle = PRESET3_SURFACE_TOKENS['--line-subtle'];
+  const lineBorder = PRESET3_SURFACE_TOKENS['--line-border'];
+  const lineStrong = PRESET3_SURFACE_TOKENS['--line-strong'];
+  const ink = PRESET3_SURFACE_TOKENS['--ink-primary'];
+  const secondary = PRESET3_SURFACE_TOKENS['--ink-secondary'];
+  const tertiary = PRESET3_SURFACE_TOKENS['--ink-tertiary'];
+  const ctaFill = PRESET3_SURFACE_TOKENS['--cta-fill'];
+  const ctaHover = PRESET3_SURFACE_TOKENS['--cta-hover'];
+  const ctaPress = PRESET3_SURFACE_TOKENS['--cta-press'];
+  const ctaInk = PRESET3_SURFACE_TOKENS['--cta-ink'];
+  const shadowRgb = rgbChannels(PRESET3_SURFACE_TOKENS['--shadow-slate']);
+  const focusRing = PRESET3_THEME_TOKENS['--dsw-focus-ring-color'];
   const P3 = `body[data-dsh-theme-id="${PRESET3_ID}"]`;
 
-  // The stage wash — ONE studied matte ramp shared by every phase. Four
-  // stops: the field rests on light gray through 45%, eases down through
-  // 72%, and finishes in the palette's own cool secondary gray — a slightly
-  // cooled bottom-right corner instead of a neutral dirty gray; the subtle
-  // warm-to-cool drift is what gives the wash its frosted depth (studied
-  // against flat single-tint ramps, which read as plastic). On top sits an
-  // almost-invisible skylight anchored at the top-left corner, like frosted
-  // glass catching window light. All values derive from the token map for
-  // the no-raw-hex contract.
-  const washLight = `color-mix(in srgb,${ink} 6%,${canvas})`;
-  const washRest = `color-mix(in srgb,${ink} 9%,${canvas})`;
-  const washEase = `color-mix(in srgb,${ink} 14%,${canvas})`;
-  const washCool = `color-mix(in srgb,${secondary} 46%,${canvas})`;
-  const washRamp = `linear-gradient(135deg,${washLight} 0%,${washRest} 45%,${washEase} 72%,${washCool} 100%)`;
-  const washGlow = `radial-gradient(farthest-corner at 0% 0%,rgba(${rgbOf(surface)}, 0.06) 0%,rgba(${rgbOf(surface)}, 0) 70%)`;
-  const washField = `${washGlow},${washRamp}`;
+  const fast = '140ms';
+  const ease = 'cubic-bezier(0.22,1,0.36,1)';
+  const controlTransition =
+    `background-color ${fast} ${ease},border-color ${fast} ${ease},color ${fast} ${ease},box-shadow ${fast} ${ease}`;
 
-  // Aurora motion tokens — 150ms micro, 250ms base, standard easing.
-  const fast = '150ms';
-  const base = '250ms';
-  const ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
-  const surfaceTransition =
-    `background-color ${base} ${ease},border-color ${base} ${ease},color ${base} ${ease},box-shadow ${base} ${ease}`;
-
-  // The glass material — straight from the Aurora glass block.
-  const blur = PRESET3_GLASS_TOKENS['--glass-blur'];
-  const alpha = PRESET3_GLASS_TOKENS['--glass-alpha'];
-  const edge = PRESET3_GLASS_TOKENS['--glass-border'];
-  const shadow = PRESET3_GLASS_TOKENS['--glass-shadow'];
-  const saturate = PRESET3_GLASS_TOKENS['--glass-saturate'];
-  const glassFilter = `blur(${blur}) saturate(${saturate})`;
-
-  // Specular sweep and body tint live in the element's own background, so they
-  // never paint over the content that sits on the glass.
-  const sweep =
-    `linear-gradient(118deg,rgba(${rgbOf(surface)}, 0.66) 0%,rgba(${rgbOf(surface)}, 0.12) 24%,rgba(${rgbOf(surface)}, 0) 48%,rgba(${rgbOf(surface)}, 0.05) 72%,rgba(${rgbOf(surface)}, 0.22) 100%)`;
-  const tintTop = `linear-gradient(180deg,rgba(${rgbOf(surface)}, 0.30) 0%,rgba(${rgbOf(surface)}, 0.08) 100%)`;
-  const tintSide =
-    `linear-gradient(180deg,rgba(${rgbOf(surface)}, 0.24) 0%,rgba(${rgbOf(surface)}, 0.06) 46%,rgba(${rgbOf(surface)}, 0.14) 100%)`;
-
-  // One shadow kind: a large, low-alpha diffusion. Glass is the only place it
-  // reaches full strength; plain cards stay hairline-only.
-  // A glass layer must never animate background-color: every frame of such a
-  // transition re-samples the backdrop, and Chromium paints the panel edge
-  // black while it does. Colour and border colour stay animatable.
-  const glassTransition = `color ${fast} ${ease},border-color ${fast} ${ease}`;
-
-  const glassShadow = `0 12px 40px rgba(${rgbOf(ink)}, ${shadow})`;
-  // The glass fill is the palette's cool neutral, NOT white: a white overlay on
-  // a light canvas is invisible, while a cool tint reads as a pane of glass
-  // lying on the page. The specular rim plus the contact shadow do the rest —
-  // that is how the eye detects glass sitting on a light background.
-  const glassFill = `${glassTint(alpha)}`;
-  const glassSpecular =
-    `inset 0 1px 0 rgba(${rgbOf(surface)}, 0.95),inset 0 -1px 0 rgba(${rgbOf(ink)}, 0.10),inset 1px 0 0 rgba(${rgbOf(surface)}, 0.55),inset -1px 0 0 rgba(${rgbOf(ink)}, 0.06)`;
+  // Clean single-elevation architectural shadows.
+  const stageShadow = `0 2px 10px rgba(${shadowRgb},0.06),0 1px 2px rgba(${shadowRgb},0.04)`;
+  const controlShadow = `0 1px 2px rgba(${shadowRgb},0.05)`;
+  const activeShadow = `0 1px 3px rgba(${shadowRgb},0.08),0 1px 1px rgba(${shadowRgb},0.04)`;
+  const panelActiveShadow = `0 1px 4px rgba(${shadowRgb},0.06),0 1px 2px rgba(${shadowRgb},0.04)`;
+  const composerShadow = `0 4px 16px -4px rgba(${shadowRgb},0.08),0 1px 3px rgba(${shadowRgb},0.04)`;
+  const floatShadow = `0 12px 28px -6px rgba(${shadowRgb},0.14),0 4px 10px -2px rgba(${shadowRgb},0.06)`;
+  const insetWellShadow = `inset 0 1px 2px rgba(${shadowRgb},0.05)`;
+  const scrollThumb = `rgba(${shadowRgb},0.20)`;
 
   return [
-    // 0. Theme-cube icon — a glass lens (project-owned element).
-    `.dsh_preset3_glass_icon{width:34px;height:34px;border-radius:999px;background-color:rgba(${rgbOf(surface)}, 0.16);background-image:linear-gradient(160deg,rgba(${rgbOf(surface)}, 0.62) 0%,rgba(${rgbOf(surface)}, 0.10) 48%,rgba(${rgbOf(ink)}, 0.08) 100%);border:1px solid rgba(${rgbOf(surface)}, 0.28);box-shadow:0 1px 2px rgba(${rgbOf(ink)}, 0.12),inset 0 1px 0 rgba(${rgbOf(surface)}, 0.85);display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-sizing:border-box;transition:${glassTransition}}`,
-    `.dsh_preset3_glass_glow{position:absolute;inset:0;border-radius:999px;background:radial-gradient(circle at 50% 110%,rgba(${rgbOf(surface)}, 0.58) 0%,rgba(${rgbOf(surface)}, 0.20) 46%,rgba(${rgbOf(surface)}, 0) 76%);opacity:0.9;pointer-events:none;transition:opacity ${fast} ${ease},transform ${fast} ${ease}}`,
-    `._8HJdBW_themeCube:hover .dsh_preset3_glass_glow{opacity:1;transform:scale(1.08)}`,
-    `.dsh_preset3_glass_svg{width:16px!important;height:16px!important;flex:0 0 16px!important;color:${accent}!important;position:relative;z-index:1;display:block!important}`,
+    // 0. Theme-cube icon — crisp monochrome square frame.
+    `.dsh_preset3_cube_icon{width:34px;height:34px;border-radius:10px;background-color:${wellBg};border:1px solid ${lineBorder};box-shadow:${insetWellShadow};display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;transition:${controlTransition}}`,
+    `._8HJdBW_themeCube:hover .dsh_preset3_cube_icon{background-color:${cardBg};border-color:${lineStrong};box-shadow:${controlShadow}}`,
+    `.dsh_preset3_cube_svg{width:16px!important;height:16px!important;flex:0 0 16px!important;color:${ink}!important;display:block!important}`,
 
-    // 1. Aurora tokens + glass material on the theme root. The canvas stays the
-    //    plain surface-base colour — DESIGN.md forbids stacking anything on it,
-    //    so the glass reads through its own tint, rim and contact shadow.
-    `${P3}{${tokenDecls};${glassDecls};background-color:${canvas}!important;background-image:none!important;color:${ink}!important;transition:${glassTransition}}`,
-    `html:has(body[data-dsh-theme-id="${PRESET3_ID}"]){background-color:${canvas}!important;background-image:none!important}`,
+    // 1. Base theme tokens & root canvas (zero backdrop blur, zero custom fonts).
+    `${P3}{${tokenDecls};background-color:${canvasBg}!important;background-image:none!important;color:${ink}!important}`,
+    `html:has(${P3}){background-color:${canvasBg}!important;background-image:none!important}`,
 
-    // 2. Everything between the canvas and the glass stays transparent, so the
-    //    field reads through the panels and the body copy sits on the canvas.
-    `${P3} .pI_x6G_frame,${P3} .pI_x6G_centerCol,${P3} .pI_x6G_rightbarCol,${P3} .pI_x6G_bottomRow,${P3} .wSkVaW_root,${P3} .wSkVaW_body,${P3} .wSkVaW_scrollBody,${P3} .hHd-Xa_root{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
+    // 2. Shell chrome — solid matte gray respecting glue.js native 48px bar geometry.
+    `${P3} .pI_x6G_frame{background-color:${canvasBg}!important;background-image:none!important}`,
+    `${P3} .pI_x6G_frame::before{background-color:${chromeBg}!important;background-image:none!important;border-bottom:1px solid ${lineBorder}!important}`,
+    `${P3} [data-dsh-harness-tabs-anchor="1"]{background-color:${chromeBg}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid ${lineBorder}!important;color:${ink}!important}`,
+    `${P3} .pI_x6G_sidebarCol{background-color:${chromeBg}!important;background-image:none!important;border-right:1px solid ${lineBorder}!important;color:${ink}!important}`,
+    `${P3} .hHd-Xa_root,${P3} .wSkVaW_root,${P3} .wSkVaW_scrollBody,${P3} .pI_x6G_bottomRow{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
+    `${P3} .pI_x6G_frame:not([data-rightbar-collapsed]) .pI_x6G_rightbarCol{background-color:${chromeBg}!important;background-image:none!important;border-left:1px solid ${lineBorder}!important}`,
 
-    // 3. Navigation layer — the sidebar column is real glass.
-    // The sidebar column is the tall surface that repaints on every session
-    // switch. A backdrop-filter over it is re-sampled on each repaint, and in
-    // software rendering (Electron without GPU) Chromium paints a black line
-    // along the rows. The column therefore keeps the glass LOOK (cool tint,
-    // specular rim, contact shadow) but not the live blur; the true backdrop blur
-    // stays on the two small, static surfaces — the header and the composer.
-    `${P3} .pI_x6G_sidebarCol{background-color:${glassFill}!important;background-image:${sweep},${tintSide}!important;border-right:1px solid transparent!important;box-shadow:${glassShadow},${glassSpecular}!important;color:${ink}!important;transition:${glassTransition}!important}`,
-
-    // 4. Navigation layer — the header is the second glass edge.
-    `${P3} .wSkVaW_header{background-color:${glassFill}!important;background-image:${sweep},${tintTop}!important;-webkit-backdrop-filter:${glassFilter}!important;backdrop-filter:${glassFilter}!important;border-bottom:1px solid transparent!important;will-change:backdrop-filter!important;box-shadow:${glassShadow},${glassSpecular}!important;transition:${glassTransition}!important}`,
-// 12b. 空状态的 header —— 上游把 .wSkVaW_header 与 .wSkVaW_headerBlank 同时挂在
-// 同一个元素上，此时它在工作区上沿只占一条 11px 的空白带。给它完整玻璃材质
-// 会在浅色画布上画出一块横贯全宽的灰色长方形（backdrop-filter 叠加接触阴影），
-// 像从背景里凸出的板块。这里只保留占位几何，表面保持透明，与 preset-2/4 的
-// headerBlank 处理一致。
-`${P3} .wSkVaW_headerBlank{background:transparent!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:0 none transparent!important;box-shadow:none!important;will-change:auto!important}`,
+    // 3. Center workspace tray & framed main stage sheet (.wSkVaW_body).
+    `${P3} .pI_x6G_centerCol{background-color:${canvasBg}!important;background-image:none!important;padding:10px!important;box-sizing:border-box!important;border-radius:0!important}`,
+    `${P3} .wSkVaW_body{border-radius:14px!important;background-color:${stageBg}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid ${lineBorder}!important;box-shadow:${stageShadow}!important;overflow:hidden!important}`,
+    `${P3} .wSkVaW_header{background-color:${headerBg}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid ${lineSubtle}!important}`,
+    `${P3} .wSkVaW_headerBlank{background:transparent!important;background-image:none!important;border-bottom-color:transparent!important}`,
     `${P3} .wSkVaW_header,${P3} .wSkVaW_headerBlank,${P3} .wSkVaW_titleRow,${P3} .wSkVaW_headerLeading,${P3} .wSkVaW_browserTabsBar,${P3} .wSkVaW_browserTabTitle,${P3} .wSkVaW_browserTabClose,${P3} .wSkVaW_headerCorner{color:${ink}!important}`,
 
-    // 5. Sidebar content — solid plates on the glass, never glass on glass.
-    `${P3} .hHd-Xa_newSession,${P3} .hHd-Xa_logoRow > .hHd-Xa_toggle{border-radius:999px!important;background-color:rgba(${rgbOf(surface)}, 0.62)!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.08)!important;box-shadow:0 1px 3px rgba(${rgbOf(ink)}, 0.08)!important;color:${ink}!important;transition:${glassTransition}!important}`,
-    `${P3} .hHd-Xa_newSession:hover,${P3} .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:rgba(${rgbOf(surface)}, 0.82)!important;border-color:rgba(${rgbOf(ink)}, 0.14)!important}`,
-    `${P3} .YDXeBa_sessionRow{border-radius:999px!important;color:${ink}!important;border-color:transparent!important;transition:color ${fast} ${ease},background-color ${base} ${ease},box-shadow ${base} ${ease}!important}`,
-    // 工作区/项目行与上游同源（基态同样是墨色描边），只做透明钉边；其 transition
-    // 仍含 border-color，但起点透明 → 终态 rgba(ink,.08) 不会经过近黑值。
-    `${P3} .YDXeBa_projectRow{border-color:transparent!important}`,
-    `${P3} .YDXeBa_sessionRow:hover{background-color:rgba(${rgbOf(surface)}, 0.46)!important;color:${ink}!important}`,
-    `${P3} .YDXeBa_sessionRow.YDXeBa_selected{background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.08)!important;box-shadow:0 1px 3px rgba(${rgbOf(ink)}, 0.10)!important;color:${ink}!important}`,
-    `${P3} .YDXeBa_projectRow.YDXeBa_selected{background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.08)!important;box-shadow:0 1px 3px rgba(${rgbOf(ink)}, 0.10)!important;color:${ink}!important}`,
+    // 4. Sidebar section dividers, controls & rows.
+    `${P3} .hHd-Xa_panelList{border-top:1px solid ${lineSubtle}!important;border-bottom:1px solid ${lineSubtle}!important;padding:6px 0!important;margin:4px 0!important}`,
+    `${P3} .hHd-Xa_footArea{border-top:1px solid ${lineSubtle}!important;padding-top:8px!important}`,
+    `${P3} .hHd-Xa_newSession,${P3} .hHd-Xa_logoRow > .hHd-Xa_toggle{border-radius:9px!important;background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:${controlShadow}!important;color:${ink}!important;transition:${controlTransition}!important}`,
+    `${P3} .hHd-Xa_newSession:hover,${P3} .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:${cardBg}!important;border-color:${lineStrong}!important;box-shadow:${activeShadow}!important}`,
+    `${P3} .hHd-Xa_panelRow{border-radius:8px!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:none!important;color:${secondary}!important;transition:${controlTransition}!important}`,
+    `${P3} .hHd-Xa_panelRow:hover{background-color:${chromeHover}!important;border:0 none transparent!important;box-shadow:none!important;color:${ink}!important}`,
+    `${P3} .hHd-Xa_panelRow[aria-current="page"]{background-color:${cardBg}!important;background-image:none!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:${panelActiveShadow}!important;color:${ink}!important}`,
+    `${P3} .YDXeBa_sessionRow,${P3} .YDXeBa_projectRow{border-radius:8px!important;border:1px solid transparent!important;color:${secondary}!important;transition:${controlTransition}!important}`,
+    `${P3} .YDXeBa_sessionRow:hover,${P3} .YDXeBa_projectRow:hover{background-color:${chromeHover}!important;border-color:${lineSubtle}!important;color:${ink}!important}`,
+    `${P3} .YDXeBa_sessionRow.YDXeBa_selected,${P3} .YDXeBa_projectRow.YDXeBa_selected{background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineStrong}!important;box-shadow:${activeShadow}!important;color:${ink}!important}`,
 
+    // 5. Top browser task tabs — crisp framed tabs with distinct idle vs active fill.
+    `${P3} .wSkVaW_browserTab{height:30px!important;border-radius:8px!important;background-color:${tabIdleBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:none!important;color:${secondary}!important;transition:${controlTransition}!important}`,
+    `${P3} .wSkVaW_browserTab:hover{background-color:${wellBg}!important;border-color:${lineStrong}!important;color:${ink}!important}`,
+    `${P3} .wSkVaW_browserTabActive{border-radius:8px!important;background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineStrong}!important;box-shadow:${activeShadow}!important;color:${ink}!important}`,
+    `${P3} .wSkVaW_browserTabActive .wSkVaW_browserTabIcon{color:${ink}!important}`,
+    `${P3} .wSkVaW_browserTabAdd{width:28px!important;height:28px!important;border-radius:8px!important;background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:${controlShadow}!important;color:${ink}!important;transition:${controlTransition}!important}`,
+    `${P3} .wSkVaW_browserTabAdd:hover{background-color:${wellBg}!important;border-color:${lineStrong}!important}`,
 
-    // 6. Task tabs — solid chips on the glass header.
-    `${P3} .wSkVaW_browserTab{border-radius:999px!important;background-color:rgba(${rgbOf(surface)}, 0.40)!important;background-image:none!important;border:1px solid transparent!important;box-shadow:none!important;color:${ink}!important;transition:${glassTransition}!important}`,
-    `${P3} .wSkVaW_browserTab:hover{background-color:rgba(${rgbOf(surface)}, 0.62)!important;color:${ink}!important}`,
-    `${P3} .wSkVaW_browserTabActive{border-radius:999px!important;background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.08)!important;box-shadow:0 1px 3px rgba(${rgbOf(ink)}, 0.10)!important;color:${ink}!important}`,
-    `${P3} .wSkVaW_browserTabAdd{border-radius:999px!important;background-color:rgba(${rgbOf(surface)}, 0.40)!important;background-image:none!important;border:1px dashed rgba(${rgbOf(ink)}, 0.24)!important;box-shadow:none!important;color:${ink}!important;transition:${glassTransition}!important}`,
-    `${P3} .wSkVaW_browserTabAdd:hover{background-color:rgba(${rgbOf(surface)}, 0.62)!important;border-style:solid!important;border-color:rgba(${rgbOf(ink)}, 0.14)!important}`,
+    // 6. Composer card, recessed input well & charcoal primary CTA.
+    `${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerStack,${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat,${P3} .wSkVaW_root[data-phase="hero"] .wSkVaW_composerSeat{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
+    `${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat::after{content:"";position:absolute;inset:0;z-index:-1;background-color:${stageBg}!important;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,1) 44px)!important;mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,1) 44px)!important}`,
+    `${P3} .uV2eYG_card{border-radius:16px!important;background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:${composerShadow}!important;color:${ink}!important;transition:${controlTransition}!important}`,
+    `${P3} .uV2eYG_card:focus-within{border-color:${lineStrong}!important}`,
+    `${P3} .uV2eYG_scroll{background-color:${wellBg}!important;border:1px solid ${lineSubtle}!important;box-shadow:${insetWellShadow}!important;border-radius:10px!important;padding:4px 10px!important}`,
+    `${P3} .uV2eYG_placeholder{color:${tertiary}!important}`,
+    `${P3} .uV2eYG_add,${P3} .wSkVaW_heroWorkspaceRow button{border-radius:9px!important;background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:${controlShadow}!important;color:${ink}!important;transition:${controlTransition}!important}`,
+    `${P3} .uV2eYG_add:hover:not(:disabled),${P3} .wSkVaW_heroWorkspaceRow button:hover{background-color:${wellBg}!important;border-color:${lineStrong}!important}`,
+    `${P3} .uV2eYG_primary{border-radius:9px!important;background-color:${ctaFill}!important;background-image:none!important;border:1px solid ${ctaFill}!important;box-shadow:${controlShadow}!important;color:${ctaInk}!important;transition:${controlTransition}!important}`,
+    `${P3} .uV2eYG_primary:hover:not(:disabled){background-color:${ctaHover}!important;border-color:${ctaHover}!important}`,
+    `${P3} .uV2eYG_primary:active:not(:disabled){background-color:${ctaPress}!important;border-color:${ctaPress}!important}`,
+    `${P3} .uV2eYG_primary:disabled{background-color:${ctaFill}!important;opacity:0.40!important}`,
+    `${P3} .pXSMma_headline{color:${ink}!important}`,
 
-
-    // 8. Menus and popovers stay solid — glass never nests.
-    `${P3} div[role="menu"]{background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.10)!important;border-radius:16px!important;box-shadow:${glassShadow}!important;color:${ink}!important}`,
-
-    // 9. The hover explanation card — solid, because it carries body copy.
-    `${P3} #dsh-themed-tooltip-card,${P3} [role="tooltip"]{background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.10)!important;border-radius:16px!important;box-shadow:${glassShadow}!important;color:${ink}!important}`,
-    `${P3} #dsh-themed-tooltip-card .dsh-tip-dot{background:${accent}!important;box-shadow:0 0 8px rgba(${rgbOf(accent)}, 0.45)!important}`,
+    // 7. Settings theme cubes, menus & tooltips.
+    `${P3} ._8HJdBW_themeCube{border-radius:12px!important;background-color:${wellBg}!important;border:1px solid ${lineBorder}!important;box-shadow:${insetWellShadow}!important;color:${secondary}!important;transition:${controlTransition}!important}`,
+    `${P3} ._8HJdBW_themeCube:hover{background-color:${cardBg}!important;border-color:${lineStrong}!important;color:${ink}!important}`,
+    `${P3} ._8HJdBW_themeCube._8HJdBW_selected{background-color:${cardBg}!important;border:1.5px solid ${ctaFill}!important;box-shadow:${activeShadow}!important;color:${ink}!important}`,
+    `${P3} div[role="menu"]{background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineStrong}!important;border-radius:12px!important;box-shadow:${floatShadow}!important;color:${ink}!important}`,
+    `${P3} #dsh-themed-tooltip-card,${P3} [role="tooltip"]{background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineStrong}!important;border-radius:12px!important;box-shadow:${floatShadow}!important;color:${ink}!important}`,
+    `${P3} #dsh-themed-tooltip-card .dsh-tip-dot{background:${ctaFill}!important;box-shadow:none!important}`,
     `${P3} #dsh-themed-tooltip-card .dsh-tip-title,${P3} #dsh-themed-tooltip-card .dsh-tip-col-head{color:${ink}!important}`,
-    `${P3} #dsh-themed-tooltip-card .dsh-tip-tag{background:color-mix(in srgb,${accent} 12%,${surface})!important;color:color-mix(in srgb,${accent} 82%,${ink})!important;border-color:color-mix(in srgb,${accent} 32%,transparent)!important}`,
+    `${P3} #dsh-themed-tooltip-card .dsh-tip-tag{background:${wellBg}!important;color:${ink}!important;border-color:${lineBorder}!important}`,
     `${P3} #dsh-themed-tooltip-card .dsh-tip-desc,${P3} #dsh-themed-tooltip-card .dsh-tip-col-item{color:${secondary}!important}`,
-    `${P3} #dsh-themed-tooltip-card .dsh-tip-cols,${P3} #dsh-themed-tooltip-card .dsh-tip-col-right,${P3} #dsh-themed-tooltip-card .dsh-tip-foot{border-color:rgba(${rgbOf(ink)}, 0.10)!important;color:${secondary}!important}`,
+    `${P3} #dsh-themed-tooltip-card .dsh-tip-cols,${P3} #dsh-themed-tooltip-card .dsh-tip-col-right,${P3} #dsh-themed-tooltip-card .dsh-tip-foot{border-color:${lineSubtle}!important;color:${secondary}!important}`,
 
-    // 10. Inputs — white fields, one accent ring for keyboard focus.
-    `${P3} .zGbnIq_input,${P3} .Mbwy4a_fieldInput,${P3} .dt-input input,${P3} .dt-textarea,${P3} .dt-select{background-color:${surface}!important;border-color:rgba(${rgbOf(ink)}, 0.14)!important;color:${ink}!important}`,
-    `${P3} :is(a,button,input,textarea,select,[role="tab"]):focus-visible{outline:2px solid ${accent}!important;outline-offset:2px!important}`,
+    // 8. Form inputs, focus rings & neutral scrollbars.
+    `${P3} .zGbnIq_input,${P3} .Mbwy4a_fieldInput,${P3} .dt-input input,${P3} .dt-textarea,${P3} .dt-select,${P3} .dshpp-input,${P3} .dshpp-textarea,${P3} .dshpp-select{background-color:${wellBg}!important;border:1px solid ${lineBorder}!important;box-shadow:${insetWellShadow}!important;color:${ink}!important}`,
+    `${P3} .pI_x6G_sidebarCol :is(a,button,input,textarea,select,[role="button"],[role="treeitem"],[role="tab"]):is(:focus,:focus-visible,:focus-within){outline:0 none transparent!important;outline-offset:0!important}`,
+    `html:not([data-input-modality="keyboard"]) ${P3} :where(a,button,[role="tab"],[role="button"]):focus-visible,${P3} [data-dsh-automatic-focus]:focus-visible{outline:none!important}`,
+    `html[data-input-modality="keyboard"] ${P3} :where(a,button,input,textarea,select,[role="tab"]):not([data-dsh-automatic-focus]):focus-visible{outline:2px solid ${focusRing}!important;outline-offset:2px!important}`,
+    `${P3} .dsh-preset-oval-scrollbar{background:${chromeHover}!important;box-shadow:inset 0 1px 2px rgba(${shadowRgb},0.06)!important}`,
+    `${P3} .dsh-preset-oval-thumb{background-color:${scrollThumb}!important;background-image:none!important;border:1px solid ${lineBorder}!important;box-shadow:none!important}`,
+    `${P3} .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,${P3} .dsh-preset-oval-thumb:hover{background-color:${lineStrong}!important}`,
 
-    // 11. Superagent console — solid Aurora surfaces.
-    `${P3} .dt-page{background-color:${canvas}!important;background-image:none!important;color:${ink}!important;--dsw-alias-label-primary:${ink}!important;--dsw-alias-label-secondary:${secondary}!important;--dsw-alias-label-tertiary:${secondary}!important;--dsw-alias-label-caption:${secondary}!important;--dsw-alias-bg-layer-1:${surface}!important;--dsw-alias-bg-layer-2:${canvas}!important;--dsw-alias-bg-module-platform:${surface}!important;--dsw-alias-border-l2:rgba(${rgbOf(ink)}, 0.08)!important;--dsw-alias-border-l3:rgba(${rgbOf(ink)}, 0.07)!important;--dsw-alias-border-l4:rgba(${rgbOf(ink)}, 0.06)!important}`,
-    `${P3} .dt-page .dt-card,${P3} .dt-page .dt-form.dt-block{background-color:${surface}!important;background-image:none!important;border:1px solid rgba(${rgbOf(ink)}, 0.08)!important;border-radius:16px!important;box-shadow:none!important}`,
+    // 9. Superagent (.dt-page), dsh-purge (.dshpp-page) & Group Hub (.dsh-ghub-*).
+    `${P3} .dt-page,${P3} .dshpp-page{margin:0!important;height:100%!important;border-radius:14px!important;background-color:${stageBg}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid ${lineBorder}!important;box-shadow:${stageShadow}!important;color:${ink}!important;overflow-y:auto!important;--dsw-alias-label-primary:${ink}!important;--dsw-alias-label-secondary:${secondary}!important;--dsw-alias-label-tertiary:${tertiary}!important;--dsw-alias-label-caption:${tertiary}!important;--dsw-alias-bg-layer-1:${cardBg}!important;--dsw-alias-bg-layer-2:${chromeBg}!important;--dsw-alias-bg-module-platform:${wellBg}!important;--dsw-alias-border-l2:${lineBorder}!important;--dsw-alias-border-l3:${lineSubtle}!important;--dsw-alias-border-l4:${lineStrong}!important}`,
+    `${P3} .dt-page .dt-card,${P3} .dt-page .dt-form.dt-block,${P3} .dshpp-page-head,${P3} .dshpp-strip,${P3} .dshpp-page .dshpp-card,${P3} .dshpp-page section.dshpp-panel,${P3} .rt-dock.rt-embedded,${P3} .dsh-ghub-sidebar,${P3} .dsh-ghub-main{background-color:${cardBg}!important;background-image:none!important;border:1px solid ${lineBorder}!important;border-radius:12px!important;box-shadow:${controlShadow}!important}`,
+    `${P3} .dshpp-page-tabs,${P3} .dshpp-page .dshpp-hero,${P3} .dshpp-layout-details,${P3} .dshpp-page details:not(.dshpp-fold-inline),${P3} .dsh-ghub-mode-bar{background-color:${wellBg}!important;border:1px solid ${lineBorder}!important;box-shadow:${insetWellShadow}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
+    `${P3} .dshpp-btn-primary,${P3} .dshpp-page .dshpp-btn-primary,${P3} .dsh-ghub-btn-primary{background-color:${ctaFill}!important;border-color:${ctaFill}!important;color:${ctaInk}!important;-webkit-text-fill-color:${ctaInk}!important;box-shadow:${controlShadow}!important}`,
+    `${P3} .dshpp-page-tabs button[aria-selected="true"],${P3} .dsh-ghub-room-btn[data-active="true"],${P3} .dsh-ghub-mode-btn[data-active="true"],${P3} .dsh-ghub-btn[data-active="true"],${P3} .dsh-group-bar-ctrl[data-active="true"]{background-color:${cardBg}!important;border:1px solid ${ctaFill}!important;color:${ink}!important;-webkit-text-fill-color:${ink}!important;box-shadow:${activeShadow}!important}`,
 
-    // 12. Agent-preset menu scrollbar — neutral capsule on a solid menu.
-    `${P3} .dsh-preset-oval-scrollbar{background:rgba(${rgbOf(ink)}, 0.05)!important;box-shadow:inset 0 1px 2px rgba(${rgbOf(ink)}, 0.10),inset 0 0 0 0.5px rgba(${rgbOf(ink)}, 0.14)!important}`,
-    `${P3} .dsh-preset-oval-thumb{background-color:rgba(${rgbOf(ink)}, 0.28)!important;background-image:none!important;border:1px solid rgba(${rgbOf(surface)}, 0.80)!important;box-shadow:0 2px 6px rgba(${rgbOf(ink)}, 0.16)!important}`,
-    `${P3} .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,${P3} .dsh-preset-oval-thumb:hover{background-color:rgba(${rgbOf(ink)}, 0.42)!important}`,
-
-    // 12b. Composer seat cover (live conversations) — scrolled messages must
-    //     never show through around the floating card. The upstream canvas
-    //     plate is dropped and the seat repaints the SAME window-anchored wash
-    //     as the stage (12c) on its own ::after layer — one continuous field,
-    //     no light rectangle — with a short top fade so text dissolves softly
-    //     instead of clipping. The card itself stays untouched above it.
-    `${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerStack,${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat{background:none!important;box-shadow:none!important}`,
-    `${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat::after{content:"";position:absolute;inset:0;z-index:-1;background-color:${washLight}!important;background-image:${washField}!important;background-attachment:fixed!important;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,1) 48px)!important;mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,1) 48px)!important}`,
-
-    // 12c. Stage wash — ONE scheme for every phase: the new-session stage and
-    // live conversations share the same studied ramp (rested light field,
-    // eased descent, cool frosted finish) with the top-left skylight layer,
-    // both window-anchored so the scroll body and the seat cover (12b) sample
-    // one continuous field with no seam between them, in both phases alike.
-    `${P3} .wSkVaW_scrollBody{background-color:${washLight}!important;background-image:${washField}!important;background-attachment:fixed!important}`,
-    `${P3} .wSkVaW_root[data-phase="hero"] .wSkVaW_composerSeat{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
-
-    // 13. Direct instant session switching + stage fade (unchanged behaviour).
+    // 10. Instant session switch stabilization + reduced motion.
     `${P3} [class*="flowItem"]{animation:none!important}`,
     `${P3} .wSkVaW_root[data-phase="settling"] .wSkVaW_composerSeat{visibility:visible!important;opacity:1!important}`,
     `${P3} .wSkVaW_root[data-phase="settling"] .wSkVaW_scrollBody{opacity:1!important;transition:none!important}`,
     `${P3} .wSkVaW_root[data-phase="active"] .wSkVaW_scrollBody{opacity:1!important}`,
     `${P3} .bhn1Oq_fade{display:none!important}`,
+    `@media (prefers-reduced-motion:reduce){${P3} *,.dsh_preset3_cube_icon{transition:none!important}}`,
+  ].join('');
+}
 
-    // 14. No backdrop-filter support → solid panels, same structure.
-    `@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${P3} .pI_x6G_sidebarCol,${P3} .wSkVaW_header{background-color:${surface}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 1px 2px rgba(${rgbOf(ink)}, 0.08)!important}}`,
+/**
+ * Generates the CSS ruleset for Preset 4 (`preset-4`):
+ * 浅灰 (Light Gray) — Stock Default Component Shapes + Edge-to-Edge Layout + Monochrome Relief Spec.
+ *
+ * Built strictly on Stock Default's exact component geometry and tokens:
+ * - Same 28px unified composer card (no inner carved box), 32px circular +/send
+ *   buttons, 34px capsule browser tabs, 9999px sidebar controls, 12px list rows,
+ *   20px theme cubes, and full-bleed edge-to-edge layout.
+ * - Pure black, white, and light gray only (zero blue/warm tint): bright #F8F8F8
+ *   workspace, top tab bar, and sidebar paired with pure white (#FFFFFF) raised cards,
+ *   and matte gray (#E4E4E4) bubbles and recessed wells.
+ * - Crisp white top-edge bevel highlights paired with deeper grounded shadows on cards,
+ *   buttons, and tabs, plus debossed inset wells on standalone inputs.
+ * - Pure charcoal black (#181818) on primary CTAs, links, and focus rings.
+ *   Zero gradients, zero blur, 100% native system typography.
+ */
+export function buildPreset4Css(): string {
+  const tokenDecls = Object.entries(PRESET4_THEME_TOKENS)
+    .map(([key, value]) => `${key}:${value}!important`)
+    .join(';');
 
-    // 15. Reduced transparency → the material becomes a plain surface.
-    `@media (prefers-reduced-transparency:reduce){${P3} .pI_x6G_sidebarCol,${P3} .wSkVaW_header{background-color:${surface}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 1px 2px rgba(${rgbOf(ink)}, 0.08)!important}}`,
+  // All colours sourced from design-tokens.ts (zero raw hex literals inside this builder).
+  const canvas = PRESET4_SURFACE_TOKENS['--def-canvas'];
+  const chrome = PRESET4_SURFACE_TOKENS['--def-chrome'];
+  const chromeHover = PRESET4_SURFACE_TOKENS['--def-chrome-hover'];
+  const stage = PRESET4_SURFACE_TOKENS['--def-stage'];
+  const stageMid = PRESET4_SURFACE_TOKENS['--def-stage-mid'];
+  const stageCorner = PRESET4_SURFACE_TOKENS['--def-stage-corner'];
+  const card = PRESET4_SURFACE_TOKENS['--def-card'];
+  const cardHover = PRESET4_SURFACE_TOKENS['--def-card-hover'];
+  const well = PRESET4_SURFACE_TOKENS['--def-well'];
+  const slot = PRESET4_SURFACE_TOKENS['--def-slot'];
+  const borderSubtle = PRESET4_SURFACE_TOKENS['--def-border-subtle'];
+  const tabBorderIdle = PRESET4_SURFACE_TOKENS['--def-tab-border-idle'];
+  const border = PRESET4_SURFACE_TOKENS['--def-border'];
+  const borderStrong = PRESET4_SURFACE_TOKENS['--def-border-strong'];
+  const borderActive = PRESET4_SURFACE_TOKENS['--def-border-active'];
+  const inkPrimary = PRESET4_SURFACE_TOKENS['--def-ink-primary'];
+  const inkBody = PRESET4_SURFACE_TOKENS['--def-ink-body'];
+  const inkSecondary = PRESET4_SURFACE_TOKENS['--def-ink-secondary'];
+  const inkMuted = PRESET4_SURFACE_TOKENS['--def-ink-muted'];
+  const accent = PRESET4_SURFACE_TOKENS['--def-accent'];
+  const accentHover = PRESET4_SURFACE_TOKENS['--def-accent-hover'];
+  const accentPress = PRESET4_SURFACE_TOKENS['--def-accent-press'];
+  const accentInk = PRESET4_SURFACE_TOKENS['--def-accent-ink'];
+  const highlightRgb = PRESET4_SURFACE_TOKENS['--def-highlight-rgb'];
+  const shadowRgb = PRESET4_SURFACE_TOKENS['--def-shadow-rgb'];
 
-    // 16. Reduced motion → the glass stops animating.
-    `@media (prefers-reduced-motion:reduce){${P3} .pI_x6G_sidebarCol,${P3} .wSkVaW_header,${P3} .wSkVaW_headerBlank{transition:none!important}}`,
-    `@media (prefers-reduced-motion:reduce){.dsh_preset3_glass_icon,.dsh_preset3_glass_glow{transition:none!important}}`,
+  const accentRgb = rgbChannels(accent);
+  const focusRing = PRESET4_THEME_TOKENS['--dsw-focus-ring-color'];
+  const P4 = `body[data-dsh-theme-id="${PRESET4_ID}"]`;
+
+  const fast = '150ms';
+  const ease = 'cubic-bezier(0.16,1,0.3,1)';
+  const defTransition =
+    `background-color ${fast} ${ease},border-color ${fast} ${ease},color ${fast} ${ease},box-shadow ${fast} ${ease},transform ${fast} ${ease}`;
+
+  // Crisp white top-edge relief bevels + deeper grounded drop shadows + engraved input wells (zero gradients)
+  const cardShadow =
+    `inset 0 1.5px 0 rgba(${highlightRgb},0.98),inset 1px 0 0 rgba(${highlightRgb},0.72),0 8px 20px rgba(${shadowRgb},0.10),0 2px 5px rgba(${shadowRgb},0.07)`;
+  const composerCardShadow =
+    `inset 0 2px 0 rgba(${highlightRgb},1),inset 1px 0 0 rgba(${highlightRgb},0.85),0 18px 42px rgba(${shadowRgb},0.18),0 8px 18px rgba(${shadowRgb},0.12),0 2px 6px rgba(${shadowRgb},0.08)`;
+  const composerCardFocusShadow =
+    `inset 0 2px 0 rgba(${highlightRgb},1),inset 1px 0 0 rgba(${highlightRgb},0.90),0 22px 48px rgba(${shadowRgb},0.22),0 10px 22px rgba(${shadowRgb},0.14),0 3px 8px rgba(${shadowRgb},0.10)`;
+  const controlShadow =
+    `inset 0 1.5px 0 rgba(${highlightRgb},0.98),0 2px 6px rgba(${shadowRgb},0.09),0 1px 2px rgba(${shadowRgb},0.06)`;
+  const panelActiveShadow =
+    `0 1px 4px rgba(${shadowRgb},0.06),0 1px 2px rgba(${shadowRgb},0.04)`;
+  const controlHoverShadow =
+    `inset 0 1.5px 0 rgba(${highlightRgb},1),0 4px 10px rgba(${shadowRgb},0.12),0 1.5px 3px rgba(${shadowRgb},0.08)`;
+  const topBarShadow =
+    `inset 0 1px 0 rgba(${highlightRgb},0.75),0 6px 16px rgba(${shadowRgb},0.12),0 2px 4px rgba(${shadowRgb},0.08)`;
+  const pressShadow =
+    `inset 0 2px 4px rgba(${shadowRgb},0.14),inset 0 -1px 0 rgba(${highlightRgb},0.85)`;
+  const ctaShadow =
+    `inset 0 1px 0 rgba(${highlightRgb},0.24),0 3px 8px rgba(${shadowRgb},0.24),0 1px 2px rgba(${shadowRgb},0.18)`;
+  const ctaHoverShadow =
+    `inset 0 1px 0 rgba(${highlightRgb},0.30),0 5px 12px rgba(${shadowRgb},0.30),0 2px 4px rgba(${shadowRgb},0.20)`;
+  const wellShadow =
+    `inset 0 2px 4px rgba(${shadowRgb},0.08),inset 0 -1px 0 rgba(${highlightRgb},0.88)`;
+  const wellFocusShadow =
+    `inset 0 2px 4px rgba(${shadowRgb},0.08),inset 0 -1px 0 rgba(${highlightRgb},0.88),0 0 0 2px rgba(${accentRgb},0.20)`;
+  const scrollThumb = `rgba(${shadowRgb},0.22)`;
+  const stageGradient = `linear-gradient(135deg,${stage} 30%,${stageMid} 66%,${stageCorner} 100%)`;
+
+  return [
+    // 0. Appearance settings theme-cube icon — crisp monochrome square with fine hairline border
+    `.dsh_preset4_cube_icon{width:34px;height:34px;border-radius:10px;background-color:${card};background-image:none;border:1px solid ${border};box-shadow:${controlShadow};display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-sizing:border-box;transition:${defTransition}}`,
+    `.dsh_preset4_cube_glow{display:none!important}`,
+    `._8HJdBW_themeCube:hover .dsh_preset4_cube_icon{background-color:${cardHover};border-color:${borderStrong};box-shadow:${controlHoverShadow}}`,
+    `._8HJdBW_themeCube:active .dsh_preset4_cube_icon{background-color:${well};box-shadow:${pressShadow}}`,
+    `.dsh_preset4_cube_svg{width:16px!important;height:16px!important;flex:0 0 16px!important;color:${inkPrimary}!important;position:relative;z-index:1;display:block!important}`,
+
+    // 1. Base tokens & Stock Default full-bleed stage (zero gradients, zero backdrop blur, native fonts)
+    `${P4}{${tokenDecls};background-color:${canvas}!important;background-image:none!important;color:${inkBody}!important}`,
+    `html:has(${P4}){background-color:${canvas}!important;background-image:none!important}`,
+
+    // 2. Shell chrome — Stock Default edge-to-edge sidebar & top tab strip separated by crisp hairlines
+    `${P4} .pI_x6G_frame{background-color:${chrome}!important;background-image:none!important}`,
+    `${P4} .pI_x6G_frame::before{background-color:${chrome}!important;background-image:none!important;border-bottom:1px solid ${borderSubtle}!important}`,
+    `${P4} [data-dsh-harness-tabs-anchor="1"]{background-color:${stage}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid ${borderSubtle}!important;box-shadow:${topBarShadow}!important;color:${inkBody}!important}`,
+    `${P4} .pI_x6G_sidebarCol{background-color:${chrome}!important;background-image:none!important;border-right:1px solid ${borderSubtle}!important;color:${inkBody}!important}`,
+    `${P4} .hHd-Xa_root,${P4} .wSkVaW_root,${P4} .wSkVaW_scrollBody,${P4} .pI_x6G_bottomRow{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
+    `${P4} .pI_x6G_frame:not([data-rightbar-collapsed]) .pI_x6G_rightbarCol{background-color:${chrome}!important;background-image:none!important;border-left:1px solid ${borderSubtle}!important}`,
+
+    // 3. Center workspace — full-bleed edge-to-edge stage with subtle bottom-right gradient depth
+    `${P4} .pI_x6G_centerCol{background-color:${stage}!important;background-image:${stageGradient}!important;padding:0!important}`,
+    `${P4} .wSkVaW_body{border-radius:0!important;background-color:${stage}!important;background-image:${stageGradient}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:none!important;box-shadow:none!important}`,
+    `${P4} .wSkVaW_header{background-color:${stage}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid ${borderSubtle}!important}`,
+    `${P4} .wSkVaW_headerBlank{background:transparent!important;background-image:none!important;border-bottom-color:transparent!important}`,
+    `${P4} .wSkVaW_header,${P4} .wSkVaW_headerBlank,${P4} .wSkVaW_titleRow,${P4} .wSkVaW_headerLeading,${P4} .wSkVaW_browserTabsBar,${P4} .wSkVaW_headerCorner{color:${inkPrimary}!important}`,
+
+    // 4. Left sidebar — Stock Default pill/circle controls (9999px) & 12px navigation rows with crisp hairlines
+    `${P4} .hHd-Xa_newSession,${P4} .hHd-Xa_logoRow > .hHd-Xa_toggle{border-radius:9999px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkPrimary}!important;transition:${defTransition}!important}`,
+    `${P4} .hHd-Xa_newSession:hover,${P4} .hHd-Xa_logoRow > .hHd-Xa_toggle:hover{background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .hHd-Xa_newSession:active,${P4} .hHd-Xa_logoRow > .hHd-Xa_toggle:active{background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .hHd-Xa_panelRow{border-radius:12px!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:none!important;color:${inkSecondary}!important;transition:${defTransition}!important}`,
+    `${P4} .hHd-Xa_panelRow:hover{background-color:${chromeHover}!important;border:0 none transparent!important;box-shadow:none!important;color:${inkPrimary}!important}`,
+    `${P4} .hHd-Xa_panelRow[aria-current="page"]{background-color:${card}!important;background-image:none!important;border:0 none transparent!important;outline:0 none transparent!important;box-shadow:${panelActiveShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} .YDXeBa_projectRow{border-radius:12px!important;border:1px solid transparent!important;color:${inkSecondary}!important;transition:${defTransition}!important}`,
+    `${P4} .YDXeBa_projectRow:hover{background-color:${chromeHover}!important;color:${inkPrimary}!important}`,
+    `${P4} .YDXeBa_projectRow.YDXeBa_selected{background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} .YDXeBa_sessionRow{border-radius:9999px!important;border:1px solid transparent!important;color:${inkSecondary}!important;transition:${defTransition}!important}`,
+    `${P4} .YDXeBa_sessionRow:hover{background-color:${well}!important;border-color:${border}!important;color:${inkPrimary}!important;box-shadow:${controlShadow}!important}`,
+    `${P4} .YDXeBa_sessionRow:active{background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .YDXeBa_sessionRow.YDXeBa_selected{border-radius:9999px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} .YDXeBa_sessionRow.YDXeBa_selected:hover{background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .YDXeBa_sessionRow.YDXeBa_selected:active{background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+
+    // 5. Top browser task tabs — Stock Default 34px capsule pills & 30px circular add button matching sidebar session & New Chat relief
+    `${P4} .wSkVaW_browserTabsBar{height:48px!important;padding:7px 6px!important;box-sizing:border-box!important}`,
+    `${P4} .wSkVaW_browserTabsBar:not([data-overflow="true"]){overflow:visible!important}`,
+    `${P4} .wSkVaW_browserTab{height:34px!important;border-radius:9999px!important;background-color:transparent!important;background-image:none!important;border:1px solid ${tabBorderIdle}!important;box-shadow:none!important;color:${inkSecondary}!important;transition:${defTransition}!important}`,
+    `${P4} .wSkVaW_browserTab:hover{background-color:${well}!important;border-color:${border}!important;color:${inkPrimary}!important;box-shadow:${controlShadow}!important}`,
+    `${P4} .wSkVaW_browserTab:active:not(.wSkVaW_browserTabDragging){background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .wSkVaW_browserTabActive{height:34px!important;border-radius:9999px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} .wSkVaW_browserTabActive:hover{background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .wSkVaW_browserTabActive:active:not(.wSkVaW_browserTabDragging){background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .wSkVaW_browserTabActive .wSkVaW_browserTabTitle,${P4} .wSkVaW_browserTabActive .wSkVaW_browserTabIcon{color:${inkPrimary}!important}`,
+    `${P4} .wSkVaW_browserTabAdd{width:30px!important;height:30px!important;border-radius:9999px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkBody}!important;transition:${defTransition}!important}`,
+    `${P4} .wSkVaW_browserTabAdd:hover{background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .wSkVaW_browserTabAdd:active{background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+
+    // 6. Composer card (Stock Default unified 28px panel, 32px circles) & beveled light-gray user chat bubbles
+    `${P4} .ve6bba_bubble,${P4} .oRe1gG_bubble{background-color:${well}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} .wSkVaW_root[data-phase="active"] .wSkVaW_composerStack,${P4} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat,${P4} .wSkVaW_root[data-phase="hero"] .wSkVaW_composerSeat{background:transparent!important;background-image:none!important;box-shadow:none!important}`,
+    `${P4} .wSkVaW_root[data-phase="active"] .wSkVaW_composerSeat::after{content:"";position:absolute;inset:0;z-index:-1;background-color:${stage}!important;border-top:1px solid ${borderSubtle}!important}`,
+    `${P4} .uV2eYG_card{border-radius:28px!important;background-color:${card}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid ${border}!important;box-shadow:${composerCardShadow}!important;color:${inkBody}!important;transition:${defTransition}!important}`,
+    `${P4} .uV2eYG_card:focus-within{border-color:${borderStrong}!important;box-shadow:${composerCardFocusShadow}!important}`,
+    `${P4} .uV2eYG_scroll{background:transparent!important;background-image:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important}`,
+    `${P4} .uV2eYG_placeholder{color:${inkMuted}!important}`,
+    `${P4} .uV2eYG_add{border-radius:9999px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkBody}!important;transition:${defTransition}!important}`,
+    `${P4} .uV2eYG_add:hover:not(:disabled){background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .uV2eYG_add:active:not(:disabled){background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .wSkVaW_heroWorkspaceRow button{border-radius:8px!important;background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkBody}!important;transition:${defTransition}!important}`,
+    `${P4} .wSkVaW_heroWorkspaceRow button:hover{background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .wSkVaW_heroWorkspaceRow button:active{background-color:${well}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .uV2eYG_primary{border-radius:9999px!important;background-color:${accent}!important;background-image:none!important;border:1px solid ${accentPress}!important;box-shadow:${ctaShadow}!important;color:${accentInk}!important;transition:${defTransition}!important}`,
+    `${P4} .uV2eYG_primary:hover:not(:disabled){background-color:${accentHover}!important;border-color:${accentPress}!important;box-shadow:${ctaHoverShadow}!important}`,
+    `${P4} .uV2eYG_primary:active:not(:disabled){background-color:${accentPress}!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .uV2eYG_primary:disabled{background-color:${slot}!important;background-image:none!important;border-color:${border}!important;color:${inkMuted}!important;box-shadow:none!important;opacity:0.78!important}`,
+    `${P4} .pXSMma_headline{color:${inkPrimary}!important}`,
+
+    // 7. Settings theme cubes (Stock Default 20px radius, neutral crisp hairline selected), menus & tooltips
+    `${P4} ._8HJdBW_themeCube{border-radius:20px!important;background-color:${cardHover}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkSecondary}!important;transition:${defTransition}!important}`,
+    `${P4} ._8HJdBW_themeCube:hover{background-color:${card}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} ._8HJdBW_themeCube._8HJdBW_selected{background-color:${card}!important;background-image:none!important;border:1.5px solid ${borderActive}!important;box-shadow:${controlHoverShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} div[role="menu"]{background-color:${card}!important;background-image:none!important;border:1px solid ${borderStrong}!important;border-radius:14px!important;box-shadow:${cardShadow}!important;color:${inkBody}!important}`,
+    `${P4} #dsh-themed-tooltip-card,${P4} [role="tooltip"]{background-color:${card}!important;background-image:none!important;border:1px solid ${borderStrong}!important;border-radius:14px!important;box-shadow:${cardShadow}!important;color:${inkPrimary}!important}`,
+    `${P4} #dsh-themed-tooltip-card .dsh-tip-dot{background:${inkPrimary}!important;box-shadow:none!important}`,
+    `${P4} #dsh-themed-tooltip-card .dsh-tip-title,${P4} #dsh-themed-tooltip-card .dsh-tip-col-head{color:${inkPrimary}!important}`,
+    `${P4} #dsh-themed-tooltip-card .dsh-tip-tag{background:${well}!important;color:${inkPrimary}!important;border:1px solid ${border}!important;box-shadow:none!important}`,
+    `${P4} #dsh-themed-tooltip-card .dsh-tip-desc,${P4} #dsh-themed-tooltip-card .dsh-tip-col-item{color:${inkSecondary}!important}`,
+    `${P4} #dsh-themed-tooltip-card .dsh-tip-cols,${P4} #dsh-themed-tooltip-card .dsh-tip-col-right,${P4} #dsh-themed-tooltip-card .dsh-tip-foot{border-color:${borderSubtle}!important;color:${inkSecondary}!important}`,
+
+    // 8. Standalone form inputs (sculpted recessed wells), focus rings & capsule scrollbars
+    `${P4} .zGbnIq_input,${P4} .Mbwy4a_fieldInput,${P4} .dt-input input,${P4} .dt-textarea,${P4} .dt-select,${P4} .dshpp-input,${P4} .dshpp-textarea,${P4} .dshpp-select{background-color:${well}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${wellShadow}!important;color:${inkPrimary}!important;border-radius:10px!important}`,
+    `${P4} .zGbnIq_input:focus,${P4} .Mbwy4a_fieldInput:focus,${P4} .dt-input input:focus,${P4} .dt-textarea:focus,${P4} .dshpp-input:focus,${P4} .dshpp-textarea:focus{background-color:${card}!important;border-color:${borderActive}!important;box-shadow:${wellFocusShadow}!important}`,
+    `${P4} .pI_x6G_sidebarCol :is(a,button,input,textarea,select,[role="button"],[role="treeitem"]):is(:focus,:focus-visible,:focus-within){outline:0 none transparent!important;outline-offset:0!important}`,
+    `html:not([data-input-modality="keyboard"]) ${P4} :where(a,button,[role="tab"],[role="button"]):focus-visible,${P4} [data-dsh-automatic-focus]:focus-visible{outline:none!important}`,
+    `html[data-input-modality="keyboard"] ${P4} :where(a,button,input,textarea,select,[role="tab"]):not([data-dsh-automatic-focus]):focus-visible{outline:2px solid var(--dsw-focus-ring-color,${focusRing})!important;outline-offset:2px!important}`,
+    `${P4} .dsh-preset-oval-scrollbar{background:${well}!important;border:1px solid ${borderSubtle}!important;box-shadow:${wellShadow}!important}`,
+    `${P4} .dsh-preset-oval-thumb{background-color:${scrollThumb}!important;background-image:none!important;border:1px solid ${borderSubtle}!important;box-shadow:none!important}`,
+    `${P4} .dsh-preset-oval-scrollbar:hover .dsh-preset-oval-thumb,${P4} .dsh-preset-oval-thumb:hover{background-color:${borderActive}!important;background-image:none!important;border-color:${borderStrong}!important}`,
+
+    // 9. Superagent (.dt-page), dsh-purge (.dshpp-page) & Group Hub (.dsh-ghub-*) — full-bleed stage with embossed cards
+    `${P4} .dt-page,${P4} .dshpp-page{margin:0!important;height:100%!important;border-radius:0!important;background-color:${stage}!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:none!important;box-shadow:none!important;color:${inkBody}!important;overflow-y:auto!important;--dsw-alias-label-primary:${inkPrimary}!important;--dsw-alias-label-secondary:${inkSecondary}!important;--dsw-alias-label-tertiary:${inkMuted}!important;--dsw-alias-label-caption:${inkMuted}!important;--dsw-alias-bg-layer-1:${card}!important;--dsw-alias-bg-layer-2:${chrome}!important;--dsw-alias-bg-module-platform:${well}!important;--dsw-alias-border-l2:${border}!important;--dsw-alias-border-l3:${borderSubtle}!important;--dsw-alias-border-l4:${borderStrong}!important}`,
+    `${P4} .dt-page .dt-card,${P4} .dt-page .dt-form.dt-block,${P4} .dshpp-page-head,${P4} .dshpp-strip,${P4} .dshpp-page .dshpp-card,${P4} .dshpp-page section.dshpp-panel,${P4} .rt-dock.rt-embedded,${P4} .dsh-ghub-sidebar,${P4} .dsh-ghub-main{background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;border-radius:14px!important;box-shadow:${cardShadow}!important}`,
+    `${P4} .dshpp-page-tabs,${P4} .dshpp-page .dshpp-hero,${P4} .dshpp-layout-details,${P4} .dshpp-page details:not(.dshpp-fold-inline),${P4} .dsh-ghub-mode-bar,${P4} .dsh-ghub-timeline,${P4} .dsh-ghub-input,${P4} .dsh-ghub-select,${P4} .dsh-ghub-textarea{background-color:${well}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${wellShadow}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:10px!important}`,
+    `${P4} .dshpp-btn,${P4} .dshpp-page .dshpp-btn,${P4} .dsh-ghub-btn{background-color:${card}!important;background-image:none!important;border:1px solid ${border}!important;box-shadow:${controlShadow}!important;color:${inkBody}!important;border-radius:10px!important}`,
+    `${P4} .dshpp-btn:hover:not(:disabled),${P4} .dshpp-page .dshpp-btn:hover:not(:disabled),${P4} .dsh-ghub-btn:hover:not(:disabled){background-color:${cardHover}!important;border-color:${borderStrong}!important;color:${inkPrimary}!important;box-shadow:${controlHoverShadow}!important}`,
+    `${P4} .dshpp-btn:active:not(:disabled),${P4} .dsh-ghub-btn:active:not(:disabled){background-color:${well}!important;background-image:none!important;box-shadow:${pressShadow}!important}`,
+    `${P4} .dshpp-btn-primary,${P4} .dshpp-page .dshpp-btn-primary,${P4} .dsh-ghub-btn-primary{background-color:${accent}!important;background-image:none!important;border:1px solid ${accentPress}!important;color:${accentInk}!important;-webkit-text-fill-color:${accentInk}!important;box-shadow:${ctaShadow}!important}`,
+    `${P4} .dshpp-btn-primary:hover:not(:disabled),${P4} .dshpp-page .dshpp-btn-primary:hover:not(:disabled),${P4} .dsh-ghub-btn-primary:hover:not(:disabled){background-color:${accentHover}!important;border-color:${accentPress}!important;box-shadow:${ctaHoverShadow}!important}`,
+    `${P4} .dshpp-page-tabs button[aria-selected="true"],${P4} .dsh-ghub-room-btn[data-active="true"],${P4} .dsh-ghub-mode-btn[data-active="true"],${P4} .dsh-ghub-btn[data-active="true"],${P4} .dsh-group-bar-ctrl[data-active="true"]{background-color:${card}!important;background-image:none!important;border:1px solid ${borderActive}!important;color:${inkPrimary}!important;-webkit-text-fill-color:${inkPrimary}!important;box-shadow:${controlShadow}!important}`,
+
+    // 10. Instant session switch stabilization + reduced motion
+    `${P4} [class*="flowItem"]{animation:none!important}`,
+    `${P4} .wSkVaW_root[data-phase="settling"] .wSkVaW_composerSeat{visibility:visible!important;opacity:1!important}`,
+    `${P4} .wSkVaW_root[data-phase="settling"] .wSkVaW_scrollBody{opacity:1!important;transition:none!important}`,
+    `${P4} .wSkVaW_root[data-phase="active"] .wSkVaW_scrollBody{opacity:1!important}`,
+    `${P4} .bhn1Oq_fade{display:none!important}`,
+    `@media (prefers-reduced-motion:reduce){${P4} *,.dsh_preset4_cube_icon{transition:none!important}}`,
   ].join('');
 }
 
@@ -828,9 +984,11 @@ export function buildLuminexCanvasRuntimeCode(): string {
 							title: \`界面主题 · \${label}\`,
 							desc: label.includes("极简橙")
 								? "切换至极简橙柔和拟物与磨砂亚克力浅色主题，配备暖橙色 (#FF6A2B) 激活描边与微光点缀。"
-								: label.includes("浅灰") || label.includes("Light Gray")
-									? "切换至浅灰主题：Aurora 中性底 (#FAF9F6) 上以 16px 模糊与 1.6 倍饱和度的折射玻璃覆盖导航层与输入卡片，靛蓝 (#4F46E5) 为唯一强调色。"
-									: \`切换当前界面外观为「\${label}」主题配色方案。\`,
+								: label.includes("极简灰") || label.includes("Minimal Gray")
+									? "切换至极简灰主题：极简中性浅灰建筑感配色，明确边框分隔各功能区，单层轻投影与系统默认字体。"
+									: label.includes("浅灰") || label.includes("Light Gray")
+										? "切换至浅灰主题：保持默认组件形态与全铺布局，以清晰浅雾灰与纯黑白灰构成极简三色调，叠加顶部白色浮雕高光与立体阴影。"
+										: \`切换当前界面外观为「\${label}」主题配色方案。\`,
 							tag: isPressed ? "当前主题" : "点击切换",
 							side: "auto"
 						};
@@ -2316,7 +2474,7 @@ export function buildLuminexCanvasRuntimeCode(): string {
 
 			ensureDshUniversalTooltips();
 
-			if (themeId === "${PRESET2_ID}" || themeId === "preset-3") {
+			if (themeId === "${PRESET2_ID}" || themeId === "preset-3" || themeId === "${PRESET4_ID}") {
 				// light themes: native controls stay light; keep body WITHOUT
 				// data-ds-dark-theme so each preset's isolated ruleset owns surfaces.
 				if (document.documentElement.style.colorScheme !== "light") {

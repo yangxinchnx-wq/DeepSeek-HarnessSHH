@@ -15,7 +15,7 @@ export function applyThemePickerPresets(ctx: UpstreamSyncContext): void {
     let code = fs.readFileSync(themeClientPath, 'utf8');
     let changed = false;
 
-    // Registry: preset-2/3 must exist as theme definitions.
+    // Registry: preset-2/3/4 must exist as theme definitions.
     if (!code.includes('id:`preset-2`')) {
       const builtinAnchor =
         'Object.freeze({id:`dark`,colorScheme:`dark`,tokens:Object.freeze({})})]);';
@@ -24,7 +24,18 @@ export function applyThemePickerPresets(ctx: UpstreamSyncContext): void {
           builtinAnchor,
           'Object.freeze({id:`dark`,colorScheme:`dark`,tokens:Object.freeze({})}),' +
             'Object.freeze({id:`preset-2`,colorScheme:`light`,tokens:Object.freeze({})}),' +
-            'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})})]);',
+            'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})}),' +
+            'Object.freeze({id:`preset-4`,colorScheme:`light`,tokens:Object.freeze({})})]);',
+        );
+        changed = true;
+      }
+    } else if (!code.includes('id:`preset-4`')) {
+      const preset3Anchor = 'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})})]);';
+      if (code.includes(preset3Anchor)) {
+        code = code.replace(
+          preset3Anchor,
+          'Object.freeze({id:`preset-3`,colorScheme:`light`,tokens:Object.freeze({})}),' +
+            'Object.freeze({id:`preset-4`,colorScheme:`light`,tokens:Object.freeze({})})]);',
         );
         changed = true;
       }
@@ -40,7 +51,8 @@ export function applyThemePickerPresets(ctx: UpstreamSyncContext): void {
           zhAnchor,
           zhAnchor +
             '"appearance.preset2":`极简橙`,' +
-            '"appearance.preset3":`浅灰`,',
+            '"appearance.preset3":`极简灰`,' +
+            '"appearance.preset4":`浅灰`,',
         );
         changed = true;
       }
@@ -50,9 +62,60 @@ export function applyThemePickerPresets(ctx: UpstreamSyncContext): void {
           enAnchor,
           enAnchor +
             '"appearance.preset2":`Minimal Orange`,' +
-            '"appearance.preset3":`Light Gray`,',
+            '"appearance.preset3":`Minimal Gray`,' +
+            '"appearance.preset4":`Light Gray`,',
         );
         changed = true;
+      }
+    } else if (!code.includes('"appearance.preset4"')) {
+      for (const oldZh3 of ['"appearance.preset3":`浅灰`,', '"appearance.preset3":`极简灰`,']) {
+        if (code.includes(oldZh3)) {
+          code = code.replace(oldZh3, '"appearance.preset3":`极简灰`,"appearance.preset4":`浅灰`,');
+          changed = true;
+          break;
+        }
+      }
+      for (const oldEn3 of ['"appearance.preset3":`Light Gray`,', '"appearance.preset3":`Minimal Gray`,']) {
+        if (code.includes(oldEn3)) {
+          code = code.replace(oldEn3, '"appearance.preset3":`Minimal Gray`,"appearance.preset4":`Light Gray`,');
+          changed = true;
+          break;
+        }
+      }
+    } else {
+      for (const oldZh3 of ['"appearance.preset3":`浅灰`']) {
+        if (code.includes(oldZh3)) {
+          code = code.replace(oldZh3, '"appearance.preset3":`极简灰`');
+          changed = true;
+        }
+      }
+      for (const oldEn3 of ['"appearance.preset3":`Light Gray`']) {
+        if (code.includes(oldEn3)) {
+          code = code.replace(oldEn3, '"appearance.preset3":`Minimal Gray`');
+          changed = true;
+        }
+      }
+      for (const oldZh4 of [
+        '"appearance.preset4":`新拟态`',
+        '"appearance.preset4":`默认精修`',
+        '"appearance.preset4":`默认拟物`',
+        '"appearance.preset4":`极简白`',
+      ]) {
+        if (code.includes(oldZh4)) {
+          code = code.replace(oldZh4, '"appearance.preset4":`浅灰`');
+          changed = true;
+        }
+      }
+      for (const oldEn4 of [
+        '"appearance.preset4":`Neumorphism`',
+        '"appearance.preset4":`Refined Default`',
+        '"appearance.preset4":`Default Neumorphism`',
+        '"appearance.preset4":`Minimal White`',
+      ]) {
+        if (code.includes(oldEn4)) {
+          code = code.replace(oldEn4, '"appearance.preset4":`Light Gray`');
+          changed = true;
+        }
       }
     }
     // Performance: strip universal *, :before, :after corner-shape superellipse & body * universal custom-property recalculation

@@ -22,9 +22,11 @@ export function overlayForReport(report) {
   const symbolColor =
     themeId === 'preset-2'
       ? '#2B2D38'
-      : nativeTheme.shouldUseDarkColors
-        ? '#f8fafc'
-        : '#1a1a1a';
+      : themeId === 'preset-4'
+        ? '#111111'
+        : nativeTheme.shouldUseDarkColors
+          ? '#f8fafc'
+          : '#1a1a1a';
   return { color: '#00000000', symbolColor };
 }
 
@@ -37,7 +39,7 @@ function applyOverlay(win, report) {
   // shows straight through the window buttons. Only the symbol color follows the
   // active theme; no tint compositing and no caption strip are needed any more.
   const themeId = report?.themeId || '';
-  const knownTheme = themeId === 'preset-2';
+  const knownTheme = themeId === 'preset-2' || themeId === 'preset-4';
   const base = overlayForReport(report);
   const symbolColor = knownTheme ? base.symbolColor : (report?.fg ? cssColorToHex(report.fg, base.symbolColor) : base.symbolColor);
   try {

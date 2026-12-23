@@ -109,7 +109,7 @@ export const BROWSER_TAB_CSS_APPEND =
 //      性抬过全部主题 focus 环规则；键盘可达性由选中态背景高亮承载）；
 //   B. 行级 will-change:transform 让每行独立成层，玻璃重栅格化不再波及行绘制，
 //      消除切换瞬间的合成闪边；行的背景高亮/悬浮态不受影响（效果保持不变）。
-'html body .pI_x6G_sidebarCol :focus,html body .pI_x6G_sidebarCol :focus-visible,html body .pI_x6G_sidebarCol :focus-within,html body [data-row-key]:focus,html body [data-row-key]:focus-visible,html body [data-row-key]:focus-within,html body [data-testid^="workspace-group-room-"]:focus,html body [data-testid^="workspace-group-room-"]:focus-visible{outline:0 none transparent!important;outline-offset:0!important}' +
+'html body .pI_x6G_sidebarCol :focus,html body .pI_x6G_sidebarCol :focus-visible,html body .pI_x6G_sidebarCol :focus-within,html body nav.hHd-Xa_panelList button,html body nav.hHd-Xa_panelList button:focus,html body nav.hHd-Xa_panelList button:focus-visible,html body nav.hHd-Xa_panelList button:focus-within,html body nav.hHd-Xa_panelList button:active,html body nav.hHd-Xa_panelList button[aria-current="page"],html body nav.hHd-Xa_panelList button[aria-expanded="true"],html body [data-row-key]:focus,html body [data-row-key]:focus-visible,html body [data-row-key]:focus-within,html body [data-testid^="workspace-group-room-"]:focus,html body [data-testid^="workspace-group-room-"]:focus-visible{outline:0 none transparent!important;outline-width:0!important;outline-style:none!important;outline-color:transparent!important;outline-offset:0!important}' +
 'html body .YDXeBa_sessionRow,html body .YDXeBa_projectRow,html body .YDXeBa_searchResultRow,html body [data-testid^="workspace-group-room-"]{will-change:transform}';
 
 export const BROWSER_TASK_TABS_COMPONENT = `
